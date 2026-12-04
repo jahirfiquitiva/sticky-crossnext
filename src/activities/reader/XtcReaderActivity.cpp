@@ -134,6 +134,13 @@ bool XtcReaderActivity::handleFormatInput() {
           break;
       }
     }
+    if (routed.event == ReaderToolbarUi::Event::Home) {
+      RenderLock lock;
+      pageSettings.reset();
+      saveProgress();
+      onGoHome();
+      return true;
+    }
     if (routed.event == ReaderToolbarUi::Event::Dismiss ||
         (!swipeStep && mappedInput.wasReleased(MappedInputManager::Button::Back)) ||
         mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||

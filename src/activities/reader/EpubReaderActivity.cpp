@@ -3681,6 +3681,14 @@ void EpubReaderActivity::handleTextSheetInput(const ReaderToolbarUi::Routed& rou
     pushOverlayRefresh();
     return;
   }
+  if (routed.event == Event::Home) {
+    RenderLock lock;
+    overlay = Overlay::None;
+    discardOverlayPage();
+    toolbarUi.reset();
+    onGoHome();
+    return;
+  }
   if (routed.event == Event::Dismiss || (!swipeStep && mappedInput.wasReleased(MappedInputManager::Button::Back)) ||
       mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
       mappedInput.wasSwipe() == MappedInputManager::SwipeDir::Down) {
