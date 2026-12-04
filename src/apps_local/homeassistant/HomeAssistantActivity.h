@@ -1,0 +1,87 @@
+#pragma once
+
+// Home Assistant: up to six lights, switches or groups from a Home Assistant
+// server on the same network, turned on and off from the shelf.
+//
+// Network work never runs on the render path. A step is queued, the screen
+// that announces it is painted, and the loop runs the step on its next pass,
+// the same shape as Instapaper. A tap on a tile flips the tile first, so the
+// panel answers before the network does, and the refresh after the call
+// corrects it if Home Assistant disagrees.
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "../../activities/Activity.h"
+#include "../ui/SectionNavigation.h"
+#include "../ui/ToyboxScreen.h"
+#include "HaClient.h"
+#include "HaCore.h"
+
+class HomeAssistantActivity final : public Activity {
+ public:
+  HomeAssistantActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
+      : Activity("HomeAssistant", renderer, mappedInput) {}
+  static std::unique_ptr<Activity> create(GfxRenderer& renderer, MappedInputManager& mappedInput);
+  void onEnter() override;
+  void onExit() override;
+  void loop() override;
+  void render(RenderLock&&) override;
+
+ private:
+  enum class View : uint8_t { Home, Group, Brightness, Picker, Busy, Message };
+  enum class Step : uint8_t { None, LoadSelected, LoadAll, Send };
+
+  void show(View view);
+  // Paints the busy screen, then runs `next` on the following pass.
+  void request(Step next, const char* busyMessage);
+  // Same, joining Wi-Fi first when the radio is down.
+  void needNetwork(Step next, const char* busyMessage);
+  void run(Step step);
+  void fail(ha::Result result, Step retry);
+  // `retry` Step::None shows no retry button.
+  void message(const char* title, const char* text, Step retry, View returnTo = View::Home);
+  void back();
+
+  void tapEntity(const std::string& id, bool longPress);
+  // Flips the tile right away, then sends `call` on the next pass.
+  void queueCall(const ha::ServiceCall& call);
+  void openBrightness(const ha::Entity& light);
+  void setBrightness(int percent);
+  void togglePick(int index);
+  void finishPicking();
+
+  ha::Config config_;
+  std::vector<std::string> selected_;
+  // The picker edits a copy, so Back leaves the saved selection as it was.
+  std::vector<std::string> picking_;
+  std::vector<ha::Entity> entities_;
+  std::vector<ha::Entity> all_;
+
+  View view_ = View::Busy;
+  View returnView_ = View::Home;
+  View messageReturn_ = View::Home;
+  Step step_ = Step::None;
+  Step retry_ = Step::None;
+  ha::ServiceCall pendingCall_;
+  // The view the pending call returns to once it is sent.
+  View afterCall_ = View::Home;
+  const char* busyMessage_ = "";
+  const char* messageTitle_ = "";
+  const char* messageText_ = "";
+
+  std::string groupId_;
+  std::string lightId_;
+  int page_ = 0;
+  int percent_ = 0;
+  // The slider waits until the buttons stop being pressed before it sends, so
+  // five presses of + are one request instead of five.
+  uint32_t brightnessChangedAtMs_ = 0;
+  bool brightnessPending_ = false;
+
+  sectionnav::Input navigation_;
+  toybox::Interactions interactions_;
+  bool interactionsReady_ = false;
+};
