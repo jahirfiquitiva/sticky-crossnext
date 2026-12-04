@@ -29,6 +29,7 @@
 #include "habits/HabitsActivity.h"
 #include "hackernews/HackerNewsActivity.h"
 #include "hearts/HeartsActivity.h"
+#include "homeassistant/HomeAssistantActivity.h"
 #include "instapaper/InstapaperActivity.h"
 #include "intercept/InterceptActivity.h"
 #include "minesweeper/MinesweeperActivity.h"
@@ -47,6 +48,7 @@
 #include "tools/ToolsActivity.h"
 #include "toybattle/ToyBattleActivity.h"
 #include "ui/AppMenuIcons.h"
+#include "ui/ExtraIcons.h"
 #include "ui/GameMenuIcons.h"
 #include "ui/NavigationIcons.h"
 #include "wallpapers/WallpapersActivity.h"
@@ -92,6 +94,7 @@ constexpr shelf::Item kApps[] = {
     {"COUNTER", &appicons::Counter40, &ToolsActivity::counter},
     {"FOCUS", &appicons::Focus40, &FocusActivity::create},
     {"CALCULATOR", &appicons::Calculator40, &CalculatorActivity::create},
+    {"HOME ASSISTANT", &extra_light_on_32, &HomeAssistantActivity::create},
 };
 
 // The two rows Home grows, in reading order. Titles are Title Case because
