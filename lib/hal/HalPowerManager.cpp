@@ -85,6 +85,13 @@ void HalPowerManager::setPowerSaving(bool enabled) {
   logSerial.end();
 #endif
 
+  // We wait for the power key to be released and settle before dropping the latches below. On the
+  // Sticky, a key still pressed or bouncing leaves GPIO4 low as deep sleep starts, which aborts
+  // sleep and restarts the device instead of turning it off.
+  freeink::PowerManager::waitForPowerButtonRelease();
+  delay(40);
+  freeink::PowerManager::waitForPowerButtonRelease();
+
 #if !SOC_PM_SUPPORT_EXT1_WAKEUP
   if (gpio.isXteinkDevice()) {
     // GPIO13 gates the battery MOSFET on both Xteink C3 boards; driving it low

@@ -55,6 +55,7 @@ After the rebase:
 | `src/apps_local/readertext/ReaderTextSheet.h` | Adds the `GoHome = 90` control value for the Go Home button | 1 value |
 | `src/activities/reader/EpubReaderActivity.cpp`, `XtcReaderActivity.cpp` | Go home on `Event::Row` with `readertext::GoHome` from the swipe-up menu. XTC saves progress first | 1 block each |
 | `src/main.cpp` | Calls `filetimestamps::begin()` right after `halClock.begin()`, so files on the card get the real date instead of January 1 of the build year | 1 include + 1 line |
+| `lib/hal/HalPowerManager.cpp` | `startDeepSleep()` waits for the power key to be released and settle before dropping the power latches, as loitq07 does. Otherwise turning the Sticky off can restart it | 1 block |
 
 ## Our own files
 
