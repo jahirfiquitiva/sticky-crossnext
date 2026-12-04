@@ -4336,7 +4336,8 @@ void EpubReaderActivity::chooseBookDictionary(bool translation) {
 void EpubReaderActivity::buildMoreActions() {
   using MA = EpubReaderMenuActivity::MenuAction;
   moreItems.clear();
-  moreItems.reserve(11);
+  moreItems.reserve(12);
+  moreItems.push_back({MA::GO_HOME, StrId::STR_GO_HOME_BUTTON});
   moreItems.push_back({MA::STYLE_SETTINGS, StrId::STR_STYLE});
   moreItems.push_back({MA::SEARCH, StrId::STR_READER_SEARCH});
   moreItems.push_back({MA::TOGGLE_BOOKMARK,
