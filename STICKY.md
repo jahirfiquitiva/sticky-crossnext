@@ -1,0 +1,65 @@
+# Sticky CrossNext
+
+This repository is [CrossNext](https://github.com/manuelx900/CrossNext) built for the **Seeed reTerminal Sticky**, plus a few apps of our own. CrossNext targets the Xteink X4 Pro, and its `sticky` build environment comes from [CrossPlay](https://github.com/ma-r-s/crossplay), which supports the Sticky officially.
+
+**This file lists every change we make to files that come from CrossNext.** New code lives in new files and folders, so most upstream updates apply without conflicts. When one does conflict, the table below says what each of our changes is for and how big it is, so it can be put back by hand.
+
+To flash the firmware, see [Flashing the Sticky](docs/flashing-sticky.md).
+
+## Remotes
+
+| Remote | Repository | Used for |
+| --- | --- | --- |
+| `origin` | `jahirfiquitiva/sticky-crossnext` | This firmware |
+| `upstream` | `manuelx900/CrossNext` | The base we rebase onto |
+| `loitq07` | `loitq07/CrossNext-for-Sticky` | Reference for Sticky fixes we may port |
+| `crossplay` | `ma-r-s/crossplay` | Reference, and the target for app pull requests |
+
+To add them to a fresh clone of `origin`:
+
+```bash
+git remote add upstream https://github.com/manuelx900/CrossNext.git
+git remote add loitq07 https://github.com/loitq07/CrossNext-for-Sticky.git
+git remote add crossplay https://github.com/ma-r-s/crossplay.git
+```
+
+## Updating to a new CrossNext release
+
+Our changes are a short list of commits on top of `upstream/xteink`. Updating moves them onto the new release:
+
+```bash
+git fetch upstream
+git rebase upstream/xteink
+```
+
+If a commit conflicts, the table below says what that change is for. Resolve it, then run `git rebase --continue`.
+
+After the rebase:
+
+1. Check that every file in the table still has our change. A rebase can apply cleanly and still lose a change when upstream deletes the lines it was attached to.
+2. Run the host tests for our apps: `sh host-tests/homeassistant/run.sh`.
+3. Build: `pio run -e gh_release_sticky`.
+4. Flash it and run the hardware checklist in [Flashing the Sticky](docs/flashing-sticky.md#after-flashing-hardware-checklist).
+5. Push with `git push --force-with-lease origin main`, because the rebase rewrote our commits.
+
+## Changes to upstream files
+
+| File | Change | Size |
+| --- | --- | --- |
+| `src/apps_local/Shelf.cpp` | Adds Home Assistant to the Apps folder | 1 include + 1 row |
+| `src/util/MenuFontStyle.h` | Adds the `"HOME ASSISTANT"` menu font key at the end of `kItemKeys`, because every shelf item needs one. It goes last so saved per-item font choices keep their positions | 1 key |
+| `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | The Home Assistant app's strings, appended at the end of each file | Appended lines |
+
+## Our own files
+
+| Path | What it is |
+| --- | --- |
+| `STICKY.md` | This file |
+| `docs/flashing-sticky.md` | Backing up, flashing and restoring the Sticky |
+| `docs/apps/homeassistant.md` | Setting up the Home Assistant app |
+| `src/apps_local/homeassistant/` | The Home Assistant app |
+| `host-tests/homeassistant/` | Its host test |
+
+## Contributing changes back
+
+Each of our apps is a folder of its own plus one row in the shelf, so it can go to CrossPlay or CrossNext as a pull request without the rest of this repository. To prepare one, branch from that project's default branch, copy the app's folder and host test, and add the rows from the table above to their copies of those files.
