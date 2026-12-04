@@ -254,3 +254,172 @@ void Ssd2677Driver::deepSleep(EpdBus& bus) {
   bus.data(code);
 }
 
+void Ssd2677Driver::display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, RefreshMode mode, bool turnOff) {
+  displayStart(bus, fb, prev, mode, turnOff);
+  displayFinish(bus, fb);
+}
+
+bool Ssd2677Driver::displayStart(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, RefreshMode mode, bool turnOff) {
+  _pendingTurnOff = turnOff;
+  _lastRefreshMode = mode;
+
+  latchWaveform(bus, mode, false);
+
+  const uint8_t* effectivePrev = prev ? prev : _prevFb;
+  if (mode == RefreshMode::Fast && effectivePrev) {
+    streamPartialDiff(bus, effectivePrev, fb);
+  } else {
+    streamFullMono(bus, fb);
+  }
+
+  if (!_refreshPowered) {
+    bus.cmd(0x04);
+    bus.waitBusy("ssd2677_pon");
+    _refreshPowered = true;
+  }
+
+  const uint8_t zero = 0x00;
+  bus.cmd(0x12);
+  bus.data(zero);
+
+  return true;
+}
+
+void Ssd2677Driver::displayFinish(EpdBus& bus, const uint8_t* fb) {
+  bus.waitBusy("ssd2677_drf_done");
+
+  if (_lastRefreshMode != RefreshMode::Fast || _pendingTurnOff) {
+    const uint8_t zero = 0x00;
+    bus.cmd(0x02);
+    bus.data(zero);
+    bus.waitBusy("ssd2677_pof");
+    _refreshPowered = false;
+  }
+  _pendingTurnOff = false;
+
+  if (_prevFb && fb) {
+    memcpy(_prevFb, fb, _bufferSize);
+  }
+}
+
+void Ssd2677Driver::displayWindow(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, uint16_t x, uint16_t y,
+                                  uint16_t w, uint16_t h, bool turnOff) {
+  (void)x;
+  (void)y;
+  (void)w;
+  (void)h;
+  display(bus, fb, prev, RefreshMode::Fast, turnOff);
+}
+
+void Ssd2677Driver::seedPreviousFrame(EpdBus& bus, const uint8_t* buf) {
+  (void)bus;
+  if (_prevFb && buf) {
+    memcpy(_prevFb, buf, _bufferSize);
+  }
+}
+
+GrayscaleCapabilities Ssd2677Driver::grayscaleCapabilities(GrayscaleMode mode) const {
+  (void)mode;
+  GrayscaleCapabilities caps;
+  caps.encoding = GrayscaleEncoding::AbsolutePlanes;
+  caps.base = GrayscaleBase::Separate;
+  caps.asyncBase = false;
+  caps.stagingWhileBusy = false;
+  return caps;
+}
+
+void Ssd2677Driver::copyGrayscaleLsb(EpdBus& bus, const uint8_t* lsb) {
+  (void)bus;
+  if (!lsb) return;
+  if (!_gray4Fb) {
+#if defined(BOARD_HAS_PSRAM)
+    _gray4Fb = static_cast<uint8_t*>(heap_caps_malloc(_gray4BufferSize, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+#else
+    _gray4Fb = static_cast<uint8_t*>(malloc(_gray4BufferSize));
+#endif
+  }
+  if (!_gray4Fb) return;
+
+  for (size_t i = 0; i < _bufferSize; i++) {
+    const uint8_t byteLsb = lsb[i];
+    const size_t outIdx = i * 2;
+    for (uint8_t b = 0; b < 4; b++) {
+      const uint8_t bit = (byteLsb >> (7 - b)) & 1;
+      _gray4Fb[outIdx] = (_gray4Fb[outIdx] & ~(1 << (b * 2))) | (bit << (b * 2));
+    }
+    for (uint8_t b = 0; b < 4; b++) {
+      const uint8_t bit = (byteLsb >> (3 - b)) & 1;
+      _gray4Fb[outIdx + 1] = (_gray4Fb[outIdx + 1] & ~(1 << (b * 2))) | (bit << (b * 2));
+    }
+  }
+}
+
+void Ssd2677Driver::copyGrayscaleMsb(EpdBus& bus, const uint8_t* msb) {
+  (void)bus;
+  if (!msb) return;
+  if (!_gray4Fb) {
+#if defined(BOARD_HAS_PSRAM)
+    _gray4Fb = static_cast<uint8_t*>(heap_caps_malloc(_gray4BufferSize, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+#else
+    _gray4Fb = static_cast<uint8_t*>(malloc(_gray4BufferSize));
+#endif
+  }
+  if (!_gray4Fb) return;
+
+  for (size_t i = 0; i < _bufferSize; i++) {
+    const uint8_t byteMsb = msb[i];
+    const size_t outIdx = i * 2;
+    for (uint8_t b = 0; b < 4; b++) {
+      const uint8_t bit = (byteMsb >> (7 - b)) & 1;
+      _gray4Fb[outIdx] = (_gray4Fb[outIdx] & ~(2 << (b * 2))) | (bit << (b * 2 + 1));
+    }
+    for (uint8_t b = 0; b < 4; b++) {
+      const uint8_t bit = (byteMsb >> (3 - b)) & 1;
+      _gray4Fb[outIdx + 1] = (_gray4Fb[outIdx + 1] & ~(2 << (b * 2))) | (bit << (b * 2 + 1));
+    }
+  }
+  _gray4Valid = true;
+}
+
+void Ssd2677Driver::displayGray(EpdBus& bus, const uint8_t* fb, bool turnOff, const unsigned char* lut,
+                                bool factoryMode) {
+  (void)lut;
+  (void)factoryMode;
+  if (!_gray4Fb || !_gray4Valid) {
+    display(bus, fb, nullptr, RefreshMode::Full, turnOff);
+    return;
+  }
+
+  latchWaveform(bus, RefreshMode::Full, true);
+  streamGray4(bus);
+
+  if (!_refreshPowered) {
+    bus.cmd(0x04);
+    bus.waitBusy("ssd2677_gray_pon");
+    _refreshPowered = true;
+  }
+
+  const uint8_t zero = 0x00;
+  bus.cmd(0x12);
+  bus.data(zero);
+  bus.waitBusy("ssd2677_gray_drf_done");
+
+  if (turnOff) {
+    bus.cmd(0x02);
+    bus.data(zero);
+    bus.waitBusy("ssd2677_gray_pof");
+    _refreshPowered = false;
+  }
+
+  if (_prevFb && fb) {
+    memcpy(_prevFb, fb, _bufferSize);
+  }
+  _gray4Valid = false;
+}
+
+PanelDriver& ssd2677Driver() {
+  static Ssd2677Driver instance;
+  return instance;
+}
+
+}  // namespace freeink
