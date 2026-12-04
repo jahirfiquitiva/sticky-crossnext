@@ -51,6 +51,8 @@ enum Control : int {
   AlignmentUp,
   CopyDefaults = 80,
   DefaultsInfo,
+  // The Go Home button next to Done, the same value loitq07's build uses.
+  GoHome = 90,
   ChapterPick = 2000,
   MorePick = 4000,
   FontPick = 100

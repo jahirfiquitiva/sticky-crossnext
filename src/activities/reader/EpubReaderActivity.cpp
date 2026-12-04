@@ -3681,7 +3681,7 @@ void EpubReaderActivity::handleTextSheetInput(const ReaderToolbarUi::Routed& rou
     pushOverlayRefresh();
     return;
   }
-  if (routed.event == Event::Home) {
+  if (routed.event == Event::Row && routed.value == readertext::GoHome) {
     RenderLock lock;
     overlay = Overlay::None;
     discardOverlayPage();

@@ -331,11 +331,13 @@ void build(Screen& screen, const Model& model, Work& work) {
                                         : screen.device().width > screen.device().height ? 48
                                                                                          : 56,
                                         sectionGap);
-  const auto bottomButton = [&](const fui::Rect rect, const char* label, const fui::ActionId action) {
+  const auto bottomButton = [&](const fui::Rect rect, const char* label, const fui::ActionId action,
+                                const int16_t value = 0) {
     work.button = {};
     auto& p = work.button;
     p.styles = pixelui::buttonStyles();
     p.action = action;
+    p.value = value;
     panelLabel(work.label, sizeof(work.label), label);
     p.label = work.label;
     p.text.font = chrome::lightHeader || compactLandscape ? pixelui::kSmall : pixelui::kBody;
@@ -344,12 +346,13 @@ void build(Screen& screen, const Model& model, Work& work) {
     screen.button(p, rect);
   };
   // Inside a book, Go Home sits next to Done so leaving the book takes one tap from any tab.
-  // Actions 1 and 7 are ReaderToolbarUi's ACTION_DISMISS and ACTION_HOME.
+  // Action 1 is ReaderToolbarUi's ACTION_DISMISS. Go Home is a row (action 6) because the host
+  // has room for six action handlers, and a seventh would be refused without an error.
   if (model.standalone) {
     bottomButton(bottom, tr(STR_DONE), 1);
   } else {
     const int half = (bottom.width - sectionGap) / 2;
-    bottomButton(fui::makeRect(bottom.x, bottom.y, half, bottom.height), tr(STR_GO_HOME_BUTTON), 7);
+    bottomButton(fui::makeRect(bottom.x, bottom.y, half, bottom.height), tr(STR_GO_HOME_BUTTON), 6, GoHome);
     bottomButton(fui::makeRect(bottom.x + half + sectionGap, bottom.y, bottom.width - half - sectionGap, bottom.height),
                  tr(STR_DONE), 1);
   }

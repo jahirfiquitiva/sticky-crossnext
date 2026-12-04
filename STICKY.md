@@ -52,8 +52,8 @@ After the rebase:
 | `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | `STR_CROSSNEXT` reads "Sticky CrossNext", the name on the boot screen, the sleep screen and About | 1 line each |
 | `src/activities/reader/EpubReaderActivity.cpp` | `buildMoreActions()` adds Go Home as the first row of More, as loitq07 does. Upstream already handles the action | 1 row |
 | `src/apps_local/readertext/ReaderTextSheetImpl.h` | Inside a book, the swipe-up menu's bottom button becomes Go Home next to Done, as in loitq07's build. The standalone Text settings screen keeps Done alone | Bottom button block |
-| `src/activities/reader/ReaderToolbarUi.h`, `ReaderToolbarUi.cpp` | `Event::Home` and `ACTION_HOME = 7`, included in the routed action range | 3 lines |
-| `src/activities/reader/EpubReaderActivity.cpp`, `XtcReaderActivity.cpp` | Go home on `Event::Home` from the swipe-up menu. XTC saves progress first | 1 block each |
+| `src/apps_local/readertext/ReaderTextSheet.h` | Adds the `GoHome = 90` control value for the Go Home button | 1 value |
+| `src/activities/reader/EpubReaderActivity.cpp`, `XtcReaderActivity.cpp` | Go home on `Event::Row` with `readertext::GoHome` from the swipe-up menu. XTC saves progress first | 1 block each |
 | `src/main.cpp` | Calls `filetimestamps::begin()` right after `halClock.begin()`, so files on the card get the real date instead of January 1 of the build year | 1 include + 1 line |
 
 ## Our own files

@@ -134,7 +134,7 @@ bool XtcReaderActivity::handleFormatInput() {
           break;
       }
     }
-    if (routed.event == ReaderToolbarUi::Event::Home) {
+    if (routed.event == ReaderToolbarUi::Event::Row && routed.value == readertext::GoHome) {
       RenderLock lock;
       pageSettings.reset();
       saveProgress();
