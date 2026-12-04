@@ -513,9 +513,10 @@ void ActivityManager::goToReader(std::string path, const bool allowFastInitialRe
   }
 }
 
-void ActivityManager::goToSleep(bool fromTimeout, std::unique_ptr<SleepActivity> preview) {
+void ActivityManager::goToSleep(bool fromTimeout, std::unique_ptr<SleepActivity> preview, const bool powerOff) {
   const bool usedPreview = static_cast<bool>(preview);
-  replaceActivity(preview ? std::move(preview) : std::make_unique<SleepActivity>(renderer, mappedInput, fromTimeout));
+  replaceActivity(preview ? std::move(preview)
+                          : std::make_unique<SleepActivity>(renderer, mappedInput, fromTimeout, powerOff));
   loop();  // Important: sleep screen must be rendered immediately, the caller will go to sleep right after this returns
   if (usedPreview) {
     RenderLock lock;

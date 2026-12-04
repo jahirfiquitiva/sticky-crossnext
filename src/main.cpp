@@ -804,14 +804,16 @@ void enterDeepSleep(bool fromTimeout = false, bool unattended = false, bool powe
   // the game or the book they left. Everything from here to the teardown is
   // the attended sleep's business.
   const bool isQuickResumeSleep =
-      !unattended && (SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
-                      (fromTimeout && SETTINGS.quickResumeSleepScreen ==
-                                          CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT));
+      !unattended && !poweringOff &&
+      (SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
+       (fromTimeout &&
+        SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT));
   if (!unattended) {
     APP_STATE.lastSleepFromReader = activityManager.isReaderActivity();
     // Every sleep mode leaves a complete retained frame on the e-ink panel. Keep
     // it visible until the first useful reader or home paint replaces it.
-    APP_STATE.showBootScreen = false;
+    // Powering off is a cold start, so the next boot shows the boot screen.
+    APP_STATE.showBootScreen = poweringOff;
     APP_STATE.saveToFile();
 
     // Before goToSleep() replaces the activity: after it, the thing on screen is
@@ -824,7 +826,7 @@ void enterDeepSleep(bool fromTimeout = false, bool unattended = false, bool powe
   // Commit to sleeping before goToSleep() runs the outgoing activity's onExit():
   // a WiFi activity would otherwise silentRestart() here and reboot instead.
   deepSleepInProgress = true;
-  activityManager.goToSleep(fromTimeout, std::move(preview.screen));
+  activityManager.goToSleep(fromTimeout, std::move(preview.screen), poweringOff);
 
   if (isQuickResumeSleep) {
     saveSleepFrameBuffer();

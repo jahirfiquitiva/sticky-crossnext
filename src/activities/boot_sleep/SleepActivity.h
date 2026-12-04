@@ -16,8 +16,9 @@ struct Rect;
 
 class SleepActivity final : public Activity {
  public:
-  explicit SleepActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool fromTimeout = false)
-      : Activity("Sleep", renderer, mappedInput), fromTimeout(fromTimeout) {}
+  explicit SleepActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool fromTimeout = false,
+                         bool powerOff = false)
+      : Activity("Sleep", renderer, mappedInput), fromTimeout(fromTimeout), powerOff(powerOff) {}
   void onEnter() override;
   bool showBookOrbitPreview(const Epub& book);
   void hideBookOrbitPopup();
@@ -63,4 +64,6 @@ class SleepActivity final : public Activity {
   bool prePreviewPaintedHeader = false;
   bool showingBookOrbitPreview = false;
   bool fromTimeout = false;
+  // Powering off shows the default screen saying so, never a sleep image or Quick Resume.
+  bool powerOff = false;
 };

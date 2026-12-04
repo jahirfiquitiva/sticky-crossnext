@@ -161,7 +161,7 @@ class ActivityManager {
   void goToBrowser();
   void goToPlugins(bool showOpds);
   void goToReader(std::string path, bool allowFastInitialRefresh = false, bool bookOrbitWakeSync = false);
-  void goToSleep(bool fromTimeout, std::unique_ptr<SleepActivity> preview);
+  void goToSleep(bool fromTimeout, std::unique_ptr<SleepActivity> preview, bool powerOff = false);
   void goToBoot();
   void goToFullScreenMessage(std::string message, EpdFontFamily::Style style = EpdFontFamily::REGULAR);
   void goToCrashReport();

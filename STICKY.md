@@ -56,6 +56,7 @@ After the rebase:
 | `src/activities/reader/EpubReaderActivity.cpp`, `XtcReaderActivity.cpp` | Go home on `Event::Row` with `readertext::GoHome` from the swipe-up menu. XTC saves progress first | 1 block each |
 | `src/main.cpp` | Calls `filetimestamps::begin()` right after `halClock.begin()`, so files on the card get the real date instead of January 1 of the build year | 1 include + 1 line |
 | `lib/hal/HalPowerManager.cpp` | `startDeepSleep()` waits for the power key to be released and settle before dropping the power latches, as loitq07 does. Otherwise turning the Sticky off can restart it | 1 block |
+| `src/main.cpp`, `src/activities/ActivityManager.h/.cpp`, `src/activities/boot_sleep/SleepActivity.h/.cpp` | Power off from the power menu shows a "Power off" screen instead of the sleep screen, skips Quick Resume and shows the boot screen on the next start, as loitq07 does | A few lines each |
 
 ## Our own files
 
