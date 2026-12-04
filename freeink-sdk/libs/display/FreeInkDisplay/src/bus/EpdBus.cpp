@@ -102,7 +102,11 @@ void EpdBus::begin(const EpdPins& pins, uint32_t spiHz, BusyPolarity busy, int8_
     delay(100);
   }
 
-  SPI.begin(pins.sclk, spiMiso, pins.mosi, pins.cs);
+  // No hardware SS: the panel's CS is driven by hand below. Where the SD card shares this bus,
+  // a hardware-driven CS also selects the panel during card transfers, which freezes both.
+  SPI.end();
+  const int8_t miso = spiMiso >= 0 ? spiMiso : BoardConfig::ACTIVE.sd.miso;
+  SPI.begin(pins.sclk, miso, pins.mosi, -1);
 
   pinMode(pins.cs, OUTPUT);
   pinMode(pins.dc, OUTPUT);

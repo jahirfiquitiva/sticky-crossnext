@@ -1105,6 +1105,8 @@ void PluginCatalogActivity::pollAuth() {
 }
 
 void PluginCatalogActivity::downloadItem(const int itemIndex) {
+  // Close the browsing connection first, so the download's TLS finds enough contiguous memory.
+  session.reset();
   // Own only the selected item's metadata while TLS needs the catalog's heap.
   Item item;
   {
