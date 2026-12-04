@@ -70,4 +70,56 @@ int membersOn(const Entity& group, const std::vector<Entity>& entities) {
   }
   return on;
 }
+
+ServiceCall powerCall(const std::string& id, const bool on) {
+  return {on ? "/api/services/homeassistant/turn_on" : "/api/services/homeassistant/turn_off",
+          "{\"entity_id\":\"" + id + "\"}"};
+}
+
+ServiceCall brightnessCall(const std::string& id, const int percent) {
+  return {"/api/services/light/turn_on",
+          "{\"entity_id\":\"" + id + "\",\"brightness_pct\":" + std::to_string(stepBrightness(percent, 0)) + "}"};
+}
+
+int stepBrightness(const int percent, const int steps) {
+  const int rounded = (std::clamp(percent, 0, 100) + kBrightnessStep / 2) / kBrightnessStep * kBrightnessStep;
+  return std::clamp(rounded + steps * kBrightnessStep, kBrightnessStep, 100);
+}
+
+int brightnessAt(const int offset, const int width) {
+  if (width <= 0) return kBrightnessStep;
+  return stepBrightness(std::clamp(offset, 0, width) * 100 / width, 0);
+}
+
+SelectResult toggleSelected(std::vector<std::string>& selected, const std::string& id) {
+  const auto it = std::find(selected.begin(), selected.end(), id);
+  if (it != selected.end()) {
+    selected.erase(it);
+    return SelectResult::Removed;
+  }
+  if (static_cast<int>(selected.size()) >= kMaxSelected) return SelectResult::Full;
+  selected.push_back(id);
+  return SelectResult::Added;
+}
+
+bool isSelected(const std::vector<std::string>& selected, const std::string& id) {
+  return std::find(selected.begin(), selected.end(), id) != selected.end();
+}
+
+std::string serializeSelected(const std::vector<std::string>& selected) {
+  std::string out;
+  for (const auto& id : selected) out += id + "\n";
+  return out;
+}
+
+void parseSelected(const std::string& text, std::vector<std::string>& out) {
+  out.clear();
+  std::vector<std::string> lines;
+  split(text, '\n', lines);
+  for (auto& line : lines) {
+    while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+    if (validId(line) && !isSelected(out, line) && static_cast<int>(out.size()) < kMaxSelected) out.push_back(line);
+  }
+}
+
 }  // namespace ha
