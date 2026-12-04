@@ -92,3 +92,165 @@ Ssd2677Driver::Ssd2677Driver(const Ssd2677Config& cfg)
   }
 }
 
+Ssd2677Driver::~Ssd2677Driver() {
+  if (_prevFb) {
+    free(_prevFb);
+    _prevFb = nullptr;
+  }
+  if (_gray4Fb) {
+    free(_gray4Fb);
+    _gray4Fb = nullptr;
+  }
+}
+
+uint32_t Ssd2677Driver::spiHz() const {
+  return BoardConfig::ACTIVE.displaySpiHz ? BoardConfig::ACTIVE.displaySpiHz : _cfg.spiHz;
+}
+
+PanelGeometry Ssd2677Driver::geometry() const { return {_w, _h, _wb, _bufferSize}; }
+
+void Ssd2677Driver::initController(EpdBus& bus) {
+  static const uint8_t psr[] = {0x2F, 0x0E};
+  static const uint8_t booster[] = {0x0F, 0x8B, 0x93, 0xC1};
+  static const uint8_t timing[] = {0x76, 0x76, 0x76, 0x5A, 0x9D, 0x8A, 0x76, 0x62};
+  static const uint8_t resolution[] = {0x03, 0x20, 0x02, 0xA8};
+  static const uint8_t gsst[] = {0x00, 0x00, 0x00, 0x00};
+
+  bus.reset(10);
+  bus.waitBusy("ssd2677_rst");
+
+  bus.cmd(0x00);
+  bus.data(psr, sizeof(psr));
+  bus.waitBusy("ssd2677_psr");
+
+  bus.cmd(0x06);
+  bus.data(booster, sizeof(booster));
+
+  bus.cmd(0xE7);
+  bus.data(0xC1);
+
+  bus.cmd(0x30);
+  bus.data(0x08);
+
+  bus.cmd(0x50);
+  bus.data(0x77);
+
+  bus.cmd(0x62);
+  bus.data(timing, sizeof(timing));
+
+  bus.cmd(0x61);
+  bus.data(resolution, sizeof(resolution));
+
+  bus.cmd(0xE0);
+  bus.data(0x10);
+
+  bus.cmd(0x65);
+  bus.data(gsst, sizeof(gsst));
+
+  bus.cmd(0xE9);
+  bus.data(0x01);
+
+  bus.waitBusy("ssd2677_init_ready");
+}
+
+uint8_t Ssd2677Driver::readTemperature(EpdBus& bus) {
+  (void)bus;
+  return _cfg.fallbackTemperature;
+}
+
+void Ssd2677Driver::latchWaveform(EpdBus& bus, RefreshMode mode, bool gray4) {
+  const uint8_t temp = readTemperature(bus);
+  uint8_t waveform = 0;
+  if (gray4) {
+    waveform = ssd2677_gray4_waveform_for_temperature(temp);
+  } else if (mode == RefreshMode::Fast) {
+    waveform = ssd2677_partial_waveform_for_temperature(temp);
+  } else {
+    waveform = ssd2677_mono_full_waveform_for_temperature(temp);
+  }
+
+  bus.cmd(0xE0);
+  bus.data(0x12);
+  bus.cmd(0xE6);
+  bus.data(waveform);
+  bus.cmd(0xA5);
+  bus.waitBusy("ssd2677_latch");
+  delay(10);
+}
+
+// The SSD2677 takes rows in gate order with no data-entry-mode register, but the
+// Sticky mounts it gate-reversed relative to the SSD1677 revision (whose driver
+// writes Y-decrementing). Stream the framebuffer bottom row first so both
+// revisions show the same image; streaming top-down mirrors the portrait UI
+// left-to-right.
+void Ssd2677Driver::streamFullMono(EpdBus& bus, const uint8_t* fb) {
+  constexpr size_t IN_CHUNK = 512;
+  uint8_t out[IN_CHUNK * 2];
+  const size_t rowsPerChunk = _wb && _wb <= IN_CHUNK ? IN_CHUNK / _wb : 1;
+
+  bus.cmd(0x10);
+  for (uint32_t row = 0; row < _h;) {
+    size_t used = 0;
+    for (size_t n = 0; n < rowsPerChunk && row < _h; n++, row++) {
+      const uint8_t* src = fb + static_cast<size_t>(_h - 1U - row) * _wb;
+      for (uint16_t i = 0; i < _wb; i++) pack_mono_byte_to_2bpp(src[i], &out[(used + i) * 2]);
+      used += _wb;
+    }
+    bus.data(out, static_cast<uint16_t>(used * 2));
+  }
+}
+
+void Ssd2677Driver::streamPartialDiff(EpdBus& bus, const uint8_t* prev, const uint8_t* curr) {
+  constexpr size_t IN_CHUNK = 512;
+  uint8_t out[IN_CHUNK * 2];
+  const size_t rowsPerChunk = _wb && _wb <= IN_CHUNK ? IN_CHUNK / _wb : 1;
+
+  bus.cmd(0x10);
+  for (uint32_t row = 0; row < _h;) {
+    size_t used = 0;
+    for (size_t n = 0; n < rowsPerChunk && row < _h; n++, row++) {
+      const size_t base = static_cast<size_t>(_h - 1U - row) * _wb;
+      for (uint16_t i = 0; i < _wb; i++) pack_interleave(prev[base + i], curr[base + i], &out[(used + i) * 2]);
+      used += _wb;
+    }
+    bus.data(out, static_cast<uint16_t>(used * 2));
+  }
+}
+
+void Ssd2677Driver::streamGray4(EpdBus& bus) {
+  if (!_gray4Fb || !_gray4Valid) return;
+  const size_t stride = _w / 4U;
+
+  bus.cmd(0x10);
+  for (uint32_t row = 0; row < _h; row++) {
+    bus.data(_gray4Fb + static_cast<size_t>(_h - 1U - row) * stride, static_cast<uint16_t>(stride));
+  }
+}
+
+void Ssd2677Driver::begin(EpdBus& bus) {
+  _refreshPowered = false;
+  _pendingTurnOff = false;
+  _gray4Valid = false;
+  if (_prevFb) {
+    memset(_prevFb, 0xFF, _bufferSize);
+  }
+  initController(bus);
+}
+
+void Ssd2677Driver::controllerIdle(EpdBus& bus) {
+  if (!_refreshPowered) return;
+  const uint8_t zero = 0x00;
+  bus.cmd(0x02);
+  bus.data(zero);
+  bus.waitBusy("ssd2677_idle_pof");
+  _refreshPowered = false;
+}
+
+void Ssd2677Driver::deepSleep(EpdBus& bus) {
+  _pendingTurnOff = false;
+  controllerIdle(bus);
+  const uint8_t code = 0xA5;
+  bus.cmd(0x07);
+  bus.data(code);
+}
+
