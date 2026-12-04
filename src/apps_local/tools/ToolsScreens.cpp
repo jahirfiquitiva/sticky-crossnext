@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 #include "../reading/ReadingStatsCore.h"
 #include "../ui/Dashboard.h"
@@ -151,9 +152,16 @@ void clock(toybox::Screen& s, const Model& m, Work& w, fui::Rect body) {
   const int footer = wide ? 58 : 62;
   const auto content = fui::makeRect(body.x, body.y, body.width, body.height - footer - 18);
   const int weekday = readingstats::weekday(readingstats::dayIndex({m.year, m.month, std::max(1, m.day)}));
-  char time[16], date[64];
+  char time[16], date[80];
   std::snprintf(time, sizeof(time), "%02d:%02d", m.twelveHour ? ((m.hour + 11) % 12 + 1) : m.hour, m.minute);
-  dashboard::date(date, sizeof(date), m.year, m.month, m.day);
+  if (m.validTime)
+    dashboard::date(date, sizeof(date), m.year, m.month, m.day);
+  else
+    std::snprintf(date, sizeof(date), "%s", tr(STR_READING_CLOCK));
+  if (m.temperatureC) {
+    const size_t used = std::strlen(date);
+    std::snprintf(date + used, sizeof(date) - used, " · %.1f°C", static_cast<double>(*m.temperatureC));
+  }
   fui::Rect info = content;
   if (m.analog) {
     if (wide) {
@@ -163,14 +171,13 @@ void clock(toybox::Screen& s, const Model& m, Work& w, fui::Rect body) {
       const int valueH = std::min(104, info.height / 2), top = info.y + (info.height - valueH - 76) / 2;
       toolsdigits::draw(s, fui::makeRect(info.x + 12, top, info.width - 24, valueH), time);
       caps(s, w, fui::makeRect(info.x, top + valueH + 8, info.width, 40), I18N.get(weekdays[weekday]), 1);
-      text(s, fui::makeRect(info.x, top + valueH + 44, info.width, 32), m.validTime ? date : tr(STR_READING_CLOCK), 0);
+      text(s, fui::makeRect(info.x, top + valueH + 44, info.width, 32), date, 0);
     } else {
       const int offset = std::min(18, std::max(0, int(content.height) - int(content.width) - 110));
       const int side = std::min(int(content.width), int(content.height) - 100 - offset);
       face(s, fui::makeRect(content.x, content.y + offset, content.width, side), m);
       toolsdigits::draw(s, fui::makeRect(content.x, content.y + side + offset + 12, content.width, 50), time);
-      std::snprintf(w.label, sizeof(w.label), "%s · %s", I18N.get(weekdays[weekday]),
-                    m.validTime ? date : tr(STR_READING_CLOCK));
+      std::snprintf(w.label, sizeof(w.label), "%s · %s", I18N.get(weekdays[weekday]), date);
       caps(s, w, fui::makeRect(content.x, content.y + side + offset + 66, content.width, 34), w.label, 0);
     }
   } else {
@@ -188,7 +195,7 @@ void clock(toybox::Screen& s, const Model& m, Work& w, fui::Rect body) {
                       fui::makeRect(content.x + 8, weekdayBand.bottom() + 8, content.width - 16,
                                     dateBand.y - weekdayBand.bottom() - 16),
                       time);
-    clockLabel(dateBand, m.validTime ? date : tr(STR_READING_CLOCK));
+    clockLabel(dateBand, date);
   }
   if (!m.analog) {
     const auto chip = fui::makeRect(content.x + (content.width - 136) / 2, content.bottom() - 42, 136, 34);
