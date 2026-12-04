@@ -40,7 +40,7 @@ Eject the card and put it back in the Sticky.
 
 ## 2. Connect the Sticky
 
-Connect it to your Mac over USB, then press and hold **Power** until the screen wakes. After USB is connected, the Sticky sits in a charging standby until you do.
+Connect it to your Mac over USB, then press and hold **Power** until the screen wakes. Firmware older than this one leaves the Sticky in a charging standby after USB is connected, until you do. This firmware turns it on as soon as USB is connected.
 
 To find its port, run:
 
