@@ -60,6 +60,7 @@ After the rebase:
 | `freeink-sdk/libs/display/FreeInkDisplay/src/bus/EpdBus.cpp`, `freeink-sdk/libs/hardware/BoardConfig/include/BoardConfig.h`, `src/activities/plugins/PluginCatalogActivity.cpp` | The screen bus starts without a hardware CS and runs at 10 MHz on the Sticky, and the plugin catalog closes its browsing connection before a download, as loitq07 does. Large downloads froze the bus the SD card shares with the screen | A few lines each |
 | `src/main.cpp`, `src/activities/ActivityManager.h/.cpp`, `src/activities/boot_sleep/SleepActivity.h/.cpp` | Power off from the power menu shows a "Power off" screen instead of the sleep screen, skips Quick Resume and shows the boot screen on the next start, as loitq07 does | A few lines each |
 | `src/main.cpp`, `lib/hal/HalDisplay.h/.cpp`, `freeink-sdk/libs/display/FreeInkDisplay/` (`FreeInkDisplay.h/.cpp`, `PanelDriver.h`, `Ssd1677Driver.h/.cpp`) | The screen's analog rails power down after 1.5 s without a paint, as loitq07 does. After a grayscale paint they stayed on, which faded the image while it sat idle | A few lines each |
+| `freeink-sdk/libs/hardware/XteinkDetect/src/XteinkDetect.cpp`, `freeink-sdk/libs/hardware/BoardConfig/include/BoardConfig.h`, `freeink-sdk/libs/display/FreeInkDisplay/src/FreeInkDisplay.cpp`, `lib/hal/HalDisplay.h/.cpp`, `src/activities/boot_sleep/SleepActivity.cpp`, `src/activities/util/BmpViewerActivity.cpp`, `src/activities/settings/AboutActivity.cpp` | Newer Sticky units carry an SSD2677 screen controller. The firmware reads its chip id at boot and selects the SSD2677 driver for it, as loitq07 does, and grayscale images and About treat it like the SSD1677 | A few lines each |
 
 ## Our own files
 
@@ -72,6 +73,7 @@ After the rebase:
 | `src/apps_local/homeassistant/` | The Home Assistant app |
 | `host-tests/homeassistant/` | Its host test |
 | `src/util/FileTimestamps.h`, `FileTimestamps.cpp` | Dates files on the card with the device's clock |
+| `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h`, `Ssd2677Driver.cpp` | The SSD2677 screen driver, from loitq07 |
 
 ## Contributing changes back
 

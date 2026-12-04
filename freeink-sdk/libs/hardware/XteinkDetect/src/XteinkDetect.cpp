@@ -18,7 +18,7 @@
 //     safe on the S3 X4 Pro too.
 #define FREEINK_XTEINK_C3 (FREEINK_DEVICE_X4 || FREEINK_DEVICE_X3)
 #define FREEINK_XTEINK_DISPLAY_PROBE \
-  (FREEINK_DEVICE_X3 || FREEINK_DEVICE_X4 || FREEINK_DEVICE_X4PRO || FREEINK_DEVICE_X4CLASSIC)
+  (FREEINK_DEVICE_X3 || FREEINK_DEVICE_X4 || FREEINK_DEVICE_X4PRO || FREEINK_DEVICE_X4CLASSIC || FREEINK_DEVICE_STICKY)
 
 namespace freeink {
 
@@ -420,9 +420,57 @@ bool probeSaysUltraChip(uint8_t verOut[5]) {
   return v == DisplayControllerVerdict::Uc81xxConfirmed;
 }
 
+#if FREEINK_DEVICE_STICKY
+// Newer Sticky units carry an SSD2677, which answers 0x07 to command 0x70. Anything else
+// keeps the SSD1677 the Sticky profile assumes.
+bool stickyHasSsd2677() {
+  const auto& d = BoardConfig::ACTIVE.display;
+  const EpdProbePins p{d.sclk, d.mosi, d.cs, d.dc, d.rst, d.busy};
+  if (p.sclk < 0 || p.mosi < 0 || p.cs < 0 || p.dc < 0) return false;
+
+  // The controller only answers once its power rail is up.
+  if (d.powerEnable >= 0) {
+    pinMode(d.powerEnable, OUTPUT);
+    digitalWrite(d.powerEnable, HIGH);
+    delay(10);
+  }
+  pinMode(p.cs, OUTPUT);
+  digitalWrite(p.cs, HIGH);
+  pinMode(p.sclk, OUTPUT);
+  digitalWrite(p.sclk, LOW);
+  pinMode(p.dc, OUTPUT);
+  digitalWrite(p.dc, HIGH);
+  pinMode(p.mosi, OUTPUT);
+  if (p.busy >= 0) pinMode(p.busy, INPUT);
+  // Same reset pulse as Seeed's SSD2677 detection: 20 ms low, 10 ms high.
+  if (p.rst >= 0) {
+    gpio_hold_dis(static_cast<gpio_num_t>(p.rst));
+    pinMode(p.rst, OUTPUT);
+    digitalWrite(p.rst, LOW);
+    delay(20);
+    digitalWrite(p.rst, HIGH);
+    delay(10);
+  }
+  uint8_t chipId = 0;
+  epdCmdRead(p, 0x70, &chipId, 1);
+  releaseDisplayPins(p);
+  if (Serial) Serial.printf("[%lu] [XTDET] Sticky chip id 0x%02X\n", millis(), chipId);
+  return chipId == 0x07;
+}
+#endif
+
 }  // namespace
 
 bool applyXteinkDisplayController() {
+#if FREEINK_DEVICE_STICKY
+  if (BoardConfig::isSticky()) {
+    const bool ssd2677 = stickyHasSsd2677();
+    BoardConfig::ACTIVE.displayController =
+        ssd2677 ? BoardConfig::DisplayController::SSD2677 : BoardConfig::DisplayController::SSD1677;
+    g_probeDiag.promoted = ssd2677;
+    return ssd2677;
+  }
+#endif
   // Decide from the live display-bus probe — the ground truth. The OEM NVS
   // hw_calib/screenType is read only for diagnostics: it's unreliable in the
   // field (a full-flash from another unit overwrites it, so it can name the wrong

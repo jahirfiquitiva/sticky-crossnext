@@ -7,6 +7,8 @@ class HalDisplay {
  public:
   using Controller = BoardConfig::DisplayController;
   Controller getController() const;
+  // Both Sticky screen revisions take the same absolute grayscale images.
+  bool isSsdController() const;
 
   using GrayscaleMode = freeink::GrayscaleMode;
   using GrayscaleCapabilities = freeink::GrayscaleCapabilities;
