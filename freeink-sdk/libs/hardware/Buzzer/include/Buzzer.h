@@ -19,6 +19,7 @@ class Buzzer {
  public:
   static constexpr uint32_t kDefaultBeepFreq = 2000;  // Hz
   static constexpr uint32_t kDefaultBeepMs = 80;
+  static constexpr uint32_t kMaxDuty = 512;  // 50% of the 10-bit LEDC range, the loudest square wave
 
   // Attaches LEDC to the buzzer pin. Returns false when the active board has no
   // buzzer.
@@ -27,7 +28,8 @@ class Buzzer {
 
   // Plays a square-wave tone at freqHz. durationMs > 0 blocks for that long and
   // then stops; durationMs == 0 starts a continuous tone (end it with noTone()).
-  void tone(uint32_t freqHz, uint32_t durationMs = 0);
+  // duty below kMaxDuty plays it quieter.
+  void tone(uint32_t freqHz, uint32_t durationMs = 0, uint32_t duty = kMaxDuty);
 
   // A short default beep (kDefaultBeepFreq for kDefaultBeepMs).
   void beep() { tone(kDefaultBeepFreq, kDefaultBeepMs); }

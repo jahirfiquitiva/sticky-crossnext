@@ -4,6 +4,7 @@
 #include <ChromeRegion.h>
 #include <GfxRenderer.h>
 #include <HalClock.h>
+#include <HalBuzzer.h>
 #include <HalDisplay.h>
 #include <LibraryBuilder.h>
 #include <Logging.h>
@@ -96,7 +97,9 @@ int settingsGroup(const SettingInfo& s, int category) {
         s.valuePtr == &CrossPointSettings::rightEdgeLightAction ||
         s.valuePtr == &CrossPointSettings::xtcInvertPageDirection)
       return 1;
-    if (s.valuePtr == &CrossPointSettings::vibration || s.valuePtr == &CrossPointSettings::hapticIntensity) return 2;
+    if (s.valuePtr == &CrossPointSettings::vibration || s.valuePtr == &CrossPointSettings::hapticIntensity ||
+        s.valuePtr == &CrossPointSettings::keySoundVolume)
+      return 2;
     return 0;
   }
   if (s.action == SettingAction::HomeMenu || s.action == SettingAction::Language) return 0;
@@ -565,6 +568,11 @@ void SettingsActivity::applyUiSettingChange(uint8_t CrossPointSettings::* valueP
     mappedInput.swallowCurrentTouch();
     return;
   }
+  // A sample click, so the new volume can be heard right away.
+  if (valuePtr == &CrossPointSettings::keySoundVolume) {
+    HalBuzzer::click(SETTINGS.keySoundVolume);
+    return;
+  }
   // Theme changes take effect immediately, on this screen — reload the theme
   // and re-derive the app's tokens so the very next repaint is in the new look.
   if (valuePtr != &CrossPointSettings::uiTheme) {
@@ -1008,6 +1016,9 @@ std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
       snprintf(valueBuffer, sizeof(valueBuffer), tr(STR_SLEEP_TIMER_VALUE_FORMAT),
                static_cast<unsigned int>(SETTINGS.*(setting.valuePtr)));
       return valueBuffer;
+    }
+    if (setting.valuePtr == &CrossPointSettings::keySoundVolume) {
+      return SETTINGS.keySoundVolume == 0 ? tr(STR_STATE_OFF) : std::to_string(SETTINGS.keySoundVolume) + "%";
     }
     return std::to_string(SETTINGS.*(setting.valuePtr));
   }

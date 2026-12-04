@@ -61,6 +61,7 @@ After the rebase:
 | `src/main.cpp`, `src/activities/ActivityManager.h/.cpp`, `src/activities/boot_sleep/SleepActivity.h/.cpp` | Power off from the power menu shows a "Power off" screen instead of the sleep screen, skips Quick Resume and shows the boot screen on the next start, as loitq07 does | A few lines each |
 | `src/main.cpp`, `lib/hal/HalDisplay.h/.cpp`, `freeink-sdk/libs/display/FreeInkDisplay/` (`FreeInkDisplay.h/.cpp`, `PanelDriver.h`, `Ssd1677Driver.h/.cpp`) | The screen's analog rails power down after 1.5 s without a paint, as loitq07 does. After a grayscale paint they stayed on, which faded the image while it sat idle | A few lines each |
 | `freeink-sdk/libs/hardware/XteinkDetect/src/XteinkDetect.cpp`, `freeink-sdk/libs/hardware/BoardConfig/include/BoardConfig.h`, `freeink-sdk/libs/display/FreeInkDisplay/src/FreeInkDisplay.cpp`, `lib/hal/HalDisplay.h/.cpp`, `src/activities/boot_sleep/SleepActivity.cpp`, `src/activities/util/BmpViewerActivity.cpp`, `src/activities/settings/AboutActivity.cpp` | Newer Sticky units carry an SSD2677 screen controller. The firmware reads its chip id at boot and selects the SSD2677 driver for it, as loitq07 does, and grayscale images and About treat it like the SSD1677 | A few lines each |
+| `freeink-sdk/libs/hardware/Buzzer/` (`Buzzer.h/.cpp`), `platformio.ini`, `lib/hal/HalPowerManager.cpp`, `src/CrossPointSettings.h`, `src/SettingsList.cpp`, `src/activities/settings/SettingsActivity.cpp`, `src/HapticFeedback.h`, `src/MappedInputManager.cpp`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | Key sounds, like loitq07's, with a volume of Off or 10% to 100% in **Settings > Controls > Key Sound**. Off by default, and each change plays a sample click | A few lines each |
 
 ## Our own files
 
@@ -73,6 +74,7 @@ After the rebase:
 | `src/apps_local/homeassistant/` | The Home Assistant app |
 | `host-tests/homeassistant/` | Its host test |
 | `src/util/FileTimestamps.h`, `FileTimestamps.cpp` | Dates files on the card with the device's clock |
+| `lib/hal/HalBuzzer.h` | Plays key sounds through the buzzer at a volume percentage |
 | `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h`, `Ssd2677Driver.cpp` | The SSD2677 screen driver, from loitq07 |
 
 ## Contributing changes back
