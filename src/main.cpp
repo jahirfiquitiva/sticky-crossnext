@@ -102,6 +102,7 @@ static constexpr uint64_t kTimerWakeMicros = static_cast<uint64_t>(CROSSPLAY_TIM
 #include "nvs.h"
 #include "platform/UsbSerialJtagHandoff.h"
 #include "util/ButtonNavigator.h"
+#include "util/FileTimestamps.h"
 #include "util/LoopDeadline.h"
 #include "util/PluginEvents.h"
 #include "util/ScreenshotUtil.h"
@@ -967,6 +968,7 @@ void setup() {
 
   halTiltSensor.begin();
   halClock.begin();
+  filetimestamps::begin();
 
 #if FREEINK_DEVICE_X4 || FREEINK_DEVICE_X3
   LOG_INF("MAIN", "Hardware detect: %s", gpio.deviceIsX3() ? "X3" : "X4");

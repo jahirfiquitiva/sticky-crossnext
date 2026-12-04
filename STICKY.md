@@ -54,6 +54,7 @@ After the rebase:
 | `src/apps_local/readertext/ReaderTextSheetImpl.h` | Inside a book, the swipe-up menu's bottom button becomes Go Home next to Done, as in loitq07's build. The standalone Text settings screen keeps Done alone | Bottom button block |
 | `src/activities/reader/ReaderToolbarUi.h`, `ReaderToolbarUi.cpp` | `Event::Home` and `ACTION_HOME = 7`, included in the routed action range | 3 lines |
 | `src/activities/reader/EpubReaderActivity.cpp`, `XtcReaderActivity.cpp` | Go home on `Event::Home` from the swipe-up menu. XTC saves progress first | 1 block each |
+| `src/main.cpp` | Calls `filetimestamps::begin()` right after `halClock.begin()`, so files on the card get the real date instead of January 1 of the build year | 1 include + 1 line |
 
 ## Our own files
 
@@ -65,6 +66,7 @@ After the rebase:
 | `docs/apps/homeassistant.md` | Setting up the Home Assistant app |
 | `src/apps_local/homeassistant/` | The Home Assistant app |
 | `host-tests/homeassistant/` | Its host test |
+| `src/util/FileTimestamps.h`, `FileTimestamps.cpp` | Dates files on the card with the device's clock |
 
 ## Contributing changes back
 
