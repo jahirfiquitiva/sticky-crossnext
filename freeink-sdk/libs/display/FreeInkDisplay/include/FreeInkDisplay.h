@@ -283,6 +283,8 @@ class FreeInkDisplay {
   void runMaintenance();
   bool hasPendingMaintenance() const;
   void controllerIdle();
+  bool needsControllerIdle() const;
+  uint32_t lastDisplayActivityMs() const { return _lastDisplayActivityMs; }
 
   // debug function
   void grayscaleRevert();
@@ -473,6 +475,8 @@ class FreeInkDisplay {
   bool _fastGrayscaleLut = false;
   bool _inverted = false;
   bool _inversionDirty = false;
+  uint32_t _lastDisplayActivityMs = 0;
+  void noteDisplayActivity() { _lastDisplayActivityMs = millis(); }
 
   // Runtime display geometry (seeded from the driver at begin()).
   uint16_t displayWidth = DISPLAY_WIDTH;

@@ -1741,8 +1741,12 @@ void loop() {
     }
   }
 
+  // After a grayscale paint the Sticky panel keeps its analog rails on, which fades the image while
+  // it sits idle. We power them down once the screen has gone 1.5 s without a paint.
+  static constexpr uint32_t DISPLAY_IDLE_POWER_OFF_MS = 1500;
   bool skipLoopDelay = false;
   bool preventAutoSleep = false;
+  std::optional<uint32_t> displayIdleSince;
   std::optional<uint32_t> activityDelay;
   const uint32_t now = millis();
   loopdeadline::Deadline next(now);
@@ -1761,6 +1765,16 @@ void loop() {
     skipLoopDelay = activityManager.skipLoopDelay();
     preventAutoSleep = activityManager.preventAutoSleep();
     activityDelay = activityManager.nextLoopWakeDelayMs(now);
+    if (display.needsControllerIdle()) {
+      const uint32_t lastPaint = display.lastDisplayActivityMs();
+      if (!skipLoopDelay && activityDelay != 0u && !display.isRefreshBusy() &&
+          millis() - lastPaint >= DISPLAY_IDLE_POWER_OFF_MS) {
+        display.controllerIdle();
+      } else {
+        // The render task can paint after `now` was read, which would wrap the elapsed time.
+        displayIdleSince = static_cast<int32_t>(lastPaint - now) > 0 ? now : lastPaint;
+      }
+    }
   }
 
   if (skipLoopDelay) {
@@ -1788,6 +1802,7 @@ void loop() {
   if (sleepTimeoutMs > 0 && !preventAutoSleep && !devmode::inhibitsSleep()) {
     next.after(lastActivityTime, sleepTimeoutMs);
   }
+  if (displayIdleSince) next.after(*displayIdleSince, DISPLAY_IDLE_POWER_OFF_MS);
   if (x4ProDoubleClickPwrLight && lastX4ProPowerClickAt != 0 &&
       (SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::SLEEP ||
        SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::PWR_CONFIRM)) {

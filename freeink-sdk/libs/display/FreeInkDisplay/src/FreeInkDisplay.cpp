@@ -564,6 +564,7 @@ void FreeInkDisplay::syncPendingAsync() {
   _driver->displayFinish(_bus, frameBufferActive ? frameBufferActive : frameBuffer);
 #endif
   _refreshPending = false;
+  noteDisplayActivity();
 }
 
 bool FreeInkDisplay::supportsAsyncRefresh() const {
@@ -628,6 +629,7 @@ void FreeInkDisplay::displayBuffer(RefreshMode mode, bool turnOffScreen, bool se
   _inversionDirty = false;
   // X4 re-seeds RED from the displayed frame inside display(); X3 has no RED plane.
   if (_panelSel != PanelSel::X3) _redRamSynced = true;
+  noteDisplayActivity();
 }
 
 void FreeInkDisplay::displayBufferAsync(RefreshMode mode) { displayAsyncImpl(mode, /*turnOffScreen=*/false); }
@@ -659,6 +661,7 @@ void FreeInkDisplay::displayAsyncImpl(RefreshMode mode, bool turnOffScreen, bool
     _refreshPending = _driver->displayStart(_bus, frameBuffer, nullptr, toInternal(mode), turnOffScreen);
     _pendingSingleBufferFrame = frameBuffer;
     _shadowValid = false;
+    noteDisplayActivity();
     return;
   }
   // The shadow contract lets the caller redraw the framebuffer immediately —
@@ -695,6 +698,7 @@ void FreeInkDisplay::displayAsyncImpl(RefreshMode mode, bool turnOffScreen, bool
       _driver->displayStart(_bus, frameBuffer, consumePrevFrameFor(effMode), toInternal(effMode), turnOffScreen);
   swapBuffers();
 #endif
+  noteDisplayActivity();
 }
 
 // ============================================================================
@@ -726,6 +730,7 @@ void FreeInkDisplay::triggerDisplay(RefreshMode mode, bool turnOffScreen) {
   // X4 refreshes complete inline in displayStart() and re-seed RED from the
   // displayed frame; X3 has no RED plane. Keep the advisory flag truthful.
   if (_panelSel != PanelSel::X3) _redRamSynced = !deferred;
+  noteDisplayActivity();
 }
 
 void FreeInkDisplay::triggerDisplayAsync(RefreshMode mode, bool turnOffScreen) {
@@ -806,6 +811,7 @@ void FreeInkDisplay::displayWindow(uint16_t x, uint16_t y, uint16_t w, uint16_t 
 #else
   _driver->displayWindow(_bus, frameBuffer, frameBufferActive, x, y, w, h, turnOffScreen);
 #endif
+  noteDisplayActivity();
 }
 
 void FreeInkDisplay::displayGrayBuffer(bool turnOffScreen, const unsigned char* lut, bool factoryMode) {
@@ -827,9 +833,11 @@ void FreeInkDisplay::displayGrayBuffer(bool turnOffScreen, const unsigned char* 
     _driver->displayGray(_bus, frameBuffer, turnOffScreen, nullptr, true);
     _inversionDirty = false;
     cancelGrayscalePass();
+    noteDisplayActivity();
     return;
   }
   _driver->displayGray(_bus, frameBuffer, turnOffScreen, lut, factoryMode);
+  noteDisplayActivity();
 }
 
 void FreeInkDisplay::displayGrayCalibration(uint16_t customX, uint16_t customY, uint16_t customW, uint16_t customH) {
@@ -1002,6 +1010,8 @@ void FreeInkDisplay::controllerIdle() {
   syncPendingAsync();
   _driver->controllerIdle(_bus);
 }
+
+bool FreeInkDisplay::needsControllerIdle() const { return _driver && _driver->needsControllerIdle(); }
 
 void FreeInkDisplay::requestCompleteWaveformNextRefresh() {
   if (_driver) _driver->requestCompleteWaveformNextRefresh();

@@ -59,6 +59,7 @@ After the rebase:
 | `src/main.cpp` | The Sticky joins the devices that stay awake after a USB-powered boot, as loitq07 does | 1 condition + comment |
 | `freeink-sdk/libs/display/FreeInkDisplay/src/bus/EpdBus.cpp`, `freeink-sdk/libs/hardware/BoardConfig/include/BoardConfig.h`, `src/activities/plugins/PluginCatalogActivity.cpp` | The screen bus starts without a hardware CS and runs at 10 MHz on the Sticky, and the plugin catalog closes its browsing connection before a download, as loitq07 does. Large downloads froze the bus the SD card shares with the screen | A few lines each |
 | `src/main.cpp`, `src/activities/ActivityManager.h/.cpp`, `src/activities/boot_sleep/SleepActivity.h/.cpp` | Power off from the power menu shows a "Power off" screen instead of the sleep screen, skips Quick Resume and shows the boot screen on the next start, as loitq07 does | A few lines each |
+| `src/main.cpp`, `lib/hal/HalDisplay.h/.cpp`, `freeink-sdk/libs/display/FreeInkDisplay/` (`FreeInkDisplay.h/.cpp`, `PanelDriver.h`, `Ssd1677Driver.h/.cpp`) | The screen's analog rails power down after 1.5 s without a paint, as loitq07 does. After a grayscale paint they stayed on, which faded the image while it sat idle | A few lines each |
 
 ## Our own files
 

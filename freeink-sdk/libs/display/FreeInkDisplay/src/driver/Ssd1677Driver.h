@@ -83,6 +83,8 @@ class Ssd1677Driver : public PanelDriver {
 
   void begin(EpdBus& bus) override;
   void deepSleep(EpdBus& bus) override;
+  void controllerIdle(EpdBus& bus) override;
+  bool needsControllerIdle() const override { return _isScreenOn && _cfg.grayPowerUpFirst; }
 
   void display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, RefreshMode mode, bool turnOff) override;
   // Deferred refresh: displayStart() runs the full update (RAM writes,
