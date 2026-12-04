@@ -8,6 +8,7 @@
 #include "../ui/BackButton.h"
 #include "../ui/Dashboard.h"
 #include "../ui/PageIndicator.h"
+#include "../ui/ToyboxIcons.h"
 
 namespace haui {
 namespace {
@@ -40,19 +41,18 @@ fui::Rect cell(const fui::Rect& band, const int index, const int rows) {
                        width, height);
 }
 
-void chrome(toybox::Screen& screen, const char* title, const char* actionLabel = nullptr,
+void chrome(toybox::Screen& screen, const char* title, const freeink::Icon* mark = nullptr,
             const fui::ActionId action = fui::NO_ACTION) {
   pixelui::begin(screen);
   pixelui::Header header;
   header.title = title;
   header.back = screen.device().hasTouch;
-  header.titleReserve = actionLabel ? 120 : 0;
-  pixelui::header(screen.target(), screen.device(), header);
-  const auto g = pixelui::geometry(screen.device());
-  backui::publish(header.back, g.back);
-  if (!actionLabel) return;
-  const auto box = fui::makeRect(screen.device().safeRect().right() - 124, g.header.bottom() - 60, 112, 48);
-  dashboard::button(screen, box, actionLabel, action);
+  if (mark) {
+    header.mark = fui::bitmapFromIcon(*mark);
+    header.markAction = action;
+  }
+  pixelui::header(screen, header);
+  backui::publish(header.back, pixelui::geometry(screen.device()).back);
 }
 
 void label(toybox::Screen& screen, const fui::Rect& rect, const char* value, const fui::FontId font,
@@ -105,7 +105,7 @@ int groupCapacity() { return kColumns * kGroupRows; }
 int pickerCapacity() { return kPickerRows; }
 
 void buildHome(toybox::Screen& screen, const HomeModel& model) {
-  chrome(screen, tr(STR_HA_TITLE), tr(STR_HA_EDIT), ActionEdit);
+  chrome(screen, tr(STR_HA_TITLE), &icon_go_settings_32, ActionEdit);
   const auto band = tileBand(screen.device());
   const int rows = ha::kMaxSelected / kColumns;
   for (size_t n = 0; n < model.selected->size(); ++n) {
@@ -176,7 +176,7 @@ void buildBrightness(toybox::Screen& screen, const ha::Entity& light, const int 
 }
 
 void buildPicker(toybox::Screen& screen, const PickerModel& model) {
-  chrome(screen, tr(STR_HA_PICK_TITLE), tr(STR_HA_DONE), ActionDone);
+  chrome(screen, tr(STR_HA_PICK_TITLE), &extra_check_32, ActionDone);
   const auto body = contentBand(screen.device());
   char hint[64];
   std::snprintf(hint, sizeof(hint), tr(STR_HA_PICK_HINT), static_cast<int>(model.selected->size()), ha::kMaxSelected);

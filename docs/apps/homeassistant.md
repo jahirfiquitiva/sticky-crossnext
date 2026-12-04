@@ -7,7 +7,7 @@ The Home Assistant app shows up to six of your lights, switches and groups as ti
 - **Tap a light or switch** to turn it on or off. A filled tile is on, an outlined tile is off.
 - **Tap a group** to open a grid of its members, such as each outlet of a power strip. Each member is tapped the same way, and **ALL ON** and **ALL OFF** switch the whole group.
 - **Long-press a light that dims** to open its brightness screen. The **-** and **+** buttons move it 5% at a time, and tapping the bar jumps to that point. The new brightness is sent once you stop pressing for a moment.
-- **EDIT** opens the device list, where you choose which six tiles to show.
+- **The settings icon** at the top right opens the device list, where you choose which tiles to show, up to six.
 - **REFRESH** reads every tile's state again, for changes made from somewhere else.
 
 Scenes, colors and other entity types are not supported.
@@ -47,7 +47,7 @@ You can copy it from your Mac with a card reader, or upload it with the Sticky's
 
 Open **Apps > Home Assistant**. If Wi-Fi is off, the app asks you to join a network first. The first time, it lists every light, switch and group in your home.
 
-Tap up to six to tick them, then tap **DONE**. The app saves your choice to `/homeassistant/devices.txt`, and shows your tiles from then on.
+Tap the ones you want, from one to six, then tap the **check** at the top right. The app saves your choice to `/homeassistant/devices.txt`, and shows your tiles from then on.
 
 ## Groups and power strips
 

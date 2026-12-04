@@ -227,15 +227,13 @@ void HomeAssistantActivity::togglePick(const int index) {
 }
 
 void HomeAssistantActivity::finishPicking() {
+  // Home has nothing to show without a device, and Back already leaves the app.
+  if (picking_.empty()) return;
   if (!ha::saveSelected(picking_)) {
     message(tr(STR_HA_TITLE), tr(STR_HA_SAVE_FAILED), Step::None);
     return;
   }
   selected_ = picking_;
-  if (selected_.empty()) {
-    shelf::leave(renderer, mappedInput);
-    return;
-  }
   request(Step::LoadSelected, tr(STR_HA_LOADING));
 }
 
