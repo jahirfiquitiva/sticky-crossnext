@@ -239,3 +239,158 @@ void HomeAssistantActivity::finishPicking() {
   request(Step::LoadSelected, tr(STR_HA_LOADING));
 }
 
+void HomeAssistantActivity::loop() {
+  // The queued step runs once the screen announcing it is on the panel.
+  if (step_ != Step::None) {
+    const Step step = step_;
+    step_ = Step::None;
+    run(step);
+    return;
+  }
+  if (view_ == View::Brightness && brightnessPending_ && millis() - brightnessChangedAtMs_ >= kBrightnessSettleMs) {
+    brightnessPending_ = false;
+    auto it = std::find_if(entities_.begin(), entities_.end(), [&](const ha::Entity& e) { return e.id == lightId_; });
+    if (it != entities_.end()) {
+      it->power = ha::Power::On;
+      it->brightness = percent_;
+    }
+    queueCall(ha::brightnessCall(lightId_, percent_));
+    return;
+  }
+
+  if (!navigation_.capture(mappedInput, millis())) LOG_ERR("APP-NAV", "Navigation queue full");
+  RenderLock lock(RenderLock::Mode::Try);
+  if (!lock.ownsLock()) return;
+  sectionnav::Input::Event nav{};
+  const bool hasNav = navigation_.pop(nav);
+  if (hasNav && nav.kind == sectionnav::Input::Kind::Back) {
+    back();
+    return;
+  }
+  const bool paged = view_ == View::Group || view_ == View::Picker;
+  if (paged && hasNav && nav.amount != 0) {
+    const int count = view_ == View::Picker ? static_cast<int>(all_.size()) : 0;
+    const int capacity = view_ == View::Picker ? haui::pickerCapacity() : haui::groupCapacity();
+    const ha::Entity* group = ha::find(entities_, groupId_);
+    const int total = view_ == View::Picker ? count : group ? static_cast<int>(group->members.size()) : 0;
+    page_ = std::clamp(page_ + (nav.amount > 0 ? 1 : -1), 0, std::max(0, (total - 1) / capacity));
+    show(view_);
+    return;
+  }
+
+  int x = 0, y = 0;
+  const bool tiles = view_ == View::Home || view_ == View::Group;
+  const bool held = tiles && mappedInput.wasScreenLongPress(x, y);
+  if (!held && !sidebuttons::poll(interactions_, mappedInput, x, y)) return;
+  if (!interactionsReady_) return;
+  if (held) mappedInput.swallowCurrentTouch();
+  fui::InputSnapshot tap;
+  tap.longPress = held;
+  tap.touchReleased = true;
+  tap.touchX = static_cast<int16_t>(x);
+  tap.touchY = static_cast<int16_t>(y);
+  const auto event = sidebuttons::route(interactions_, tap, mappedInput, *this);
+
+  switch (event.action) {
+    case haui::ActionBack:
+      back();
+      return;
+    case haui::ActionEdit:
+      request(Step::LoadAll, tr(STR_HA_LOADING));
+      return;
+    case haui::ActionRefresh:
+      request(Step::LoadSelected, tr(STR_HA_LOADING));
+      return;
+    case haui::ActionTile:
+      if (event.value >= 0 && event.value < static_cast<int>(selected_.size()))
+        tapEntity(selected_[event.value], event.longPress);
+      return;
+    case haui::ActionMember: {
+      const ha::Entity* group = ha::find(entities_, groupId_);
+      if (group && event.value >= 0 && event.value < static_cast<int>(group->members.size()))
+        tapEntity(group->members[event.value], event.longPress);
+      return;
+    }
+    case haui::ActionAll: {
+      const ha::Entity* group = ha::find(entities_, groupId_);
+      if (!group) return;
+      const bool on = event.value == 1;
+      for (const auto& id : group->members) {
+        auto it = std::find_if(entities_.begin(), entities_.end(), [&](const ha::Entity& e) { return e.id == id; });
+        if (it != entities_.end() && it->power != ha::Power::Unavailable)
+          it->power = on ? ha::Power::On : ha::Power::Off;
+      }
+      queueCall(ha::powerCall(groupId_, on));
+      return;
+    }
+    case haui::ActionPower: {
+      brightnessPending_ = false;
+      auto it = std::find_if(entities_.begin(), entities_.end(), [&](const ha::Entity& e) { return e.id == lightId_; });
+      if (it != entities_.end()) it->power = event.value == 1 ? ha::Power::On : ha::Power::Off;
+      queueCall(event.value == 1 ? ha::brightnessCall(lightId_, percent_) : ha::powerCall(lightId_, false));
+      return;
+    }
+    case haui::ActionStep:
+      setBrightness(ha::stepBrightness(percent_, event.value));
+      return;
+    case haui::ActionSlider: {
+      const auto track = haui::sliderTrack(toybox::makeTarget(renderer).deviceContext());
+      setBrightness(ha::brightnessAt(x - track.x, track.width));
+      return;
+    }
+    case haui::ActionPick:
+      togglePick(event.value);
+      return;
+    case haui::ActionPage:
+      page_ = std::max(0, page_ + event.value);
+      show(view_);
+      return;
+    case haui::ActionDone:
+      finishPicking();
+      return;
+    case haui::ActionRetry:
+      needNetwork(retry_, retry_ == Step::Send ? tr(STR_HA_SENDING) : tr(STR_HA_LOADING));
+      return;
+    default:
+      return;
+  }
+}
+
+void HomeAssistantActivity::render(RenderLock&&) {
+  interactions_.setFocusedIndex(-1);
+  renderer.clearScreen();
+  auto target = toybox::makeTarget(renderer);
+  target.setFont(4, toybox::kLibraryFontId);
+  pixelui::bindFonts(target, renderer);
+  const fui::InputSnapshot noInput{};
+  interactionsReady_ = false;
+  const auto device = target.deviceContext();
+  toybox::Frame frame(target, device, noInput, interactions_);
+  toybox::Screen screen(frame);
+  const ha::Entity* group = ha::find(entities_, groupId_);
+  const ha::Entity* light = ha::find(entities_, lightId_);
+  switch (view_) {
+    case View::Home:
+      haui::buildHome(screen, {&selected_, &entities_});
+      break;
+    case View::Group:
+      if (group) haui::buildGroup(screen, {group, &entities_, page_});
+      break;
+    case View::Brightness:
+      if (light) haui::buildBrightness(screen, *light, percent_);
+      break;
+    case View::Picker:
+      haui::buildPicker(screen, {&all_, &picking_, page_});
+      break;
+    case View::Busy:
+      haui::buildBusy(screen, busyMessage_);
+      break;
+    case View::Message:
+      haui::buildMessage(screen, messageTitle_, messageText_, retry_ == Step::None ? fui::NO_ACTION : haui::ActionRetry,
+                         tr(STR_UI_TRY_AGAIN_B2CA91));
+      break;
+  }
+  interactionsReady_ = true;
+  toybox::reportOverflow(interactions_, "HomeAssistant", &renderer);
+  renderer.displayBuffer();
+}
