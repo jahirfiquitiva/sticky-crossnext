@@ -49,6 +49,7 @@ After the rebase:
 | `src/apps_local/Shelf.cpp` | Adds Home Assistant to the Apps folder | 1 include + 1 row |
 | `src/util/MenuFontStyle.h` | Adds the `"HOME ASSISTANT"` menu font key at the end of `kItemKeys`, because every shelf item needs one. It goes last so saved per-item font choices keep their positions | 1 key |
 | `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | The Home Assistant app's strings, appended at the end of each file | Appended lines |
+| `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | `STR_CROSSNEXT` reads "Sticky CrossNext", the name on the boot screen, the sleep screen and About | 1 line each |
 | `src/activities/reader/EpubReaderActivity.cpp` | `buildMoreActions()` adds Go Home as the first row of More, as loitq07 does. Upstream already handles the action | 1 row |
 
 ## Our own files
