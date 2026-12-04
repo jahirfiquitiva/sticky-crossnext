@@ -60,6 +60,23 @@ void sendsTheRightServiceCalls() {
   CHECK(dim.body == "{\"entity_id\":\"light.estudio\",\"brightness_pct\":60}");
 }
 
+// Tuya devices report their new state after Home Assistant answers the call, so the tile has
+// to wait for a read that matches instead of taking the first one.
+void waitsForTheStateTheCallAskedFor() {
+  std::vector<ha::Entity> entities;
+  ha::parseEntities(kRendered, entities);
+  const auto turnOn = ha::powerCall("light.bano", true);
+  CHECK(!ha::confirms(entities, turnOn));
+  ha::parseEntities("light.bano|Bombillo Baño|on|255|1|\n", entities);
+  CHECK(ha::confirms(entities, turnOn));
+  CHECK(!ha::confirms(entities, ha::powerCall("light.bano", false)));
+  CHECK(ha::confirms(entities, ha::brightnessCall("light.bano", 40)));
+
+  ha::parseEntities(kRendered, entities);
+  CHECK(ha::confirms(entities, ha::powerCall("switch.enchufe", true)));
+  CHECK(!ha::confirms(entities, ha::powerCall("switch.missing", true)));
+}
+
 void movesTheSliderInStepsOfFive() {
   CHECK(ha::stepBrightness(60, 1) == 65);
   CHECK(ha::stepBrightness(60, -1) == 55);
@@ -91,6 +108,7 @@ void keepsSixValidDevices() {
 int main() {
   rendersTheTilesAndGroupGrid();
   sendsTheRightServiceCalls();
+  waitsForTheStateTheCallAskedFor();
   movesTheSliderInStepsOfFive();
   keepsSixValidDevices();
   std::printf("homeassistant: %d checks, %d failures\n", checks, failures);

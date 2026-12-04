@@ -73,12 +73,18 @@ int membersOn(const Entity& group, const std::vector<Entity>& entities) {
 
 ServiceCall powerCall(const std::string& id, const bool on) {
   return {on ? "/api/services/homeassistant/turn_on" : "/api/services/homeassistant/turn_off",
-          "{\"entity_id\":\"" + id + "\"}"};
+          "{\"entity_id\":\"" + id + "\"}", id, on};
 }
 
 ServiceCall brightnessCall(const std::string& id, const int percent) {
   return {"/api/services/light/turn_on",
-          "{\"entity_id\":\"" + id + "\",\"brightness_pct\":" + std::to_string(stepBrightness(percent, 0)) + "}"};
+          "{\"entity_id\":\"" + id + "\",\"brightness_pct\":" + std::to_string(stepBrightness(percent, 0)) + "}", id,
+          true};
+}
+
+bool confirms(const std::vector<Entity>& entities, const ServiceCall& call) {
+  const Entity* entity = find(entities, call.id);
+  return entity && entity->power != (call.on ? Power::Off : Power::On);
 }
 
 int stepBrightness(const int percent, const int steps) {

@@ -21,6 +21,9 @@ namespace fui = freeink::ui;
 namespace {
 constexpr char kTag[] = "HOMEASSISTANT";
 constexpr uint32_t kBrightnessSettleMs = 800;
+// Six checks a second apart, enough for a cloud device such as Tuya to report its new state.
+constexpr int kConfirmChecks = 6;
+constexpr uint32_t kConfirmIntervalMs = 1000;
 }  // namespace
 
 std::unique_ptr<Activity> HomeAssistantActivity::create(GfxRenderer& renderer, MappedInputManager& input) {
@@ -68,6 +71,7 @@ void HomeAssistantActivity::show(const View view) {
 void HomeAssistantActivity::request(const Step next, const char* busyMessage) {
   busyMessage_ = busyMessage;
   step_ = next;
+  confirmChecksLeft_ = 0;
   show(View::Busy);
 }
 
@@ -132,9 +136,10 @@ void HomeAssistantActivity::run(const Step step) {
     case Step::Send: {
       const auto result = ha::send(config_, pendingCall_);
       if (result != ha::Result::Ok) return fail(result, Step::Send);
-      // A failed refresh after a successful call leaves the optimistic state on
-      // screen, which is what Home Assistant was just told to do.
-      ha::fetchSelected(config_, selected_, entities_);
+      // Home Assistant answers before a cloud device reports its new state, so reading it now
+      // would put the old state back on the tile. The flipped tile stays until a check confirms it.
+      confirmChecksLeft_ = kConfirmChecks;
+      confirmFromMs_ = millis();
       if (view_ == View::Busy || view_ == View::Message) view_ = afterCall_;
       show(view_);
       return;
@@ -176,6 +181,7 @@ void HomeAssistantActivity::back() {
 
 void HomeAssistantActivity::queueCall(const ha::ServiceCall& call) {
   pendingCall_ = call;
+  confirmChecksLeft_ = 0;
   afterCall_ = view_;
   step_ = Step::Send;
   interactionsReady_ = false;
@@ -237,12 +243,28 @@ void HomeAssistantActivity::finishPicking() {
   request(Step::LoadSelected, tr(STR_HA_LOADING));
 }
 
+void HomeAssistantActivity::confirmCall() {
+  --confirmChecksLeft_;
+  confirmFromMs_ = millis();
+  std::vector<ha::Entity> latest;
+  if (ha::fetchSelected(config_, selected_, latest) != ha::Result::Ok) return;
+  // After the last check, what Home Assistant reports wins even if the device never changed.
+  if (!ha::confirms(latest, pendingCall_) && confirmChecksLeft_ > 0) return;
+  confirmChecksLeft_ = 0;
+  entities_ = std::move(latest);
+  show(view_);
+}
+
 void HomeAssistantActivity::loop() {
   // The queued step runs once the screen announcing it is on the panel.
   if (step_ != Step::None) {
     const Step step = step_;
     step_ = Step::None;
     run(step);
+    return;
+  }
+  if (confirmChecksLeft_ > 0 && millis() - confirmFromMs_ >= kConfirmIntervalMs) {
+    confirmCall();
     return;
   }
   if (view_ == View::Brightness && brightnessPending_ && millis() - brightnessChangedAtMs_ >= kBrightnessSettleMs) {

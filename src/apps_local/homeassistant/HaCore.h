@@ -43,6 +43,9 @@ int membersOn(const Entity& group, const std::vector<Entity>& entities);
 struct ServiceCall {
   std::string path;
   std::string body;
+  // The entity the call changes, and whether it should end up on.
+  std::string id;
+  bool on = false;
 };
 
 // homeassistant.turn_on/turn_off, which works for lights, switches and groups.
@@ -50,6 +53,10 @@ ServiceCall powerCall(const std::string& id, bool on);
 
 // light.turn_on with brightness_pct.
 ServiceCall brightnessCall(const std::string& id, int percent);
+
+// True once `entities` shows the state `call` asked for, or shows its entity as unavailable,
+// which a later check would not change either.
+bool confirms(const std::vector<Entity>& entities, const ServiceCall& call);
 
 // Moves `percent` by `steps` of kBrightnessStep, kept between 5 and 100 and on
 // a multiple of 5 so the slider always lands on a value its buttons can reach.

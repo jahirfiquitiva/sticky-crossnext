@@ -48,6 +48,8 @@ class HomeAssistantActivity final : public Activity {
   void tapEntity(const std::string& id, bool longPress);
   // Flips the tile right away, then sends `call` on the next pass.
   void queueCall(const ha::ServiceCall& call);
+  // Reads the selected devices once, keeping the flipped tiles until they match the last call.
+  void confirmCall();
   void openBrightness(const ha::Entity& light);
   void setBrightness(int percent);
   void togglePick(int index);
@@ -68,6 +70,8 @@ class HomeAssistantActivity final : public Activity {
   ha::ServiceCall pendingCall_;
   // The view the pending call returns to once it is sent.
   View afterCall_ = View::Home;
+  int confirmChecksLeft_ = 0;
+  uint32_t confirmFromMs_ = 0;
   const char* busyMessage_ = "";
   const char* messageTitle_ = "";
   const char* messageText_ = "";
