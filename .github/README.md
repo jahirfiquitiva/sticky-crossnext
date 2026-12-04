@@ -1,0 +1,81 @@
+# Sticky CrossNext
+
+Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 built for the **Seeed reTerminal Sticky** (ESP32-S3, 480×800 e-ink, touch), with a few additions of its own. It keeps everything CrossNext has: the EPUB and XTC reader, the library, reading statistics, study tools, apps and games.
+
+## What it adds
+
+- **Home Assistant app**: control up to six lights, switches and groups from your Home Assistant server, over your home Wi-Fi.
+  - Tap a tile to turn it on or off.
+  - Long-press a light that dims to set its brightness in steps of 5%.
+  - Tap a group, such as a power strip, to control each of its members.
+  - See [the Home Assistant guide](../docs/apps/homeassistant.md) to set it up and create its access token.
+- **Go Home in the reading menu**: swipe up from the bottom edge while reading, and **Go Home** sits next to **Done**. It is also the first row of the **More** tab.
+- **English and Spanish built in**: switch in **Settings > System > Language**, with no language pack to install.
+- **Its own name** on the boot screen, the sleep screen and **About**.
+- **Guides for the Sticky**: backing up, flashing, restoring, and installing the game and app resources.
+
+Everything else comes from CrossNext as it is, so CrossNext's [documentation](../docs/README.md) applies.
+
+## Install
+
+Read [Flashing the Sticky](../docs/flashing-sticky.md) before you start. It walks through each step with the exact commands:
+
+1. Back up the microSD card and the whole flash, so you can always go back to the firmware you have now.
+2. Build the firmware, or use a build you already have.
+3. Flash `firmware.factory.bin` over USB.
+4. Go through the hardware checklist.
+5. Install the [game and app resources](../docs/flashing-sticky.md#game-and-app-resources) if you want Reading Adventure, PET or The Intercept.
+
+Once this firmware is installed, later builds can be installed from the microSD card with **Settings > System > Update firmware**, using `firmware.bin`.
+
+## Build from source
+
+You need Python 3.14, because PlatformIO does not support 3.15 yet. From the repository folder, set up the tools once:
+
+```bash
+/opt/homebrew/bin/python3.14 -m venv .venv
+```
+
+```bash
+.venv/bin/pip install platformio esptool -r requirements.txt
+```
+
+Then build:
+
+```bash
+.venv/bin/pio run -e gh_release_sticky
+```
+
+The first build downloads the toolchain and takes several minutes. It writes two files to `.pio/build/gh_release_sticky/`:
+
+| File | What it is for |
+| --- | --- |
+| `firmware.factory.bin` | Flashing over USB at address `0x0`. It includes the bootloader and the partition table. |
+| `firmware.bin` | Updating from the microSD card, once this firmware is installed. |
+
+To flash the build over USB, see [Flashing the Sticky](../docs/flashing-sticky.md#5-flash-it).
+
+To run the Home Assistant app's tests on your computer, run:
+
+```bash
+sh host-tests/homeassistant/run.sh
+```
+
+## Keeping up with CrossNext
+
+This firmware is a short list of commits on top of CrossNext. Our own code lives in new files, and every change to a CrossNext file is listed in [STICKY.md](../STICKY.md), with the steps to move onto a new CrossNext release.
+
+## Thanks
+
+Sticky CrossNext exists because of these projects and the people behind them:
+
+- **[CrossNext](https://github.com/manuelx900/CrossNext)** by [manuelx900](https://github.com/manuelx900): the firmware this one is built from, with its reader, apps, games and study tools.
+- **[CrossNext for Sticky](https://github.com/loitq07/CrossNext-for-Sticky)** by [loitq07](https://github.com/loitq07): the first CrossNext build for the Sticky, and the reference for how it should behave on this device, including the Go Home button.
+- **[CrossPlay](https://github.com/ma-r-s/crossplay)** by [ma-r-s](https://github.com/ma-r-s): the apps and games foundation, and the Sticky build environment that CrossNext inherits.
+- **[CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)**: the open-source e-reader firmware underneath all of them.
+- **[Seeed Studio](https://www.seeedstudio.com)**: the reTerminal Sticky hardware and the FreeInk SDK, included in [`freeink-sdk/`](../freeink-sdk).
+- **[Home Assistant](https://www.home-assistant.io)**: the home automation platform the Home Assistant app talks to.
+
+## License
+
+MIT, the same as CrossNext, CrossPlay and CrossPoint. See [LICENSE](../LICENSE) and [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) for the work by others that is included in the firmware.
