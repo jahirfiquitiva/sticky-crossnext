@@ -36,7 +36,8 @@ std::vector<PluginRef> discoverPlugins();
 // See docs/sd-plugins.md for the device.json schema.
 class PluginCatalogActivity final : public CatalogActivity {
  public:
-  enum class Origin : uint8_t { Settings, Home, Shortcut };
+  // App: another screen started the catalog for a result, so leaving it returns there.
+  enum class Origin : uint8_t { Settings, Home, Shortcut, App };
   // showOpds adds the OPDS row. Direct shortcuts return Home from the catalog root.
   // Out-of-line construction/destruction needs the complete SecureHttpClient type.
   explicit PluginCatalogActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool showOpds = false,

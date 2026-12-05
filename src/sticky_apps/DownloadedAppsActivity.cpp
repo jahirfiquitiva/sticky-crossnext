@@ -15,6 +15,7 @@
 #include <cctype>
 #include <cstring>
 
+#include "../activities/plugins/PluginCatalogActivity.h"
 #include "../apps_local/Shelf.h"
 #include "../apps_local/ui/BackButton.h"
 #include "../apps_local/ui/Dashboard.h"
@@ -24,6 +25,7 @@
 #include "../apps_local/ui/ToyboxIcons.h"
 #include "../components/SideButtonNavigation.h"
 #include "StickyAppActivity.h"
+#include "StickyAppsCatalog.h"
 
 namespace fui = freeink::ui;
 
@@ -35,14 +37,20 @@ constexpr char kExtension[] = ".elf";
 constexpr int kRowHeight = 64;
 constexpr int kGap = 12;
 
-enum : fui::ActionId { ActionOpen = 1, ActionPage };
+enum : fui::ActionId { ActionOpen = 1, ActionPage, ActionGetApps };
 
 fui::Rect contentBand(const fui::DeviceContext& device) {
   return pixelui::geometry(device, 12).body.inset(fui::Insets{8, 4, 0, 4});
 }
 
-// Room for the page indicator under the rows.
-int capacity(const fui::Rect& band) { return std::max(1, (band.height - 56) / (kRowHeight + kGap)); }
+// The Get apps button sits at the bottom, with the page indicator above it.
+fui::Rect getAppsButton(const fui::Rect& band) {
+  return fui::makeRect(band.x, band.bottom() - kRowHeight, band.width, kRowHeight);
+}
+
+int capacity(const fui::Rect& band) {
+  return std::max(1, (band.height - kRowHeight - kGap - 56) / (kRowHeight + kGap));
+}
 
 bool isApp(const char* name) {
   const size_t length = std::strlen(name);
@@ -89,18 +97,37 @@ void DownloadedAppsActivity::scan() {
   page_ = 0;
 }
 
+void DownloadedAppsActivity::openForResult(std::unique_ptr<Activity> activity) {
+  startActivityForResult(std::move(activity), [this](const ActivityResult&) {
+    RenderLock lock(*this);
+    // The catalog may have added or removed apps while the other screen was open.
+    const int page = page_;
+    scan();
+    page_ = page;
+    interactionsReady_ = false;
+  });
+}
+
 void DownloadedAppsActivity::open(const int index) {
   if (index < 0 || index >= static_cast<int>(files_.size())) return;
-  const std::string path = std::string(kAppsRoot) + "/" + files_[index];
-  startActivityForResult(std::make_unique<StickyAppActivity>(renderer, mappedInput, path),
-                         [this](const ActivityResult&) {
-                           RenderLock lock(*this);
-                           // The catalog may have added or removed apps while one was open.
-                           const int page = page_;
-                           scan();
-                           page_ = page;
-                           interactionsReady_ = false;
-                         });
+  openForResult(
+      std::make_unique<StickyAppActivity>(renderer, mappedInput, std::string(kAppsRoot) + "/" + files_[index]));
+}
+
+void DownloadedAppsActivity::getApps() {
+  catalogFailed_ = !stickyapps::installCatalog();
+  if (catalogFailed_) {
+    interactionsReady_ = false;
+    requestUpdate();
+    return;
+  }
+  auto catalog = makeUniqueNoThrow<PluginCatalogActivity>(
+      renderer, mappedInput, false, PluginCatalogActivity::Origin::App, stickyapps::kCatalogPlugin);
+  if (!catalog) {
+    LOG_ERR(kTag, "OOM: PluginCatalogActivity");
+    return;
+  }
+  openForResult(std::move(catalog));
 }
 
 void DownloadedAppsActivity::loop() {
@@ -131,6 +158,8 @@ void DownloadedAppsActivity::loop() {
   const auto event = sidebuttons::route(interactions_, tap, mappedInput, *this);
   if (event.action == ActionOpen) {
     open(event.value);
+  } else if (event.action == ActionGetApps) {
+    getApps();
   } else if (event.action == ActionPage) {
     page_ = std::clamp(page_ + event.value, 0, lastPage);
     interactionsReady_ = false;
@@ -157,21 +186,27 @@ void DownloadedAppsActivity::render(RenderLock&&) {
   backui::publish(header.back, pixelui::geometry(device).back);
 
   const auto band = contentBand(device);
+  const auto getApps = getAppsButton(band);
+  dashboard::button(screen, getApps, tr(STR_STICKY_APPS_GET), ActionGetApps, 0, true);
+  if (catalogFailed_)
+    dashboard::text(screen, fui::makeRect(band.x, getApps.y - kGap - 40, band.width, 40), tr(STR_TOOLS_SAVE_FAILED));
   if (files_.empty()) {
-    dashboard::prose(screen, fui::makeRect(band.x, band.y + 24, band.width, band.height - 48),
+    dashboard::prose(screen, fui::makeRect(band.x, band.y + 24, band.width, getApps.y - band.y - 2 * 48),
                      tr(STR_STICKY_APPS_EMPTY), fui::TextAlign::Left, 8);
   } else {
     const int rows = capacity(band);
+    const int pages = (static_cast<int>(files_.size()) + rows - 1) / rows;
+    // Apps removed while another screen was open can leave fewer pages than before.
+    page_ = std::min(page_, pages - 1);
     const int first = page_ * rows;
     const int count = std::min(rows, static_cast<int>(files_.size()) - first);
     for (int i = 0; i < count; ++i) {
       const auto row = fui::makeRect(band.x, band.y + 8 + i * (kRowHeight + kGap), band.width, kRowHeight);
       dashboard::action(screen, row, titleOf(files_[first + i]).c_str(), ActionOpen, &icon_apps_32, false, first + i);
     }
-    const int pages = (static_cast<int>(files_.size()) + rows - 1) / rows;
     if (pages > 1)
-      pageui::build(screen, fui::makeRect(band.x, band.bottom() - 48, band.width, 48), page_ + 1, pages, ActionPage, -1,
-                    ActionPage, 1);
+      pageui::build(screen, fui::makeRect(band.x, getApps.y - kGap - 48, band.width, 48), page_ + 1, pages, ActionPage,
+                    -1, ActionPage, 1);
   }
   interactionsReady_ = true;
   toybox::reportOverflow(interactions_, "DownloadedApps", &renderer);

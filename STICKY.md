@@ -48,6 +48,7 @@ After the rebase:
 | --- | --- | --- |
 | `LICENSE` | Adds a copyright line for Sticky CrossNext's own code, under the same MIT license | 1 line |
 | `src/apps_local/Shelf.cpp` | Adds Home Assistant and Downloaded apps to the Apps folder | 2 includes + 2 rows |
+| `src/activities/plugins/PluginCatalogActivity.h/.cpp` | Adds an `App` origin, so Back from a catalog that **Get apps** opened returns to Downloaded apps instead of Home or the plugin list | A few lines |
 | `src/util/MenuFontStyle.h` | Adds the `"HOME ASSISTANT"` and `"DOWNLOADED APPS"` menu font keys at the end of `kItemKeys`, because every shelf item needs one. They go last so saved per-item font choices keep their positions | 2 keys |
 | `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | The Home Assistant app's strings, appended at the end of each file | Appended lines |
 | `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | `STR_CROSSNEXT` reads "Sticky CrossNext", the name on the boot screen, the sleep screen and About | 1 line each |
@@ -78,7 +79,7 @@ After the rebase:
 | `host-tests/homeassistant/` | Its host test |
 | `src/util/FileTimestamps.h`, `FileTimestamps.cpp` | Dates files on the card with the device's clock |
 | `lib/hal/HalBuzzer.h` | Plays key sounds through the buzzer at a volume percentage |
-| `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the ELF loader, the screen that runs an app and the list of apps in `/apps` |
+| `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the ELF loader, the screen that runs an app, the list of apps in `/apps`, and the built-in Sticky apps catalog plugin that **Get apps** writes to `/plugins/sticky-apps` |
 | `scripts/elf_loader_manifest.py` | Gives the ELF loader the PlatformIO manifest it ships without, so only its Xtensa code is built |
 | `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h`, `Ssd2677Driver.cpp` | The SSD2677 screen driver, from loitq07, without its `needsControllerIdle` override, because this firmware does not power the screen down when idle |
 

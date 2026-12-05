@@ -655,6 +655,8 @@ void PluginCatalogActivity::enterCatalog() {
 void PluginCatalogActivity::exitCatalog() {
   if (origin == Origin::Shortcut)
     onGoHome();
+  else if (origin == Origin::App)
+    finish();
   else
     enterPluginPicker();
 }
@@ -1416,7 +1418,7 @@ void PluginCatalogActivity::onBackButton() {
     return;
   }
   if (state == State::PLUGIN_PICKER) {
-    if (origin != Origin::Settings) {
+    if (origin != Origin::Settings && origin != Origin::App) {
       onGoHome();  // home launch replaced the home screen (root)
     } else {
       finish();  // Settings launch pushed us

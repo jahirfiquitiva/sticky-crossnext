@@ -26,10 +26,14 @@ class DownloadedAppsActivity final : public Activity {
  private:
   void scan();
   void open(int index);
+  void getApps();
+  // Opens `activity` on top, and lists the folder again when it returns.
+  void openForResult(std::unique_ptr<Activity> activity);
 
   // File names without the folder, sorted so the order is the same on every visit.
   std::vector<std::string> files_;
   int page_ = 0;
+  bool catalogFailed_ = false;
 
   sectionnav::Input navigation_;
   toybox::Interactions interactions_;
