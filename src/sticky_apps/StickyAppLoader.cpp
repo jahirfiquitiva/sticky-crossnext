@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Jahir Fiquitiva
+// SPDX-License-Identifier: MIT
+
 #include "StickyAppLoader.h"
 
 // Only the Sticky build carries the ELF loader.

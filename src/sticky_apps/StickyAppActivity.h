@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Jahir Fiquitiva
+// SPDX-License-Identifier: MIT
+
 #pragma once
 
 // Runs one downloaded app. The app draws through the StickyHost table in StickyAppActivity.cpp,

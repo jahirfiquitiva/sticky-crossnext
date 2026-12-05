@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Jahir Fiquitiva
+// SPDX-License-Identifier: MIT
+
 #pragma once
 
 // The apps the Sticky apps catalog downloaded to /apps, one row each. A row opens the app in

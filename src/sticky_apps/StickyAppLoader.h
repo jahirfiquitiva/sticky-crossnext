@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Jahir Fiquitiva
+// SPDX-License-Identifier: MIT
+
 #pragma once
 
 // Loads one app's ELF file from the SD card into memory and finds its `sticky_app` entry.
