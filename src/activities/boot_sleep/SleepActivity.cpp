@@ -838,7 +838,9 @@ void SleepActivity::renderDefaultSleepScreen() const {
     renderer.invertScreen();
   }
 
-  presentFrame(kSleepClean);
+  // The panel stays without power after powering off, and a half refresh lets the previous screen
+  // show through as it settles. We use a full refresh, so the Power off screen stays clean.
+  presentFrame(powerOff ? HalDisplay::FULL_REFRESH : kSleepClean);
 }
 
 void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool preserveBackground) const {
