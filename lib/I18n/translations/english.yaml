@@ -9214,3 +9214,6 @@ STR_HA_UNAUTHORIZED: "Home Assistant did not accept the access token. Create a n
 STR_HA_FAILED: "Home Assistant could not complete the request."
 STR_HA_SAVE_FAILED: "Your devices could not be saved to the SD card."
 STR_HA_NEEDS_WIFI: "Home Assistant needs Wi-Fi to reach your devices."
+STR_STICKY_APPS_TITLE: "DOWNLOADED APPS"
+STR_STICKY_APP_LOAD_FAILED: "This app could not be opened. Download it again from the Sticky apps catalog under Home > Plugins."
+STR_STICKY_APP_OUTDATED: "This app was made for a different version of this firmware. Download its latest version from the Sticky apps catalog under Home > Plugins."

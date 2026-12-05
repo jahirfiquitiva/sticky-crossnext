@@ -144,4 +144,109 @@ const StickyHost kHost{
 
 }  // namespace
 
+void StickyAppActivity::onEnter() {
+  Activity::onEnter();
+  navigation_.begin(mappedInput.isPressed(MappedInputManager::Button::NavNext) ||
+                    mappedInput.isPressed(MappedInputManager::Button::NavPrevious));
+  toybox::ensureFonts(renderer);
+  const auto band = contentBand(toybox::makeTarget(renderer).deviceContext());
+  content = StickyRect{band.x, band.y, band.width, band.height};
+  refreshRequested = false;
+  closeRequested = false;
+  switch (loaded_.load(path_.c_str())) {
+    case stickyapps::LoadError::None:
+      running = loaded_.app();
+      running->start(&kHost);
+      break;
+    case stickyapps::LoadError::Version:
+      error_ = tr(STR_STICKY_APP_OUTDATED);
+      break;
+    default:
+      error_ = tr(STR_STICKY_APP_LOAD_FAILED);
+      break;
+  }
+  requestUpdate();
+}
+
+void StickyAppActivity::onExit() {
+  if (running && running->stop) running->stop();
+  running = nullptr;
+  loaded_.unload();
+  backui::publish(false, {});
+  Activity::onExit();
+}
+
+void StickyAppActivity::back() {
+  if (running && running->back && running->back()) return;
+  finish();
+}
+
+void StickyAppActivity::loop() {
+  if (closeRequested) {
+    closeRequested = false;
+    finish();
+    return;
+  }
+  if (!navigation_.capture(mappedInput, millis())) LOG_ERR("APP-NAV", "Navigation queue full");
+  // The app's callbacks run under the render lock, so its state never changes while it builds.
+  RenderLock lock(RenderLock::Mode::Try);
+  if (!lock.ownsLock()) return;
+  if (running && running->tick) running->tick(millis());
+  if (refreshRequested) {
+    refreshRequested = false;
+    interactionsReady_ = false;
+    requestUpdate();
+  }
+  sectionnav::Input::Event nav{};
+  const bool hasNav = navigation_.pop(nav);
+  if (hasNav && nav.kind == sectionnav::Input::Kind::Back) {
+    back();
+    return;
+  }
+  if (hasNav && nav.amount != 0) {
+    if (running && running->nav) running->nav(nav.amount > 0 ? 1 : -1);
+    return;
+  }
+
+  int x = 0, y = 0;
+  const bool held = mappedInput.wasScreenLongPress(x, y);
+  if (!held && !sidebuttons::poll(interactions_, mappedInput, x, y)) return;
+  if (!interactionsReady_ || !running) return;
+  if (held) mappedInput.swallowCurrentTouch();
+  fui::InputSnapshot tap;
+  tap.longPress = held;
+  tap.touchReleased = true;
+  tap.touchX = static_cast<int16_t>(x);
+  tap.touchY = static_cast<int16_t>(y);
+  const auto event = sidebuttons::route(interactions_, tap, mappedInput, *this);
+  if (event.action != fui::NO_ACTION) running->action(event.action, event.value, event.longPress);
+}
+
+void StickyAppActivity::render(RenderLock&&) {
+  interactions_.setFocusedIndex(-1);
+  renderer.clearScreen();
+  auto target = toybox::makeTarget(renderer);
+  target.setFont(4, toybox::kLibraryFontId);
+  pixelui::bindFonts(target, renderer);
+  const fui::InputSnapshot noInput{};
+  interactionsReady_ = false;
+  const auto device = target.deviceContext();
+  toybox::Frame frame(target, device, noInput, interactions_);
+  toybox::Screen built(frame);
+  pixelui::begin(built);
+  backui::publish(false, {});
+  screen = &built;
+  if (running) {
+    running->build();
+  } else {
+    hostHeader(tr(STR_STICKY_APPS_TITLE));
+    dashboard::prose(built, fui::makeRect(content.x, content.y + 24, content.w, content.h - 48), error_,
+                     fui::TextAlign::Left, 8);
+  }
+  screen = nullptr;
+  interactionsReady_ = true;
+  toybox::reportOverflow(interactions_, "StickyApp", &renderer);
+  renderer.displayBuffer();
+}
+
 #endif  // CONFIG_ELF_LOADER
