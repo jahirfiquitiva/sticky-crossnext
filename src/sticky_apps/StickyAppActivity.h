@@ -29,7 +29,7 @@ class StickyAppActivity final : public Activity {
   std::string path_;
   stickyapps::LoadedApp loaded_;
   // Shown instead of the app when it could not be loaded.
-  char error_[320]{};
+  const char* error_ = nullptr;
 
   sectionnav::Input navigation_;
   toybox::Interactions interactions_;

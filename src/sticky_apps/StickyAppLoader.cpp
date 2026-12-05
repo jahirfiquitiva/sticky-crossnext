@@ -38,23 +38,21 @@ void sourceClose(void* ctx) { static_cast<FileSource*>(ctx)->file.close(); }
 
 LoadError LoadedApp::load(const char* path) {
   unload();
-  loaderCode_ = 0;
   FileSource source;
   source.file = Storage.open(path);
   if (!source.file.isOpen()) return LoadError::Open;
   source.size = source.file.size();
 
   elf_ = new (std::nothrow) esp_elf_t();
-  if (!elf_ || (loaderCode_ = esp_elf_init(elf_)) != 0) {
+  if (!elf_ || esp_elf_init(elf_) != 0) {
     source.file.close();
     unload();
     return LoadError::Relocate;
   }
   // The loader closes the source itself, whether it succeeds or not.
   const elf_source_t reader{sourceSize, sourceRead, sourceClose, &source};
-  loaderCode_ = esp_elf_relocate_source(elf_, &reader);
-  if (loaderCode_ != 0) {
-    LOG_ERR(kTag, "Could not relocate %s: %d", path, loaderCode_);
+  if (esp_elf_relocate_source(elf_, &reader) != 0) {
+    LOG_ERR(kTag, "Could not relocate %s", path);
     unload();
     return LoadError::Relocate;
   }

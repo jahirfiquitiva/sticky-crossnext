@@ -25,13 +25,10 @@ class LoadedApp {
   LoadError load(const char* path);
   void unload();
   const StickyApp* app() const { return app_; }
-  // What the ELF loader returned when loading failed, so the error screen can show it.
-  int loaderCode() const { return loaderCode_; }
 
  private:
   esp_elf* elf_ = nullptr;
   const StickyApp* app_ = nullptr;
-  int loaderCode_ = 0;
 };
 
 }  // namespace stickyapps
