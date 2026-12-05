@@ -48,7 +48,7 @@ After the rebase:
 | --- | --- | --- |
 | `LICENSE` | Adds a copyright line for Sticky CrossNext's own code, under the same MIT license | 1 line |
 | `src/apps_local/Shelf.cpp` | Adds Home Assistant and Downloaded apps to the Apps folder | 2 includes + 2 rows |
-| `src/activities/plugins/PluginCatalogActivity.h/.cpp` | Adds an `App` origin, so Back from a catalog that **Get apps** opened returns to Downloaded apps instead of Home or the plugin list. A `download.track_files` option shows an item as Installed when its file is already downloaded, and its button as Update | A few lines |
+| `src/activities/plugins/PluginCatalogActivity.h/.cpp` | Adds an `App` origin, so Back from a catalog that **Get apps** opened returns to Downloaded apps instead of Home or the plugin list. A `download.track_files` option shows an item as Installed when its file is already downloaded. With `download.version_marker`, it reads the file's version after that marker and shows Update available when the catalog's version is newer | A few lines |
 | `src/util/MenuFontStyle.h` | Adds the `"HOME ASSISTANT"` and `"DOWNLOADED APPS"` menu font keys at the end of `kItemKeys`, because every shelf item needs one. They go last so saved per-item font choices keep their positions | 2 keys |
 | `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | The Home Assistant app's strings, appended at the end of each file | Appended lines |
 | `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | `STR_CROSSNEXT` reads "Sticky CrossNext", the name on the boot screen, the sleep screen and About | 1 line each |

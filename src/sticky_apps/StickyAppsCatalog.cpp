@@ -10,6 +10,8 @@
 #include <HalStorage.h>
 #include <Logging.h>
 
+#include "StickyAppApi.h"
+
 namespace stickyapps {
 namespace {
 
@@ -32,6 +34,7 @@ constexpr char kDevice[] = R"({
       "title": "title",
       "author": "author",
       "id": "id",
+      "version": "version",
       "url": "url",
       "description": "description",
       "repository": "repository"
@@ -42,7 +45,8 @@ constexpr char kDevice[] = R"({
     "url": "{url}",
     "dest_dir": "/apps",
     "filename": "{id}.elf",
-    "track_files": true
+    "track_files": true,
+    "version_marker": ")" STICKY_APP_VERSION_MARKER R"("
   }
 }
 )";
