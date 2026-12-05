@@ -11,18 +11,25 @@ Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 b
   - Long-press a light that dims to set its brightness in steps of 5%.
   - Tap a group, such as a power strip, to control each of its members.
   - See [the Home Assistant guide](../docs/apps/homeassistant.md) to set it up and create its access token.
-- **Downloaded apps**: apps made for the Sticky by other people, downloaded from the [Sticky apps catalog](https://github.com/jahirfiquitiva/sticky-crossnext-apps) instead of built into the firmware. They open from **Apps > Downloaded apps**, and the catalog's README explains how to install it and credits each app's creator.
+- **Downloaded apps**: apps made for the Sticky by other people, downloaded from the [Sticky apps catalog](https://github.com/jahirfiquitiva/sticky-crossnext-apps) instead of built into the firmware.
+  - Open **Apps > Downloaded apps** and tap **Get apps** to browse the catalog and download an app.
+  - The catalog shows which apps you already have, and which ones have an update.
+  - The catalog's README credits each app's creator.
 - **Key sounds**: a click from the buzzer on every key press and tap, with its volume set in **Settings > Controls > Key Sound**.
-- **Go Home in the reading menu**: swipe up from the bottom edge while reading, and **Go Home** sits next to **Done**. It is also the first row of the **More** tab.
+- **Quick settings for the Sticky**: swipe down from the top edge to open them.
+  - Choose each tile in **Settings > Display > Quick settings**, including **Home**, **Settings** and **None**.
+  - Light and Warmth are hidden, because the Sticky has no front light.
+  - If every tile is set to None, swiping down does nothing.
+- **Go Home in the reading menu**: swipe up from the bottom edge while reading, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
 - **English and Spanish built in**: switch in **Settings > System > Language**, with no language pack to install.
-- **Its own name** on the boot screen, the sleep screen and **About**.
+- **Its own name and logo** on the boot screen and the sleep screen, and its name in **About**.
 - **Guides for the Sticky**: backing up, flashing, restoring, and installing the game and app resources.
 
 Everything else comes from CrossNext as it is, so CrossNext's [documentation](../docs/README.md) applies.
 
 ## Install
 
-Read [Flashing the Sticky](../docs/flashing-sticky.md) before you start. It walks through each step with the exact commands:
+Read [Flashing the Sticky](../docs/flashing-sticky.md) before you start. It has each step with the exact commands:
 
 1. Back up the microSD card and the whole flash, so you can always go back to the firmware you have now.
 2. Build the firmware, or use a build you already have.
@@ -67,7 +74,7 @@ sh host-tests/homeassistant/run.sh
 
 ## Keeping up with CrossNext
 
-This firmware is a short list of commits on top of CrossNext. Our own code lives in new files, and every change to a CrossNext file is listed in [STICKY.md](../STICKY.md), with the steps to move onto a new CrossNext release.
+This firmware is a short list of commits on top of CrossNext. Our own code is in new files, and every change to a CrossNext file is listed in [STICKY.md](../STICKY.md), with the steps to update to a new CrossNext release.
 
 ## Thanks
 
@@ -78,7 +85,7 @@ Sticky CrossNext exists because of these projects and the people behind them:
 - **[CrossPlay](https://github.com/ma-r-s/crossplay)** by [ma-r-s](https://github.com/ma-r-s): the apps and games foundation, and the Sticky build environment that CrossNext inherits.
 - **[CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)**: the open-source e-reader firmware underneath all of them.
 - **[Seeed Studio](https://www.seeedstudio.com)**: the reTerminal Sticky hardware and the FreeInk SDK, included in [`freeink-sdk/`](../freeink-sdk).
-- **[Home Assistant](https://www.home-assistant.io)**: the home automation platform the Home Assistant app talks to.
+- **[Home Assistant](https://www.home-assistant.io)**: the home automation platform the Home Assistant app connects to.
 - **[ESP-IDF ELF Loader](https://components.espressif.com/components/espressif/elf_loader)** by [Espressif](https://www.espressif.com): loads the downloaded apps from the SD card.
 
 ## License

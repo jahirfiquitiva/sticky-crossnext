@@ -2,7 +2,7 @@
 
 This repository is [CrossNext](https://github.com/manuelx900/CrossNext) built for the **Seeed reTerminal Sticky**, plus a few apps of our own. CrossNext targets the Xteink X4 Pro, and its `sticky` build environment comes from [CrossPlay](https://github.com/ma-r-s/crossplay), which supports the Sticky officially.
 
-**This file lists every change we make to files that come from CrossNext.** New code lives in new files and folders, so most upstream updates apply without conflicts. When one does conflict, the table below says what each of our changes is for and how big it is, so it can be put back by hand.
+**This file lists every change we make to files that come from CrossNext.** New code is in new files and folders, so most upstream updates apply without conflicts. When one does conflict, the table below says what each of our changes is for and how big it is, so you can apply it again by hand.
 
 To flash the firmware, see [Flashing the Sticky](docs/flashing-sticky.md).
 
@@ -25,7 +25,7 @@ git remote add crossplay https://github.com/ma-r-s/crossplay.git
 
 ## Updating to a new CrossNext release
 
-Our changes are a short list of commits on top of `upstream/xteink`. Updating moves them onto the new release:
+Our changes are a short list of commits on top of `upstream/xteink`. Updating applies them again on top of the new release:
 
 ```bash
 git fetch upstream
@@ -36,9 +36,9 @@ If a commit conflicts, the table below says what that change is for. Resolve it,
 
 After the rebase:
 
-1. Check that every file in the table still has our change. A rebase can apply cleanly and still lose a change when upstream deletes the lines it was attached to.
+1. Check that every file in the table still has our change. A rebase can finish with no conflicts and still lose a change, if CrossNext deleted the lines around it.
 2. Run the host tests for our apps: `sh host-tests/homeassistant/run.sh`.
-3. Build: `pio run -e gh_release_sticky`.
+3. Build: `.venv/bin/pio run -e gh_release_sticky`.
 4. Flash it and run the hardware checklist in [Flashing the Sticky](docs/flashing-sticky.md#after-flashing-hardware-checklist).
 5. Push with `git push --force-with-lease origin main`, because the rebase rewrote our commits.
 
@@ -52,17 +52,17 @@ After the rebase:
 | `src/util/MenuFontStyle.h` | Adds the `"HOME ASSISTANT"` and `"DOWNLOADED APPS"` menu font keys at the end of `kItemKeys`, because every shelf item needs one. They go last so saved per-item font choices keep their positions | 2 keys |
 | `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | The Home Assistant app's strings, appended at the end of each file | Appended lines |
 | `lib/I18n/translations/*.yaml` | `STR_CROSSNEXT` reads "Sticky CrossNext" in every language, the name on the boot screen, the sleep screen and About | 1 line each |
-| `src/activities/reader/EpubReaderActivity.cpp` | `buildMoreActions()` adds Go Home as the first row of More, as loitq07 does. Upstream already handles the action | 1 row |
+| `src/activities/reader/EpubReaderActivity.cpp` | `buildMoreActions()` adds Go Home as the first row of More, as loitq07 does. CrossNext already responds to the action | 1 row |
 | `src/apps_local/readertext/ReaderTextSheetImpl.h` | Inside a book, the swipe-up menu's bottom button becomes Go Home next to Done, as in loitq07's build. The standalone Text settings screen keeps Done alone | Bottom button block |
 | `src/apps_local/readertext/ReaderTextSheet.h` | Adds the `GoHome = 90` control value for the Go Home button | 1 value |
 | `src/activities/reader/EpubReaderActivity.cpp`, `XtcReaderActivity.cpp` | Go home on `Event::Row` with `readertext::GoHome` from the swipe-up menu. XTC saves progress first | 1 block each |
 | `src/main.cpp` | Calls `filetimestamps::begin()` right after `halClock.begin()`, so files on the card get the real date instead of January 1 of the build year | 1 include + 1 line |
-| `lib/hal/HalPowerManager.cpp` | `startDeepSleep()` waits for the power key to be released and settle before dropping the power latches, as loitq07 does. Otherwise turning the Sticky off can restart it | 1 block |
+| `lib/hal/HalPowerManager.cpp` | `startDeepSleep()` waits for the power key to be released and settle before turning off the power latches, as loitq07 does. Otherwise turning the Sticky off can restart it | 1 block |
 | `src/main.cpp` | The Sticky joins the devices that stay awake after a USB-powered boot, as loitq07 does | 1 condition + comment |
 | `freeink-sdk/libs/display/FreeInkDisplay/src/bus/EpdBus.cpp`, `freeink-sdk/libs/hardware/BoardConfig/include/BoardConfig.h`, `src/activities/plugins/PluginCatalogActivity.cpp` | The screen bus starts without a hardware CS and runs at 10 MHz on the Sticky, and the plugin catalog closes its browsing connection before a download, as loitq07 does. Large downloads froze the bus the SD card shares with the screen | A few lines each |
 | `src/main.cpp`, `src/activities/ActivityManager.h/.cpp`, `src/activities/boot_sleep/SleepActivity.h/.cpp` | Power off from the power menu shows a "Power off" screen instead of the sleep screen, skips Quick Resume and shows the boot screen on the next start, as loitq07 does | A few lines each |
 | `src/MappedInputManager.cpp`, `src/activities/ActivityManager.cpp` | Swiping down from the top edge opens quick settings on touch boards too, as loitq07 does. Upstream opens it only on boards with a frontlight, which the Sticky does not have | A few lines each |
-| `src/apps_local/ui/QuickAction.h`, `QuickSettingsScreen.h`, `src/apps_local/tools/QuickSettingsConfigActivity.h/.cpp`, `src/activities/util/FrontlightPanelActivity.cpp`, `src/activities/ActivityManager.h/.cpp`, `src/CrossPointSettings.cpp` | Quick settings can hold Home, Settings or None tiles, appended after upstream's so saved tiles keep their values. Light and Warmth are left out on boards without a front light, Home is left out on the Home screen, and the remaining tiles stay centered. When the panel would show nothing, swiping down does not open it | A few lines each |
+| `src/apps_local/ui/QuickAction.h`, `QuickSettingsScreen.h`, `src/apps_local/tools/QuickSettingsConfigActivity.h/.cpp`, `src/activities/util/FrontlightPanelActivity.cpp`, `src/activities/ActivityManager.h/.cpp`, `src/CrossPointSettings.cpp` | Quick settings can have Home, Settings or None tiles, appended after upstream's so saved tiles keep their values. Light and Warmth are left out on boards without a front light, Home is left out on the Home screen, and the remaining tiles stay centered. When the panel would show nothing, swiping down does not open it | A few lines each |
 | `src/activities/boot_sleep/BootActivity.cpp`, `SleepActivity.cpp` | The boot and sleep screens draw the Sticky CrossNext logo instead of CrossNext's | A few lines each |
 | `platformio.ini`, `THIRD-PARTY-NOTICES.md` | The Sticky build fetches Espressif's ELF loader 2.1.0, which runs apps downloaded to the card, with the switches it is built with | A few lines each |
 | `freeink-sdk/libs/hardware/XteinkDetect/src/XteinkDetect.cpp`, `freeink-sdk/libs/hardware/BoardConfig/include/BoardConfig.h`, `freeink-sdk/libs/display/FreeInkDisplay/src/FreeInkDisplay.cpp`, `lib/hal/HalDisplay.h/.cpp`, `src/activities/boot_sleep/SleepActivity.cpp`, `src/activities/util/BmpViewerActivity.cpp`, `src/activities/settings/AboutActivity.cpp` | Newer Sticky units carry an SSD2677 screen controller. The firmware reads its chip id at boot and selects the SSD2677 driver for it, as loitq07 does, and grayscale images and About treat it like the SSD1677 | A few lines each |
@@ -73,7 +73,7 @@ After the rebase:
 | Path | What it is |
 | --- | --- |
 | `STICKY.md` | This file |
-| `.github/README.md` | The README GitHub shows for this repository. It lives in `.github/` so CrossNext's own `README.md` stays untouched and never conflicts on a rebase |
+| `.github/README.md` | The README GitHub shows for this repository. It is in `.github/` so CrossNext's own `README.md` stays untouched and never conflicts on a rebase |
 | `docs/flashing-sticky.md` | Backing up, flashing and restoring the Sticky |
 | `docs/apps/homeassistant.md` | Setting up the Home Assistant app |
 | `src/apps_local/homeassistant/` | The Home Assistant app |
@@ -87,4 +87,4 @@ After the rebase:
 
 ## Contributing changes back
 
-Each of our apps is a folder of its own plus one row in the shelf, so it can go to CrossPlay or CrossNext as a pull request without the rest of this repository. To prepare one, branch from that project's default branch, copy the app's folder and host test, and add the rows from the table above to their copies of those files.
+Each of our apps is a folder of its own plus one row in the shelf, so it can be sent to CrossPlay or CrossNext as a pull request without the rest of this repository. To prepare one, branch from that project's default branch, copy the app's folder and host test, and make the changes the table above lists in their copies of those files.

@@ -1,12 +1,12 @@
 # Flashing the Sticky
 
-This guide backs up everything on your reTerminal Sticky, flashes this firmware over USB, and explains how to go back to what you had.
+This guide explains how to back up everything on your reTerminal Sticky, flash this firmware over USB, and go back to what you had.
 
-Flashing can't brick the Sticky for good. The ESP32-S3 starts its USB download mode from code in ROM, which flashing never overwrites, so a bad build can always be replaced with the backup you make below.
+Flashing can't leave the Sticky unusable. The ESP32-S3 starts its USB download mode from code in ROM, which flashing never overwrites, so you can always replace a bad build with the backup you make below.
 
 ## What you need
 
-- A USB-C cable that carries data, not only charge.
+- A USB-C cable that supports data, not only charging.
 - A microSD card reader for your Mac. You can also copy the card over the Sticky's File Transfer, but a reader is faster.
 - This repository's tools. From the repository folder, run once:
 
@@ -18,11 +18,11 @@ Flashing can't brick the Sticky for good. The ESP32-S3 starts its USB download m
 .venv/bin/pip install platformio esptool -r requirements.txt
 ```
 
-PlatformIO refuses Python 3.15, which is why the command names 3.14.
+PlatformIO does not support Python 3.15 yet, which is why the command uses 3.14.
 
 ## 1. Back up the microSD card
 
-The card holds your books, reading progress and settings, in the hidden `.crosspoint` folder. Turn the Sticky off, take the card out and put it in your Mac.
+The card has your books, reading progress and settings, in the hidden `.crosspoint` folder. Turn the Sticky off, take the card out and put it in your Mac.
 
 To find the card's name, run:
 
@@ -40,7 +40,7 @@ Eject the card and put it back in the Sticky.
 
 ## 2. Connect the Sticky
 
-Connect it to your Mac over USB, then press and hold **Power** until the screen wakes. Firmware older than this one leaves the Sticky in a charging standby after USB is connected, until you do. This firmware turns it on as soon as USB is connected.
+Connect it to your Mac over USB, then press and hold **Power** until the screen wakes. With older firmware, the Sticky stays in charging standby when USB is connected, until you press **Power**. This firmware turns it on as soon as USB is connected.
 
 To find its port, run:
 
@@ -64,7 +64,7 @@ Note the `Detected flash size` line, because the backup has to read all of it. O
 
 ## 3. Back up the flash
 
-This saves the whole chip: the firmware you have now, its settings and your saved Wi-Fi networks. For 32 MB it takes about 50 minutes. Faster speeds such as `--baud 921600` stop partway through with "Serial data stream stopped", so the command leaves the default speed.
+This saves the whole chip: the firmware you have now, its settings and your saved Wi-Fi networks. For 32 MB it takes about 50 minutes. Faster speeds such as `--baud 921600` stop partway through with "Serial data stream stopped", so the command uses the default speed.
 
 ```bash
 mkdir -p ~/sticky-backup && .venv/bin/esptool --chip esp32s3 --port $PORT read-flash 0x0 0x2000000 ~/sticky-backup/flash-32mb.bin
@@ -86,7 +86,7 @@ The size should be exactly `33554432` (or `16777216` for 16 MB). Don't continue 
 .venv/bin/pio run -e gh_release_sticky
 ```
 
-The first build downloads the toolchain and takes several minutes. It writes `.pio/build/gh_release_sticky/firmware.factory.bin`, which holds the bootloader, the partition table and the firmware.
+The first build downloads the toolchain and takes several minutes. It writes `.pio/build/gh_release_sticky/firmware.factory.bin`, which includes the bootloader, the partition table and the firmware.
 
 ## 5. Flash it
 
@@ -107,10 +107,10 @@ Press and hold **Power** to start it. If it does not start, double-click **Power
 Go through each item and note anything that does not work. These are the parts where the Sticky differs from the X4 Pro that CrossNext was built for.
 
 - [ ] The screen draws cleanly, with no shifted or mirrored image.
-- [ ] Touch lands where you tap, in every corner.
+- [ ] Taps register where you tap, in every corner.
 - [ ] All three buttons work, including going back.
-- [ ] Sleep and wake from the Power button.
-- [ ] Power off and power on.
+- [ ] The Power button puts the Sticky to sleep and wakes it.
+- [ ] The Sticky powers off and on again.
 - [ ] The battery level shows and goes up while charging.
 - [ ] Wi-Fi connects, and File Transfer opens.
 - [ ] Books on the microSD card open, and your reading progress is there.
@@ -118,7 +118,7 @@ Go through each item and note anything that does not work. These are the parts w
 - [ ] The interface can be switched to Spanish in Settings > System > Language.
 - [ ] Home menu changes you make (renaming or hiding items) are kept after leaving Settings and after a restart.
 
-If Settings > System > Home Menu says it could not save your changes, the card still has the home menu from loitq07's firmware, which uses a newer format this firmware won't overwrite. Delete `/.crosspoint/home-menu-a.bin` and `/.crosspoint/home-menu-b.bin` from the card. The home menu goes back to its default order once, and your changes save from then on.
+If Settings > System > Home Menu says it could not save your changes, the card still has the home menu from loitq07's firmware, which uses a newer format this firmware won't overwrite. Delete `/.crosspoint/home-menu-a.bin` and `/.crosspoint/home-menu-b.bin` from the card. The home menu goes back to its default order once, and your changes are saved from then on.
 
 ## Updating later without USB
 
@@ -127,7 +127,7 @@ Once this firmware is installed, later builds of it can be installed from the mi
 1. Copy `.pio/build/gh_release_sticky/firmware.bin` to the card. Use `firmware.bin`, not `firmware.factory.bin`.
 2. Open **Settings > System > Update firmware** and choose it.
 
-The updater checks that the image is for this board and fits its slot before it writes anything. If it refuses, flash over USB as in step 5.
+The updater checks that the image is for this board and fits its slot before it writes anything. If it does not install the update, flash over USB as in step 5.
 
 ## Game and app resources
 
@@ -154,7 +154,7 @@ The zip also has three optional folders. Each one goes at the top of the card, w
 
 The `.txt` and `.json` files at the top of the zip are notes and licenses, and the Sticky doesn't need them.
 
-If you used loitq07's firmware before, `apps` on the card may also hold `.elf` files. They only run on loitq07's firmware, so you can delete them.
+If you used loitq07's firmware before, `apps` on the card may also have loitq07's `.elf` apps. They're built for loitq07's firmware, so **Downloaded apps** can't open them. You can delete them, and download apps with **Get apps** instead.
 
 You can also copy the folders over the Sticky's File Transfer, but a card reader is much faster for this many files.
 

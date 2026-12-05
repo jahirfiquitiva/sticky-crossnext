@@ -1,14 +1,14 @@
 # Home Assistant
 
-The Home Assistant app shows up to six of your lights, switches and groups as tiles, and turns them on and off from the Sticky. It talks to your Home Assistant server directly over your home Wi-Fi, so it needs no cloud account and no add-on.
+The Home Assistant app shows up to six of your lights, switches and groups as tiles, and turns them on and off from the Sticky. It connects to your Home Assistant server directly over your home Wi-Fi, so it needs no cloud account and no add-on.
 
 ## What you can do
 
 - **Tap a light or switch** to turn it on or off. A filled tile is on, an outlined tile is off.
-- **Tap a group** to open a grid of its members, such as each outlet of a power strip. Each member is tapped the same way, and **ALL ON** and **ALL OFF** switch the whole group.
+- **Tap a group** to open a grid of its members, such as each outlet of a power strip. Tap each member the same way, and **ALL ON** and **ALL OFF** switch the whole group.
 - **Long-press a light that dims** to open its brightness screen. The **-** and **+** buttons move it 5% at a time, and tapping the bar jumps to that point. The new brightness is sent once you stop pressing for a moment.
 - **The settings icon** at the top right opens the device list, where you choose which tiles to show, up to six.
-- **REFRESH** reads every tile's state again, for changes made from somewhere else.
+- **REFRESH** loads every tile's state again, to show changes made from another device or app.
 
 Scenes, colors and other entity types are not supported.
 
@@ -51,13 +51,13 @@ Tap the ones you want, from one to six, then tap the **check** at the top right.
 
 ## Groups and power strips
 
-Some power strips show up in Home Assistant as one entity per outlet. To get them back as one tile, create a group helper in Home Assistant:
+Some power strips show up in Home Assistant as one entity per outlet. To show them as one tile, create a group helper in Home Assistant:
 
 1. Open **Settings > Devices & services > Helpers**.
 2. Click **Create helper**, then **Group**, then **Switch group**. Use **Light group** for lights.
 3. Add every outlet as a member, and save.
 
-Pick the group in the app, and tapping its tile opens the outlets.
+Then choose the group in the app. Tapping its tile opens the outlets.
 
 ## When something goes wrong
 
@@ -70,7 +70,7 @@ Pick the group in the app, and tapping its tile opens the outlets.
 
 ## For developers
 
-The app lives in `src/apps_local/homeassistant/`:
+The app is in `src/apps_local/homeassistant/`:
 
 | File | What it does |
 | --- | --- |
@@ -79,7 +79,7 @@ The app lives in `src/apps_local/homeassistant/`:
 | `HaScreens` | The screens. |
 | `HomeAssistantActivity` | What happens on each tap, and the order of network steps. |
 
-The app reads states with Home Assistant's `POST /api/template` rather than `GET /api/states`. The template returns one short line per entity, because the full state list of a large home does not fit in the Sticky's memory, and the REST API has no other way to list a group's members. It turns things on and off with `homeassistant.turn_on` and `homeassistant.turn_off`, which work for lights, switches and groups alike, and sets brightness with `light.turn_on` and `brightness_pct`.
+The app reads states with Home Assistant's `POST /api/template` instead of `GET /api/states`, and the template returns one short line per entity. The full state list of a large home does not fit in the Sticky's memory, and the REST API has no other way to list a group's members. It turns things on and off with `homeassistant.turn_on` and `homeassistant.turn_off`, which work for lights, switches and groups alike, and sets brightness with `light.turn_on` and `brightness_pct`.
 
 To run the host test:
 
