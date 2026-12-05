@@ -59,7 +59,6 @@ After the rebase:
 | `src/main.cpp` | The Sticky joins the devices that stay awake after a USB-powered boot, as loitq07 does | 1 condition + comment |
 | `freeink-sdk/libs/display/FreeInkDisplay/src/bus/EpdBus.cpp`, `freeink-sdk/libs/hardware/BoardConfig/include/BoardConfig.h`, `src/activities/plugins/PluginCatalogActivity.cpp` | The screen bus starts without a hardware CS and runs at 10 MHz on the Sticky, and the plugin catalog closes its browsing connection before a download, as loitq07 does. Large downloads froze the bus the SD card shares with the screen | A few lines each |
 | `src/main.cpp`, `src/activities/ActivityManager.h/.cpp`, `src/activities/boot_sleep/SleepActivity.h/.cpp` | Power off from the power menu shows a "Power off" screen instead of the sleep screen, skips Quick Resume and shows the boot screen on the next start, as loitq07 does | A few lines each |
-| `src/main.cpp`, `lib/hal/HalDisplay.h/.cpp`, `freeink-sdk/libs/display/FreeInkDisplay/` (`FreeInkDisplay.h/.cpp`, `PanelDriver.h`, `Ssd1677Driver.h/.cpp`) | The screen's analog rails power down after 1.5 s without a paint, as loitq07 does. After a grayscale paint they stayed on, which faded the image while it sat idle | A few lines each |
 | `src/MappedInputManager.cpp`, `src/activities/ActivityManager.cpp` | Swiping down from the top edge opens quick settings on touch boards too, as loitq07 does. Upstream opens it only on boards with a frontlight, which the Sticky does not have | A few lines each |
 | `src/apps_local/ui/QuickAction.h`, `QuickSettingsScreen.h`, `src/apps_local/tools/QuickSettingsConfigActivity.h/.cpp`, `src/activities/util/FrontlightPanelActivity.cpp`, `src/activities/ActivityManager.h/.cpp`, `src/CrossPointSettings.cpp` | Quick settings can hold Home, Settings or None tiles, appended after upstream's so saved tiles keep their values. Light and Warmth are left out on boards without a front light, Home is left out on the Home screen, and the remaining tiles stay centered | A few lines each |
 | `platformio.ini`, `THIRD-PARTY-NOTICES.md` | The Sticky build fetches Espressif's ELF loader 2.1.0, which runs apps downloaded to the card, with the switches it is built with | A few lines each |
@@ -80,7 +79,7 @@ After the rebase:
 | `lib/hal/HalBuzzer.h` | Plays key sounds through the buzzer at a volume percentage |
 | `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the ELF loader, the screen that runs an app and the list of apps in `/apps` |
 | `scripts/elf_loader_manifest.py` | Gives the ELF loader the PlatformIO manifest it ships without, so only its Xtensa code is built |
-| `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h`, `Ssd2677Driver.cpp` | The SSD2677 screen driver, from loitq07 |
+| `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h`, `Ssd2677Driver.cpp` | The SSD2677 screen driver, from loitq07, without its `needsControllerIdle` override, because this firmware does not power the screen down when idle |
 
 ## Contributing changes back
 

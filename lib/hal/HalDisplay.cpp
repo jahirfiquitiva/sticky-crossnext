@@ -120,14 +120,6 @@ bool HalDisplay::isInverted() const { return einkDisplay.isInverted(); }
 
 void HalDisplay::deepSleep() { einkDisplay.deepSleep(); }
 
-void HalDisplay::controllerIdle() { einkDisplay.controllerIdle(); }
-
-bool HalDisplay::needsControllerIdle() const { return einkDisplay.needsControllerIdle(); }
-
-bool HalDisplay::isRefreshBusy() { return einkDisplay.refreshBusy(); }
-
-uint32_t HalDisplay::lastDisplayActivityMs() const { return einkDisplay.lastDisplayActivityMs(); }
-
 uint8_t* HalDisplay::getFrameBuffer() const { return einkDisplay.getFrameBuffer(); }
 
 uint8_t* HalDisplay::lendFrameBufferStorage(uint32_t* sizeOut) { return einkDisplay.lendBuildStorage(sizeOut); }

@@ -79,10 +79,6 @@ class HalDisplay {
 
   // Power management
   void deepSleep();
-  void controllerIdle();
-  bool needsControllerIdle() const;
-  bool isRefreshBusy();
-  uint32_t lastDisplayActivityMs() const;
 
   // Access to frame buffer
   uint8_t* getFrameBuffer() const;

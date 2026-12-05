@@ -753,10 +753,6 @@ void Ssd1677Driver::setCustomLut(EpdBus& bus, bool enabled, const unsigned char*
   _customLutActive = true;
 }
 
-void Ssd1677Driver::controllerIdle(EpdBus& bus) {
-  if (needsControllerIdle()) powerOffController(bus);
-}
-
 void Ssd1677Driver::deepSleep(EpdBus& bus) {
   // Stock parity (_powerOff): park the border at its init value so it is not left
   // driven with the full-refresh waveform through deep sleep, then power down
