@@ -2,15 +2,26 @@
 
 # Sticky CrossNext
 
-Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 built for the **Seeed reTerminal Sticky** (ESP32-S3, 480×800 e-ink, touch), with a few additions of its own. It keeps everything CrossNext has: the EPUB and XTC reader, the library, reading statistics, study tools, apps and games.
+The newest CrossNext for your reTerminal Sticky, with Home Assistant and apps you can download.
+
+Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 built for the **Seeed reTerminal Sticky** (ESP32-S3, 480×800 e-ink, touch). It keeps everything CrossNext has: the EPUB and XTC reader, the library, reading statistics, study tools, apps and games. On top of that, it adds features made for the Sticky. It is free and open source, under the MIT license.
+
+I made Sticky CrossNext for my own Sticky, and it is what runs on it.
+
+<p>
+  <img src="images/home-assistant-tiles.jpeg" alt="Home Assistant tiles for lights and power strips" width="240">
+  <img src="images/home-assistant-group.jpeg" alt="The outlets of a power strip, with All on and All off" width="240">
+  <img src="images/home-assistant-brightness.jpeg" alt="A light's brightness at 65%" width="240">
+</p>
 
 ## Why Sticky CrossNext
 
 - **The newest CrossNext.** It is built on CrossNext 2.1.0, with BookOrbit catalog browsing and reading position sync, and every fix up to that release.
-- **Keeps up with CrossNext.** Every change to a CrossNext file is listed in [STICKY.md](../STICKY.md), so a new CrossNext release can reach the Sticky with little work.
 - **Your home on your desk.** Turn your lights and switches on and off from the Sticky with the Home Assistant app, with no cloud account.
-- **Apps when you want them.** Download apps made for the Sticky with **Get apps**, and see when one has an update.
+- **Apps when you want them.** Download apps made for the Sticky with **Get apps**, and see when one has an update. Each app credits its creator.
 - **Made for the Sticky.** Key sounds, quick settings you can choose, Go Home while reading, support for newer Sticky screens, and correct dates on the files you save.
+- **Every change is public.** Each change to a CrossNext file is listed in [STICKY.md](../STICKY.md), so you can see exactly what differs from CrossNext, and a new CrossNext release can reach the Sticky with little work.
+- **Safe to try.** [Flashing the Sticky](../docs/flashing-sticky.md) starts with a full backup of your Sticky, and one command puts your previous firmware back. Your books, reading progress and settings on the microSD card stay where they are.
 
 ## What it adds
 
@@ -123,6 +134,10 @@ Sticky CrossNext exists because of these projects and the people behind them:
 - **[Seeed Studio](https://www.seeedstudio.com)**: the reTerminal Sticky hardware and the FreeInk SDK, included in [`freeink-sdk/`](../freeink-sdk).
 - **[Home Assistant](https://www.home-assistant.io)**: the home automation platform the Home Assistant app connects to.
 - **[ESP-IDF ELF Loader](https://components.espressif.com/components/espressif/elf_loader)** by [Espressif](https://www.espressif.com): loads the downloaded apps from the SD card.
+
+## Feedback
+
+If Sticky CrossNext works well on your Sticky, please star this repository, so other Sticky owners can find it. Ideas and bug reports are welcome too: please [open an issue](https://github.com/jahirfiquitiva/sticky-crossnext/issues).
 
 ## License
 
