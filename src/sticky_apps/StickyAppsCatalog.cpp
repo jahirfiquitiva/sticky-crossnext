@@ -41,7 +41,8 @@ constexpr char kDevice[] = R"({
   "download": {
     "url": "{url}",
     "dest_dir": "/apps",
-    "filename": "{id}.elf"
+    "filename": "{id}.elf",
+    "track_files": true
   }
 }
 )";

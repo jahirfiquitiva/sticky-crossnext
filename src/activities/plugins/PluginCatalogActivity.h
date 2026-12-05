@@ -107,6 +107,8 @@ class PluginCatalogActivity final : public CatalogActivity {
     // Optional HTTP Basic credentials for the file GET (webdav); templates.
     std::string dlUser, dlPass;
     std::string destDir, filenameTpl;
+    // Badge an item Installed when its downloaded file is already in destDir.
+    bool trackFiles = false;
     // Bundle item fields: base URL and relative paths, installed under destDir/subdir.
     std::string bundleBasePath, bundleFilesPath, bundleSubdir;
     bool isBundle() const { return !bundleFilesPath.empty(); }

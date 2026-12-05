@@ -337,6 +337,7 @@ bool PluginCatalogActivity::loadManifest() {
     return false;
   }
   manifest.filenameTpl = dl["filename"] | "{title}.epub";
+  manifest.trackFiles = dl["track_files"] | false;
   // Multi-file bundle install (generic): base URL + a files array per item.
   manifest.bundleBasePath = dl["bundle"]["base"] | "";
   manifest.bundleFilesPath = dl["bundle"]["files"] | "";
@@ -1014,6 +1015,15 @@ bool PluginCatalogActivity::parseBrowseResponse() {
 // catalog version is an update, so an older catalog never offers a downgrade.
 // Runs once per page.
 void PluginCatalogActivity::computeInstallStatus() {
+  if (manifest.trackFiles) {
+    const std::string dir = downloadDir();
+    for (auto& item : items) {
+      const std::string filename =
+          StringUtils::sanitizeFilenamePreservingExtension(substituted(manifest.filenameTpl, &item));
+      item.status = Storage.exists((dir + '/' + filename).c_str()) ? tr(STR_INSTALLED) : "";
+    }
+    return;
+  }
   if (!manifest.tracksInstalls()) return;
   JsonDocument filter;
   filter["version"] = true;
@@ -1642,7 +1652,9 @@ void PluginCatalogActivity::showItemDetails(const int itemIndex) {
   if (!item.version.empty()) addFact(std::string(tr(STR_VERSION)) + " " + item.version);
   if (item.version.empty() || (item.status != item.version && item.status != "v" + item.version)) addFact(item.status);
 
-  const bool updateAvailable = item.status == tr(STR_UPDATE_AVAILABLE);
+  // A tracked file that is already downloaded is downloaded again to replace it.
+  const bool updateAvailable =
+      item.status == tr(STR_UPDATE_AVAILABLE) || (manifest.trackFiles && item.status == tr(STR_INSTALLED));
   spec.actionLabel = updateAvailable ? tr(STR_UPDATE) : (manifest.tracksInstalls() ? tr(STR_INSTALL) : tr(STR_FETCH));
 
   auto detailsActivity = makeUniqueNoThrow<DetailsActivity>(renderer, mappedInput, std::move(spec));
