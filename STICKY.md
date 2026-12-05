@@ -51,7 +51,7 @@ After the rebase:
 | `src/activities/plugins/PluginCatalogActivity.h/.cpp` | Adds an `App` origin, so Back from a catalog that **Get apps** opened returns to Downloaded apps instead of Home or the plugin list. A `download.track_files` option shows an item as Installed when its file is already downloaded. With `download.version_marker`, it reads the file's version after that marker and shows Update available when the catalog's version is newer | A few lines |
 | `src/util/MenuFontStyle.h` | Adds the `"HOME ASSISTANT"` and `"DOWNLOADED APPS"` menu font keys at the end of `kItemKeys`, because every shelf item needs one. They go last so saved per-item font choices keep their positions | 2 keys |
 | `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | The Home Assistant app's strings, appended at the end of each file | Appended lines |
-| `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | `STR_CROSSNEXT` reads "Sticky CrossNext", the name on the boot screen, the sleep screen and About | 1 line each |
+| `lib/I18n/translations/*.yaml` | `STR_CROSSNEXT` reads "Sticky CrossNext" in every language, the name on the boot screen, the sleep screen and About | 1 line each |
 | `src/activities/reader/EpubReaderActivity.cpp` | `buildMoreActions()` adds Go Home as the first row of More, as loitq07 does. Upstream already handles the action | 1 row |
 | `src/apps_local/readertext/ReaderTextSheetImpl.h` | Inside a book, the swipe-up menu's bottom button becomes Go Home next to Done, as in loitq07's build. The standalone Text settings screen keeps Done alone | Bottom button block |
 | `src/apps_local/readertext/ReaderTextSheet.h` | Adds the `GoHome = 90` control value for the Go Home button | 1 value |
