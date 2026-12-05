@@ -3,6 +3,7 @@
 #include <I18n.h>
 
 #include <cstddef>
+#include <functional>
 
 #include "MappedInputManager.h"
 #include "activities/Activity.h"
@@ -23,6 +24,11 @@ class IntervalSelectionActivity final : public Activity, private UiAppHost {
   void render(RenderLock&&) override;
   bool isReaderActivity() const override { return readerActivity; }
 
+  // Shown instead of the number when the slider is at its minimum, such as "Off".
+  void setMinBoundaryLabel(StrId labelId) { minBoundaryLabelId = labelId; }
+  // Called with each new value while the slider moves, before it is confirmed.
+  void setOnValueChange(std::function<void(int)> listener) { onValueChange = std::move(listener); }
+
  private:
   // The UiAppHost app hosts the shared slider dialog popup (capsule slider,
   // [-] [+] [Confirm] buttons) drawn over the screen underneath.
@@ -35,6 +41,8 @@ class IntervalSelectionActivity final : public Activity, private UiAppHost {
   StrId titleId;
   StrId valueFormatId;
   StrId maxBoundaryLabelId;
+  StrId minBoundaryLabelId = StrId::STR_NONE_OPT;
+  std::function<void(int)> onValueChange;
   int value;
   int minValue;
   int maxValue;
@@ -48,6 +56,7 @@ class IntervalSelectionActivity final : public Activity, private UiAppHost {
   bool draggingSlider = false;
 
   void adjustValue(int delta);
+  void changeValue(int next);
   // Absolute value (clamped), from slider drag/tap positions.
   void setValue(int candidate);
   int clampedValue(int candidate) const;

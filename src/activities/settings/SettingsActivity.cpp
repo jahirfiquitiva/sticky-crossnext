@@ -3,8 +3,8 @@
 #include <BoardConfig.h>
 #include <ChromeRegion.h>
 #include <GfxRenderer.h>
-#include <HalClock.h>
 #include <HalBuzzer.h>
+#include <HalClock.h>
 #include <HalDisplay.h>
 #include <LibraryBuilder.h>
 #include <Logging.h>
@@ -568,11 +568,6 @@ void SettingsActivity::applyUiSettingChange(uint8_t CrossPointSettings::* valueP
     mappedInput.swallowCurrentTouch();
     return;
   }
-  // A sample click, so the new volume can be heard right away.
-  if (valuePtr == &CrossPointSettings::keySoundVolume) {
-    HalBuzzer::click(SETTINGS.keySoundVolume);
-    return;
-  }
   // Theme changes take effect immediately, on this screen — reload the theme
   // and re-derive the app's tokens so the very next repaint is in the new look.
   if (valuePtr != &CrossPointSettings::uiTheme) {
@@ -672,6 +667,11 @@ void SettingsActivity::toggleCurrentSetting() {
 
   if (setting.nameId == StrId::STR_TIME_TO_SLEEP) {
     openSleepTimeoutPicker();
+    return;
+  }
+
+  if (setting.valuePtr == &CrossPointSettings::keySoundVolume) {
+    openKeySoundPicker();
     return;
   }
 
@@ -983,6 +983,22 @@ void SettingsActivity::openSleepTimeoutPicker() {
         }
         requestUpdate();
       });
+}
+
+void SettingsActivity::openKeySoundPicker() {
+  auto picker =
+      std::make_unique<IntervalSelectionActivity>(renderer, mappedInput, "KeySoundVolume", StrId::STR_KEY_SOUND,
+                                                  SETTINGS.keySoundVolume, 0, 100, 10, 10, StrId::STR_PERCENT_VALUE);
+  picker->setMinBoundaryLabel(StrId::STR_STATE_OFF);
+  // A sample click at each new volume, so it can be heard before it is confirmed.
+  picker->setOnValueChange([](const int volume) { HalBuzzer::click(static_cast<uint8_t>(volume)); });
+  startActivityForResult(std::move(picker), [this](const ActivityResult& result) {
+    if (!result.isCancelled) {
+      SETTINGS.keySoundVolume = static_cast<uint8_t>(std::get<IntervalResult>(result.data).value);
+      persistSettings();
+    }
+    requestUpdate();
+  });
 }
 
 std::string SettingsActivity::settingValueText(const SettingInfo& setting) {

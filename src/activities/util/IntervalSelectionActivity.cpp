@@ -55,15 +55,23 @@ void IntervalSelectionActivity::onEnter() {
 }
 
 void IntervalSelectionActivity::adjustValue(const int delta) {
-  value = clampedValue(value + delta);
+  changeValue(clampedValue(value + delta));
   requestUpdate();
 }
 
 void IntervalSelectionActivity::setValue(const int candidate) {
-  const int clamped = clampedValue(candidate);
+  // A drag lands on the nearest step, so a slider that steps by 10 never stops at 37.
+  const int snapped = minValue + (candidate - minValue + smallStep / 2) / smallStep * smallStep;
+  const int clamped = clampedValue(snapped);
   if (clamped == value) return;
-  value = clamped;
+  changeValue(clamped);
   requestUpdate();
+}
+
+void IntervalSelectionActivity::changeValue(const int next) {
+  if (next == value) return;
+  value = next;
+  if (onValueChange) onValueChange(value);
 }
 
 void IntervalSelectionActivity::cancel() {
@@ -147,6 +155,8 @@ void IntervalSelectionActivity::loop() {
 void IntervalSelectionActivity::formatValue(char* buffer, const size_t size, const int forValue) const {
   if (maxBoundaryLabelId != StrId::STR_NONE_OPT && forValue == maxValue) {
     snprintf(buffer, size, "%s", I18N.get(maxBoundaryLabelId));
+  } else if (minBoundaryLabelId != StrId::STR_NONE_OPT && forValue == minValue) {
+    snprintf(buffer, size, "%s", I18N.get(minBoundaryLabelId));
   } else if (valueFormatId != StrId::STR_NONE_OPT) {
     snprintf(buffer, size, I18N.get(valueFormatId), static_cast<unsigned int>(forValue));
   } else {
