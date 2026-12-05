@@ -162,10 +162,18 @@ void StickyAppActivity::onEnter() {
       running->start(&kHost);
       break;
     case stickyapps::LoadError::Version:
-      error_ = tr(STR_STICKY_APP_OUTDATED);
+      std::snprintf(error_, sizeof(error_), "%s", tr(STR_STICKY_APP_OUTDATED));
       break;
-    default:
-      error_ = tr(STR_STICKY_APP_LOAD_FAILED);
+    // The step and the loader's code are what a bug report needs, since the loader's own logs
+    // are not shown anywhere.
+    case stickyapps::LoadError::Open:
+      std::snprintf(error_, sizeof(error_), "%s (open)", tr(STR_STICKY_APP_LOAD_FAILED));
+      break;
+    case stickyapps::LoadError::Relocate:
+      std::snprintf(error_, sizeof(error_), "%s (load %d)", tr(STR_STICKY_APP_LOAD_FAILED), loaded_.loaderCode());
+      break;
+    case stickyapps::LoadError::NoEntry:
+      std::snprintf(error_, sizeof(error_), "%s (entry)", tr(STR_STICKY_APP_LOAD_FAILED));
       break;
   }
   requestUpdate();
