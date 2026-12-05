@@ -1,4 +1,4 @@
-<img src="../src/images/sticky-logo.svg" alt="" width="96" height="96">
+<img src="images/banner.jpg" alt="Sticky CrossNext: Home, quick settings, Home Assistant and Downloaded apps on the reTerminal Sticky">
 
 # Sticky CrossNext
 
@@ -7,12 +7,6 @@ The newest CrossNext for your reTerminal Sticky, with Home Assistant and apps yo
 Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 built for the **Seeed reTerminal Sticky** (ESP32-S3, 480×800 e-ink, touch). It keeps everything CrossNext has: the EPUB and XTC reader, the library, reading statistics, study tools, apps and games. On top of that, it adds features made for the Sticky. It is free and open source, under the MIT license.
 
 I made Sticky CrossNext for my own Sticky, and it is what runs on it.
-
-<p>
-  <img src="images/home-assistant-tiles.jpeg" alt="Home Assistant tiles for lights and power strips" width="240">
-  <img src="images/home-assistant-group.jpeg" alt="The outlets of a power strip, with All on and All off" width="240">
-  <img src="images/home-assistant-brightness.jpeg" alt="A light's brightness at 65%" width="240">
-</p>
 
 ## Why Sticky CrossNext
 
@@ -32,10 +26,19 @@ I made Sticky CrossNext for my own Sticky, and it is what runs on it.
   - Long-press a light that dims to set its brightness in steps of 5%.
   - Tap a group, such as a power strip, to control each of its members.
   - See [the Home Assistant guide](../docs/apps/homeassistant.md) to set it up and create its access token.
+
+  <p>
+    <img src="images/home-assistant-tiles.jpeg" alt="Home Assistant tiles for power strips and lights, with each light's brightness" width="200">
+    <img src="images/home-assistant-group.jpeg" alt="The outlets of a power strip, with All on and All off" width="200">
+    <img src="images/home-assistant-brightness.jpeg" alt="A light's brightness at 5%, with minus and plus buttons" width="200">
+  </p>
+
 - **Downloaded apps**: apps made for the Sticky by other people, downloaded from the [Sticky apps catalog](https://github.com/jahirfiquitiva/sticky-crossnext-apps) instead of built into the firmware.
   - Open **Apps > Downloaded apps** and tap **Get apps** to browse the catalog and download an app.
   - The catalog shows which apps you already have, and which ones have an update.
   - The catalog's README credits each app's creator.
+
+  <img src="images/downloaded-apps.jpeg" alt="Downloaded apps listing Tower of Hanoi, with the Get apps button" width="200">
 
 ### Controls
 
@@ -44,6 +47,12 @@ I made Sticky CrossNext for my own Sticky, and it is what runs on it.
   - Each tile can be **Home**, **Settings** or **None**, along with CrossNext's own tiles.
   - Light and Warmth are hidden, because the Sticky has no front light, and Home is hidden on the Home screen.
   - If every tile is set to None, swiping down does nothing.
+
+  <p>
+    <img src="images/home.jpeg" alt="Home, with the book being read and its progress" width="200">
+    <img src="images/quick-settings.jpeg" alt="Quick settings open over Home, with Night Mode, Settings and Lock screen tiles" width="200">
+  </p>
+
 - **Go Home while reading**: swipe up from the bottom edge, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
 
 ### Sticky hardware
