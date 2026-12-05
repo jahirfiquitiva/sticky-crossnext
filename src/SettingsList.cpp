@@ -57,6 +57,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   emit(SettingInfo::Enum(StrId::STR_SLEEP_COVER_FILTER, &CrossPointSettings::sleepScreenCoverFilter,
                          {StrId::STR_NONE_OPT, StrId::STR_FILTER_CONTRAST, StrId::STR_INVERTED},
                          "sleepScreenCoverFilter", StrId::STR_CAT_DISPLAY));
+  emit(SettingInfo::Toggle(StrId::STR_SCREEN_IDLE_POWER_OFF, &CrossPointSettings::screenIdlePowerOff,
+                           "screenIdlePowerOff", StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Toggle(StrId::STR_SLEEP_READING_GOAL, &CrossPointSettings::sleepReadingGoal, "sleepReadingGoal",
                            StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Enum(StrId::STR_QUICK_RESUME_TIMEOUT, &CrossPointSettings::quickResumeSleepScreen,

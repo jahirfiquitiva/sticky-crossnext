@@ -1765,7 +1765,7 @@ void loop() {
     skipLoopDelay = activityManager.skipLoopDelay();
     preventAutoSleep = activityManager.preventAutoSleep();
     activityDelay = activityManager.nextLoopWakeDelayMs(now);
-    if (display.needsControllerIdle()) {
+    if (SETTINGS.screenIdlePowerOff && display.needsControllerIdle()) {
       const uint32_t lastPaint = display.lastDisplayActivityMs();
       if (!skipLoopDelay && activityDelay != 0u && !display.isRefreshBusy() &&
           millis() - lastPaint >= DISPLAY_IDLE_POWER_OFF_MS) {
