@@ -1,0 +1,34 @@
+#pragma once
+
+// Runs one downloaded app. The app draws through the StickyHost table in StickyAppActivity.cpp,
+// so it only ever sees CrossNext's own header, buttons and text, never the firmware's classes.
+
+#include <memory>
+#include <string>
+
+#include "../activities/Activity.h"
+#include "../apps_local/ui/SectionNavigation.h"
+#include "../apps_local/ui/ToyboxScreen.h"
+#include "StickyAppLoader.h"
+
+class StickyAppActivity final : public Activity {
+ public:
+  StickyAppActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string path)
+      : Activity("StickyApp", renderer, mappedInput), path_(std::move(path)) {}
+  void onEnter() override;
+  void onExit() override;
+  void loop() override;
+  void render(RenderLock&&) override;
+
+ private:
+  void back();
+
+  std::string path_;
+  stickyapps::LoadedApp loaded_;
+  // Shown instead of the app when it could not be loaded.
+  const char* error_ = nullptr;
+
+  sectionnav::Input navigation_;
+  toybox::Interactions interactions_;
+  bool interactionsReady_ = false;
+};
