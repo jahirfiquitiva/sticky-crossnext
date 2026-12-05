@@ -1,0 +1,34 @@
+#pragma once
+
+// The apps the Sticky apps catalog downloaded to /apps, one row each. A row opens the app in
+// StickyAppActivity, and returning from it lists the folder again.
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "../activities/Activity.h"
+#include "../apps_local/ui/SectionNavigation.h"
+#include "../apps_local/ui/ToyboxScreen.h"
+
+class DownloadedAppsActivity final : public Activity {
+ public:
+  DownloadedAppsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
+      : Activity("DownloadedApps", renderer, mappedInput) {}
+  static std::unique_ptr<Activity> create(GfxRenderer& renderer, MappedInputManager& mappedInput);
+  void onEnter() override;
+  void loop() override;
+  void render(RenderLock&&) override;
+
+ private:
+  void scan();
+  void open(int index);
+
+  // File names without the folder, sorted so the order is the same on every visit.
+  std::vector<std::string> files_;
+  int page_ = 0;
+
+  sectionnav::Input navigation_;
+  toybox::Interactions interactions_;
+  bool interactionsReady_ = false;
+};
