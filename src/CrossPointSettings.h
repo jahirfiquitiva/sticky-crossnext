@@ -260,8 +260,6 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Sleep screen cover filter
   uint8_t sleepScreenCoverFilter = NO_FILTER;
   uint8_t sleepReadingGoal = 0;
-  // Temporary, to compare the screen with and without the idle power-off on a device.
-  uint8_t screenIdlePowerOff = 1;
   readerbars::Settings readerBars;
   readerbars::Config readerBar(readerbars::Position position) const;
   // Status bar settings
