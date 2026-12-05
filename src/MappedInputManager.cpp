@@ -30,7 +30,8 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
   const bool pagePressed =
       SETTINGS.vibration == CrossPointSettings::VIBRATION_TOUCH_PAGE && gpio.wasCapacitivePagePressed();
   HalHaptics::feedback(SETTINGS.vibration != CrossPointSettings::VIBRATION_OFF, pagePressed, SETTINGS.hapticIntensity);
-  if (gpio.wasAnyPressed() || gpio.wasCapacitivePagePressed()) HalBuzzer::click(SETTINGS.keySoundVolume);
+  if (gpio.wasAnyPressed() || gpio.wasCapacitivePagePressed() || (!isTouchscreenLocked() && wasHeaderBackTap()))
+    HalBuzzer::click(SETTINGS.keySoundVolume);
   homeAction = HomeButtonAction::Ignore;
   if (gpio.hasHomeKey()) {
     const bool readerHome =
@@ -415,21 +416,24 @@ bool MappedInputManager::wasEdgeSwipe(const freeink::ui::ScreenEdge edge) const 
   return hit;
 }
 
+bool MappedInputManager::wasHeaderBackTap() const {
+  float nx = 0.0f;
+  float ny = 0.0f;
+  if (!gpio.wasTouchTap(nx, ny)) return false;
+  int tapX = 0;
+  int tapY = 0;
+  renderer.tapToLogical(nx, ny, tapX, tapY);
+  return HeaderBackTapTarget::contains(tapX, tapY);
+}
+
 bool MappedInputManager::wasBackGesture() const {
   if (isTouchscreenLocked()) return false;
   // Tap on the header back button (rect recorded by BaseTheme::drawHeader;
   // empty on screens without one). Folded into Button::Back alongside the
   // swipe so every activity's existing Back handling picks it up.
-  float nx = 0.0f;
-  float ny = 0.0f;
-  if (gpio.wasTouchTap(nx, ny)) {
-    int tapX = 0;
-    int tapY = 0;
-    renderer.tapToLogical(nx, ny, tapX, tapY);
-    if (HeaderBackTapTarget::contains(tapX, tapY)) {
-      rememberTouchHeldTime();
-      return true;
-    }
+  if (wasHeaderBackTap()) {
+    rememberTouchHeldTime();
+    return true;
   }
   // Back = left-to-right swipe starting near the left edge. Edge-anchored so that
   // mid-screen horizontal swipes stay available to activities that consume
