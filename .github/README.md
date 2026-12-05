@@ -2,8 +2,6 @@
 
 The newest CrossNext for your reTerminal Sticky, with Home Assistant and apps you can download.
 
-<img src="images/banner.jpg" alt="Sticky CrossNext: Home, quick settings, Home Assistant and Downloaded apps on the reTerminal Sticky">
-
 Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 built for the **Seeed reTerminal Sticky** (ESP32-S3, 480×800 e-ink, touch). It keeps everything CrossNext has: the EPUB and XTC reader, the library, reading statistics, study tools, apps and games. On top of that, it adds features made for the Sticky. It is free and open source, under the MIT license.
 
 I made Sticky CrossNext for my own Sticky, and it is what runs on it.
