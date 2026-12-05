@@ -9,6 +9,9 @@ Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 b
   - Long-press a light that dims to set its brightness in steps of 5%.
   - Tap a group, such as a power strip, to control each of its members.
   - See [the Home Assistant guide](../docs/apps/homeassistant.md) to set it up and create its access token.
+- **Downloaded apps**: apps made for the Sticky by other people, downloaded from the [Sticky apps catalog](https://github.com/jahirfiquitiva/sticky-crossnext-apps) instead of built into the firmware. They open from **Apps > Downloaded apps**, and the catalog's README explains how to install it and credits each app's creator.
+- **Key sounds**: a click from the buzzer on every key press and tap, with its volume set in **Settings > Controls > Key Sound**.
+- **Room temperature on the clock**, read from the Sticky's own sensor.
 - **Go Home in the reading menu**: swipe up from the bottom edge while reading, and **Go Home** sits next to **Done**. It is also the first row of the **More** tab.
 - **English and Spanish built in**: switch in **Settings > System > Language**, with no language pack to install.
 - **Its own name** on the boot screen, the sleep screen and **About**.
@@ -75,6 +78,7 @@ Sticky CrossNext exists because of these projects and the people behind them:
 - **[CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)**: the open-source e-reader firmware underneath all of them.
 - **[Seeed Studio](https://www.seeedstudio.com)**: the reTerminal Sticky hardware and the FreeInk SDK, included in [`freeink-sdk/`](../freeink-sdk).
 - **[Home Assistant](https://www.home-assistant.io)**: the home automation platform the Home Assistant app talks to.
+- **[ESP-IDF ELF Loader](https://components.espressif.com/components/espressif/elf_loader)** by [Espressif](https://www.espressif.com): loads the downloaded apps from the SD card.
 
 ## License
 
