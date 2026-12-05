@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Jahir Fiquitiva
+// SPDX-License-Identifier: MIT
+
 #pragma once
 
 // Home Assistant: up to six lights, switches or groups from a Home Assistant

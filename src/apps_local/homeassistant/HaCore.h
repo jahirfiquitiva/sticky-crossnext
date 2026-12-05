@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Jahir Fiquitiva
+// SPDX-License-Identifier: MIT
+
 #pragma once
 
 // The Home Assistant app's model, with no Arduino, storage or JSON in it so the

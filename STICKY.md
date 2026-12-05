@@ -46,6 +46,7 @@ After the rebase:
 
 | File | Change | Size |
 | --- | --- | --- |
+| `LICENSE` | Adds a copyright line for Sticky CrossNext's own code, under the same MIT license | 1 line |
 | `src/apps_local/Shelf.cpp` | Adds Home Assistant and Downloaded apps to the Apps folder | 2 includes + 2 rows |
 | `src/util/MenuFontStyle.h` | Adds the `"HOME ASSISTANT"` and `"DOWNLOADED APPS"` menu font keys at the end of `kItemKeys`, because every shelf item needs one. They go last so saved per-item font choices keep their positions | 2 keys |
 | `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | The Home Assistant app's strings, appended at the end of each file | Appended lines |
