@@ -1,6 +1,4 @@
 #pragma once
-#include <optional>
-
 #include "../ui/ToyboxScreen.h"
 
 namespace toolsui {
@@ -27,7 +25,6 @@ struct Model {
   int year = 2026, month = 1, day = 1, today = 0, hour = 0, minute = 0;
   int selected = 0;
   int64_t count = 0;
-  std::optional<float> temperatureC;
   bool twelveHour = false;
   bool rotateRight = false;
   bool sunday = false, analog = false, validTime = false, confirm = false, failed = false;

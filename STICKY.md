@@ -64,7 +64,6 @@ After the rebase:
 | `platformio.ini`, `THIRD-PARTY-NOTICES.md` | The Sticky build fetches Espressif's ELF loader 2.1.0, which runs apps downloaded to the card, with the switches it is built with | A few lines each |
 | `freeink-sdk/libs/hardware/XteinkDetect/src/XteinkDetect.cpp`, `freeink-sdk/libs/hardware/BoardConfig/include/BoardConfig.h`, `freeink-sdk/libs/display/FreeInkDisplay/src/FreeInkDisplay.cpp`, `lib/hal/HalDisplay.h/.cpp`, `src/activities/boot_sleep/SleepActivity.cpp`, `src/activities/util/BmpViewerActivity.cpp`, `src/activities/settings/AboutActivity.cpp` | Newer Sticky units carry an SSD2677 screen controller. The firmware reads its chip id at boot and selects the SSD2677 driver for it, as loitq07 does, and grayscale images and About treat it like the SSD1677 | A few lines each |
 | `freeink-sdk/libs/hardware/Buzzer/` (`Buzzer.h/.cpp`), `platformio.ini`, `lib/hal/HalPowerManager.cpp`, `src/CrossPointSettings.h`, `src/SettingsList.cpp`, `src/activities/settings/SettingsActivity.h/.cpp`, `src/activities/util/IntervalSelectionActivity.h/.cpp`, `src/HapticFeedback.h`, `src/MappedInputManager.cpp`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | Key sounds, like loitq07's, with a volume of Off or 10% to 100% in **Settings > Controls > Key Sound**, set on the same slider as **Time to Sleep**. Off by default, and each change plays a sample click | A few lines each |
-| `platformio.ini`, `src/apps_local/tools/ToolsActivity.cpp`, `ToolsScreens.h/.cpp` | The Clock app shows the temperature from the on-board sensor next to the date, as loitq07 does | A few lines each |
 
 ## Our own files
 
@@ -78,7 +77,6 @@ After the rebase:
 | `host-tests/homeassistant/` | Its host test |
 | `src/util/FileTimestamps.h`, `FileTimestamps.cpp` | Dates files on the card with the device's clock |
 | `lib/hal/HalBuzzer.h` | Plays key sounds through the buzzer at a volume percentage |
-| `lib/hal/HalEnvironmentSensor.h` | Reads the temperature from the on-board sensor |
 | `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the ELF loader, the screen that runs an app and the list of apps in `/apps` |
 | `scripts/elf_loader_manifest.py` | Gives the ELF loader the PlatformIO manifest it ships without, so only its Xtensa code is built |
 | `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h`, `Ssd2677Driver.cpp` | The SSD2677 screen driver, from loitq07 |

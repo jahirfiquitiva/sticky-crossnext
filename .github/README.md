@@ -11,7 +11,6 @@ Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 b
   - See [the Home Assistant guide](../docs/apps/homeassistant.md) to set it up and create its access token.
 - **Downloaded apps**: apps made for the Sticky by other people, downloaded from the [Sticky apps catalog](https://github.com/jahirfiquitiva/sticky-crossnext-apps) instead of built into the firmware. They open from **Apps > Downloaded apps**, and the catalog's README explains how to install it and credits each app's creator.
 - **Key sounds**: a click from the buzzer on every key press and tap, with its volume set in **Settings > Controls > Key Sound**.
-- **Room temperature on the clock**, read from the Sticky's own sensor.
 - **Go Home in the reading menu**: swipe up from the bottom edge while reading, and **Go Home** sits next to **Done**. It is also the first row of the **More** tab.
 - **English and Spanish built in**: switch in **Settings > System > Language**, with no language pack to install.
 - **Its own name** on the boot screen, the sleep screen and **About**.

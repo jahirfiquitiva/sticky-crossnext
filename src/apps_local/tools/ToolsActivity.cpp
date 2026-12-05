@@ -2,7 +2,6 @@
 
 #include <CrossPointSettings.h>
 #include <HalClock.h>
-#include <HalEnvironmentSensor.h>
 #include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
@@ -47,7 +46,6 @@ void ToolsActivity::onEnter() {
     renderer.setOrientation(static_cast<GfxRenderer::Orientation>(state.orientation));
   }
   updateTime(true);
-  if (kind == toolsui::Kind::Clock) model.temperatureC = HalEnvironmentSensor::temperatureC();
   model.selected = model.today;
   requestUpdate();
 }
@@ -239,10 +237,7 @@ void ToolsActivity::loop() {
     polled = millis();
     const int minute = model.minute, day = model.today;
     updateTime(false);
-    if (minute != model.minute || day != model.today) {
-      if (kind == toolsui::Kind::Clock) model.temperatureC = HalEnvironmentSensor::temperatureC();
-      requestUpdate();
-    }
+    if (minute != model.minute || day != model.today) requestUpdate();
   }
   if ((!interactions.hasButtonFocus() && mappedInput.wasReleased(MappedInputManager::Button::Confirm)))
     action(kind == toolsui::Kind::Counter ? toolsui::Add
