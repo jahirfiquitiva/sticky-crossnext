@@ -453,8 +453,8 @@ bool MappedInputManager::wasHomeGesture() const {
 }
 
 bool MappedInputManager::wasLightPanelGesture() const {
-  // On lightless boards the same edge remains available to the reader menu.
-  return Frontlight.present() && wasTopEdgeDownSwipe();
+  // Touch boards open the panel for its quick settings even without a frontlight.
+  return (Frontlight.present() || gpio.hasTouch()) && wasTopEdgeDownSwipe();
 }
 
 #if FREEINK_CAP_TOUCH

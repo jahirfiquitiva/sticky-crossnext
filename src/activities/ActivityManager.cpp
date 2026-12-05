@@ -5,7 +5,6 @@
 #include <FontCacheManager.h>
 #include <FsHelpers.h>
 #include <HalDisplay.h>
-#include <HalFrontlight.h>
 #include <HalPowerManager.h>
 #include <Memory.h>
 #include <Performance.h>
@@ -250,10 +249,8 @@ void ActivityManager::loop() {
       return;
     }
 
-    // Guarded on present() so a board without a frontlight never opens a panel
-    // for one. Pushed, so it returns to whatever was underneath -- including
-    // mid-book.
-    if (Frontlight.present() && currentActivity->name != "FrontlightPanel" && mappedInput.wasLightPanelGesture()) {
+    // Pushed, so it returns to whatever was underneath -- including mid-book.
+    if (currentActivity->name != "FrontlightPanel" && mappedInput.wasLightPanelGesture()) {
       haptic_feedback::touchAction();
       pushActivity(std::make_unique<FrontlightPanelActivity>(renderer, mappedInput));
       return;
