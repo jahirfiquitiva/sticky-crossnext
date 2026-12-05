@@ -1,3 +1,5 @@
+<img src="../src/images/sticky-logo.svg" alt="" width="96" height="96">
+
 # Sticky CrossNext
 
 Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 built for the **Seeed reTerminal Sticky** (ESP32-S3, 480×800 e-ink, touch), with a few additions of its own. It keeps everything CrossNext has: the EPUB and XTC reader, the library, reading statistics, study tools, apps and games.
