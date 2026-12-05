@@ -9159,3 +9159,4 @@ STR_HA_NEEDS_WIFI: "Home Assistant necesita Wi-Fi para llegar a tus dispositivos
 STR_STICKY_APPS_TITLE: "APPS DESCARGADAS"
 STR_STICKY_APP_LOAD_FAILED: "No se pudo abrir esta app. Descárgala de nuevo desde el catálogo Sticky apps en Inicio > Extensiones."
 STR_STICKY_APP_OUTDATED: "Esta app se hizo para otra versión de este firmware. Descarga su última versión desde el catálogo Sticky apps en Inicio > Extensiones."
+STR_STICKY_APPS_EMPTY: "Aún no hay apps. Para descargar algunas, activa la extensión Sticky apps en Ajustes > Conectividad > Extensiones y ábrela desde Inicio > Extensiones."

@@ -100,4 +100,79 @@ void DownloadedAppsActivity::open(const int index) {
                          });
 }
 
+void DownloadedAppsActivity::loop() {
+  if (!navigation_.capture(mappedInput, millis())) LOG_ERR("APP-NAV", "Navigation queue full");
+  RenderLock lock(RenderLock::Mode::Try);
+  if (!lock.ownsLock()) return;
+  sectionnav::Input::Event nav{};
+  const bool hasNav = navigation_.pop(nav);
+  const auto band = contentBand(toybox::makeTarget(renderer).deviceContext());
+  const int lastPage = std::max(0, (static_cast<int>(files_.size()) - 1) / capacity(band));
+  if (hasNav && nav.kind == sectionnav::Input::Kind::Back) {
+    shelf::leave(renderer, mappedInput);
+    return;
+  }
+  if (hasNav && nav.amount != 0) {
+    page_ = std::clamp(page_ + (nav.amount > 0 ? 1 : -1), 0, lastPage);
+    interactionsReady_ = false;
+    requestUpdate();
+    return;
+  }
+
+  int x = 0, y = 0;
+  if (!sidebuttons::poll(interactions_, mappedInput, x, y) || !interactionsReady_) return;
+  fui::InputSnapshot tap;
+  tap.touchReleased = true;
+  tap.touchX = static_cast<int16_t>(x);
+  tap.touchY = static_cast<int16_t>(y);
+  const auto event = sidebuttons::route(interactions_, tap, mappedInput, *this);
+  if (event.action == ActionOpen) {
+    open(event.value);
+  } else if (event.action == ActionPage) {
+    page_ = std::clamp(page_ + event.value, 0, lastPage);
+    interactionsReady_ = false;
+    requestUpdate();
+  }
+}
+
+void DownloadedAppsActivity::render(RenderLock&&) {
+  interactions_.setFocusedIndex(-1);
+  renderer.clearScreen();
+  auto target = toybox::makeTarget(renderer);
+  target.setFont(4, toybox::kLibraryFontId);
+  pixelui::bindFonts(target, renderer);
+  const fui::InputSnapshot noInput{};
+  interactionsReady_ = false;
+  const auto device = target.deviceContext();
+  toybox::Frame frame(target, device, noInput, interactions_);
+  toybox::Screen screen(frame);
+  pixelui::begin(screen);
+  pixelui::Header header;
+  header.title = tr(STR_STICKY_APPS_TITLE);
+  header.back = device.hasTouch;
+  pixelui::header(screen, header);
+  backui::publish(header.back, pixelui::geometry(device).back);
+
+  const auto band = contentBand(device);
+  if (files_.empty()) {
+    dashboard::prose(screen, fui::makeRect(band.x, band.y + 24, band.width, band.height - 48),
+                     tr(STR_STICKY_APPS_EMPTY), fui::TextAlign::Left, 8);
+  } else {
+    const int rows = capacity(band);
+    const int first = page_ * rows;
+    const int count = std::min(rows, static_cast<int>(files_.size()) - first);
+    for (int i = 0; i < count; ++i) {
+      const auto row = fui::makeRect(band.x, band.y + 8 + i * (kRowHeight + kGap), band.width, kRowHeight);
+      dashboard::action(screen, row, titleOf(files_[first + i]).c_str(), ActionOpen, &icon_apps_32, false, first + i);
+    }
+    const int pages = (static_cast<int>(files_.size()) + rows - 1) / rows;
+    if (pages > 1)
+      pageui::build(screen, fui::makeRect(band.x, band.bottom() - 48, band.width, 48), page_ + 1, pages, ActionPage, -1,
+                    ActionPage, 1);
+  }
+  interactionsReady_ = true;
+  toybox::reportOverflow(interactions_, "DownloadedApps", &renderer);
+  renderer.displayBuffer();
+}
+
 #endif  // CONFIG_ELF_LOADER

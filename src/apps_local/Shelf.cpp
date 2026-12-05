@@ -11,6 +11,7 @@
 #include <string>
 
 #include "../activities/ActivityManager.h"
+#include "../sticky_apps/DownloadedAppsActivity.h"
 #include "ShelfFolderActivity.h"
 #include "ShelfHidden.h"
 #include "ShelfOrder.h"
@@ -95,6 +96,9 @@ constexpr shelf::Item kApps[] = {
     {"FOCUS", &appicons::Focus40, &FocusActivity::create},
     {"CALCULATOR", &appicons::Calculator40, &CalculatorActivity::create},
     {"HOME ASSISTANT", &extra_light_on_32, &HomeAssistantActivity::create},
+#ifdef CONFIG_ELF_LOADER
+    {"DOWNLOADED APPS", &icon_download_32, &DownloadedAppsActivity::create},
+#endif
 };
 
 // The two rows Home grows, in reading order. Titles are Title Case because
