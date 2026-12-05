@@ -1,6 +1,7 @@
 #include "QuickSettingsConfigActivity.h"
 
 #include <CrossPointSettings.h>
+#include <HalFrontlight.h>
 
 #include "../ui/PixelMenuTheme.h"
 #include "../ui/SettingsMenuStyle.h"
@@ -18,18 +19,34 @@ void QuickSettingsConfigActivity::onBackButton() {
   resetUi();
   requestUpdate();
 }
+void QuickSettingsConfigActivity::collectOptions() {
+  optionCount = 0;
+  for (int n = 0; n < int(quickui::Shortcut::Count); ++n)
+    if (quickui::offered(quickui::Shortcut(n), Frontlight.present(), Frontlight.hasColorTemperature()))
+      options[optionCount++] = uint8_t(n);
+}
+quickui::Shortcut QuickSettingsConfigActivity::shownAs(const int slot) const {
+  const auto shortcut = quickui::Shortcut(SETTINGS.quickActions[slot]);
+  return quickui::offered(shortcut, Frontlight.present(), Frontlight.hasColorTemperature()) ? shortcut
+                                                                                            : quickui::Shortcut::None;
+}
 void QuickSettingsConfigActivity::activateIndex(int index) {
   if (index < 0 || index >= listCount()) return;
   int selection = 0;
   if (slot < 0) {
     slot = index;
-    selection = SETTINGS.quickActions[slot];
+    collectOptions();
+    for (int n = 0; n < optionCount; ++n)
+      if (quickui::Shortcut(options[n]) == shownAs(slot)) selection = n;
   } else {
     selection = slot;
+    const uint8_t choice = options[index];
     const uint8_t previous = SETTINGS.quickActions[slot];
-    for (int n = 0; n < 4; ++n)
-      if (n != slot && SETTINGS.quickActions[n] == index) SETTINGS.quickActions[n] = previous;
-    SETTINGS.quickActions[slot] = uint8_t(index);
+    // A tile is in one slot at most, so picking one already in use moves it here.
+    if (choice != uint8_t(quickui::Shortcut::None))
+      for (int n = 0; n < quickui::kSlots; ++n)
+        if (n != slot && SETTINGS.quickActions[n] == choice) SETTINGS.quickActions[n] = previous;
+    SETTINGS.quickActions[slot] = choice;
     saveFailed = !SETTINGS.saveToFile();
     slot = -1;
   }
@@ -45,8 +62,8 @@ void QuickSettingsConfigActivity::buildScreen(UiScreen& screen) {
   for (int n = 0; n < listCount(); ++n) {
     rows[n] = {};
     rows[n].actionValue = n;
-    const auto shortcut = static_cast<quickui::Shortcut>(slot < 0 ? SETTINGS.quickActions[n] : n);
-    rows[n].icon = freeink::ui::bitmapFromIcon(quickui::icon(shortcut));
+    const auto shortcut = slot < 0 ? shownAs(n) : quickui::Shortcut(options[n]);
+    if (shortcut != quickui::Shortcut::None) rows[n].icon = freeink::ui::bitmapFromIcon(quickui::icon(shortcut));
     if (slot < 0) {
       std::snprintf(names[n], sizeof(names[n]), tr(STR_QUICK_SLOT), n + 1);
       rows[n].label = names[n];
@@ -54,7 +71,7 @@ void QuickSettingsConfigActivity::buildScreen(UiScreen& screen) {
     } else {
       rows[n].label = quickui::label(shortcut);
       rows[n].toggle = true;
-      rows[n].toggleChecked = SETTINGS.quickActions[slot] == n;
+      rows[n].toggleChecked = shownAs(slot) == shortcut;
     }
   }
   props = {};

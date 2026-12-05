@@ -177,6 +177,8 @@ class ActivityManager {
   bool preventAutoSleep() const;
   bool requiresExclusiveStorageLoop() const;
   bool isReaderActivity() const;
+  // Whether the activity right below the current one is Home, as it is under the quick settings panel.
+  bool isHomeUnderneath() const;
   bool isForegroundReader() const;
   bool readerTextInputActive() const;
   bool isRemoteReaderContext() const;

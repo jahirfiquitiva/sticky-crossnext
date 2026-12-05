@@ -236,7 +236,9 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
     for (int n = 0; n < quickui::kSlots; ++n) {
       const auto value = doc["quickActions"][n];
       uint8_t action = value.is<uint8_t>() ? value.as<uint8_t>() : uint8_t(quickui::Shortcut::Count);
-      if (action >= uint8_t(quickui::Shortcut::Count) || (used & (1u << action))) {
+      // Any number of slots can be empty, so only real tiles have to be unique.
+      if (action >= uint8_t(quickui::Shortcut::Count) ||
+          (action != uint8_t(quickui::Shortcut::None) && (used & (1u << action)))) {
         needsResave = true;
         action = 0;
         while (used & (1u << action)) ++action;

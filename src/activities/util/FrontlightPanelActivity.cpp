@@ -264,6 +264,14 @@ void FrontlightPanelActivity::runTile(const int idx) {
       powermenu::request(powermenu::Action::Restart);
       close();
       return;
+    // Both replace the whole stack, panel included, so there is nothing to close first.
+    case quickui::Shortcut::Home:
+      activityManager.goHome();
+      return;
+    case quickui::Shortcut::Settings:
+      activityManager.goToSettings();
+      return;
+    case quickui::Shortcut::None:
     case quickui::Shortcut::Count:
       break;
   }
@@ -505,6 +513,7 @@ void FrontlightPanelActivity::preparePanelModel() {
   model.touch = mappedInput.hasTouch();
   model.touchOn = !mappedInput.isTouchscreenLocked();
   model.lightOn = lightOn;
+  model.atHome = activityManager.isHomeUnderneath();
   model.shadeBackdrop = !backdropPainted;
 }
 

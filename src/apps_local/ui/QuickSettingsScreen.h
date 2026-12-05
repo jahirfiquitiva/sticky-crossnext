@@ -55,6 +55,12 @@ inline const char* label(Shortcut shortcut, bool lightOn = true, bool warmOn = t
       return tr(STR_POWER_OFF);
     case Shortcut::Restart:
       return tr(STR_POWER_RESTART);
+    case Shortcut::Home:
+      return tr(STR_HOME_SHORTCUT);
+    case Shortcut::Settings:
+      return tr(STR_SETTINGS_TITLE);
+    case Shortcut::None:
+      return tr(STR_NONE_OPT);
     case Shortcut::Count:
       break;
   }
@@ -73,6 +79,8 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
   static constexpr freeink::Icon bluetooth{64, 64, 32, settingsicons::QuickBluetoothBits};
   static constexpr freeink::Icon lock{64, 64, 32, settingsicons::QuickLockBits};
   static constexpr freeink::Icon power{64, 64, 32, settingsicons::QuickPowerBits};
+  static constexpr freeink::Icon home{64, 64, 32, settingsicons::HomeBits};
+  static constexpr freeink::Icon gear{64, 64, 32, settingsrowart::GearBits};
   switch (shortcut) {
     case Shortcut::Dark:
     case Shortcut::Sleep:
@@ -94,6 +102,11 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
       return lock;
     case Shortcut::Off:
       return power;
+    case Shortcut::Home:
+      return home;
+    case Shortcut::Settings:
+      return gear;
+    case Shortcut::None:
     case Shortcut::Count:
       break;
   }
@@ -118,6 +131,8 @@ struct Model {
   bool wifiConnected = false, charging = false, shadeBackdrop = true;
   bool rotateRight = false;
   bool light = true, temperature = true, night = false, touch = true, touchOn = true, lightOn = true;
+  // The Home tile is left out on the Home screen itself.
+  bool atHome = false;
 };
 struct Work {
   fui::ButtonProps button;
@@ -308,9 +323,20 @@ void build(Screen& screen, const Model& model, Work& work) {
   if (model.touch) {
     const int width = g.tiles.width / 4;
     const int size = chrome::lightHeader ? 44 : std::min(96, int(g.tiles.height) - 54);
-    for (int n = 0; n < 4; ++n) {
-      const auto shortcut = static_cast<Shortcut>(model.shortcuts[n]);
-      const auto box = fui::makeRect(g.tiles.x + width * n + (width - size) / 2, g.tiles.y, size, size);
+    uint8_t shown[kSlots];
+    int count = 0;
+    for (const uint8_t value : model.shortcuts) {
+      const auto shortcut = static_cast<Shortcut>(value);
+      if (shortcut == Shortcut::None || (shortcut == Shortcut::Home && model.atHome) ||
+          !offered(shortcut, model.light, model.temperature))
+        continue;
+      shown[count++] = value;
+    }
+    // Fewer tiles stay centered instead of leaving a gap on the right.
+    const int left = g.tiles.x + width * (kSlots - count) / 2;
+    for (int n = 0; n < count; ++n) {
+      const auto shortcut = static_cast<Shortcut>(shown[n]);
+      const auto box = fui::makeRect(left + width * n + (width - size) / 2, g.tiles.y, size, size);
       work.button = {};
       work.button.styles = pixelui::buttonStyles();
       work.button.icon = fui::bitmapFromIcon(
@@ -330,7 +356,7 @@ void build(Screen& screen, const Model& model, Work& work) {
               ? fui::StateChecked
               : fui::StateNormal;
       work.button.action = Tile;
-      work.button.value = model.shortcuts[n];
+      work.button.value = shown[n];
       work.button.minTouchSize = 0;
       screen.button(work.button, box);
       if (shortcut == Shortcut::Bluetooth)
@@ -344,7 +370,7 @@ void build(Screen& screen, const Model& model, Work& work) {
       caption.font = chrome::lightHeader ? fui::HEADER_CLOCK_FONT : 3;
       caption.align = fui::TextAlign::Center;
       caption.maxLines = 2;
-      const auto captionRect = fui::makeRect(g.tiles.x + n * width, box.bottom() + 6, width, 46);
+      const auto captionRect = fui::makeRect(left + n * width, box.bottom() + 6, width, 46);
       const auto previousClip = screen.target().clipRect();
       const bool clipped = screen.target().setClipRect(intersect(previousClip, captionRect));
       screen.target().text(captionRect, work.label, caption);
