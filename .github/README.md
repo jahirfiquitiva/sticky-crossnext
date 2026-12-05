@@ -4,9 +4,19 @@
 
 Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 built for the **Seeed reTerminal Sticky** (ESP32-S3, 480×800 e-ink, touch), with a few additions of its own. It keeps everything CrossNext has: the EPUB and XTC reader, the library, reading statistics, study tools, apps and games.
 
+## Why Sticky CrossNext
+
+- **The newest CrossNext.** It is built on CrossNext 2.1.0, with BookOrbit catalog browsing and reading position sync, and every fix up to that release.
+- **Keeps up with CrossNext.** Every change to a CrossNext file is listed in [STICKY.md](../STICKY.md), so a new CrossNext release can reach the Sticky with little work.
+- **Your home on your desk.** Turn your lights and switches on and off from the Sticky with the Home Assistant app, with no cloud account.
+- **Apps when you want them.** Download apps made for the Sticky with **Get apps**, and see when one has an update.
+- **Made for the Sticky.** Key sounds, quick settings you can choose, Go Home while reading, support for newer Sticky screens, and correct dates on the files you save.
+
 ## What it adds
 
-- **Home Assistant app**: control up to six lights, switches and groups from your Home Assistant server, over your home Wi-Fi.
+### Apps
+
+- **Home Assistant**: control up to six lights, switches and groups from your Home Assistant server, over your home Wi-Fi.
   - Tap a tile to turn it on or off.
   - Long-press a light that dims to set its brightness in steps of 5%.
   - Tap a group, such as a power strip, to control each of its members.
@@ -15,15 +25,41 @@ Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 b
   - Open **Apps > Downloaded apps** and tap **Get apps** to browse the catalog and download an app.
   - The catalog shows which apps you already have, and which ones have an update.
   - The catalog's README credits each app's creator.
-- **Key sounds**: a click from the buzzer on every key press and tap, with its volume set in **Settings > Controls > Key Sound**.
-- **Quick settings for the Sticky**: swipe down from the top edge to open them.
-  - Choose each tile in **Settings > Display > Quick settings**, including **Home**, **Settings** and **None**.
-  - Light and Warmth are hidden, because the Sticky has no front light.
+
+### Controls
+
+- **Key sounds**: a click from the buzzer on every key press and tap, including the header's Back arrow. Off by default.
+- **Quick settings**: swipe down from the top edge to open them.
+  - Each tile can be **Home**, **Settings** or **None**, along with CrossNext's own tiles.
+  - Light and Warmth are hidden, because the Sticky has no front light, and Home is hidden on the Home screen.
   - If every tile is set to None, swiping down does nothing.
-- **Go Home in the reading menu**: swipe up from the bottom edge while reading, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
-- **English and Spanish built in**: switch in **Settings > System > Language**, with no language pack to install.
-- **Its own name and logo** on the boot screen and the sleep screen, and its name in **About**.
-- **Guides for the Sticky**: backing up, flashing, restoring, and installing the game and app resources.
+- **Go Home while reading**: swipe up from the bottom edge, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
+
+### Sticky hardware
+
+- **Newer screens**: Sticky units with an SSD2677 screen controller work, as well as those with an SSD1677.
+- **Powering off**: turning the Sticky off shows a Power off screen, and it no longer restarts right after.
+- **USB**: the Sticky stays on when it starts with USB connected.
+- **Downloads**: large downloads no longer freeze the screen and the microSD card.
+- **File dates**: files saved to the card get the device's date and time, instead of January 1.
+
+### Look
+
+- **Its own name and logo** on the boot screen and the sleep screen, and its name in **About**, in every language.
+
+### Guides
+
+- **For the Sticky**: backing up, flashing, restoring, installing the game and app resources, and setting up Home Assistant.
+
+## Settings
+
+| What | Where |
+| --- | --- |
+| Key sound volume, Off or 10% to 100% | **Settings > Controls > Key Sound** |
+| Quick settings tiles | **Settings > Display > Quick settings** |
+| Home Assistant server and access token | `/homeassistant/config.json` on the microSD card |
+| Home Assistant tiles | The settings icon at the top right of the app |
+| Downloaded apps | **Apps > Downloaded apps > Get apps** |
 
 Everything else comes from CrossNext as it is, so CrossNext's [documentation](../docs/README.md) applies.
 
