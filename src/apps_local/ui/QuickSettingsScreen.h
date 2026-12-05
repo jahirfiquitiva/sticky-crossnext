@@ -326,11 +326,7 @@ void build(Screen& screen, const Model& model, Work& work) {
     uint8_t shown[kSlots];
     int count = 0;
     for (const uint8_t value : model.shortcuts) {
-      const auto shortcut = static_cast<Shortcut>(value);
-      if (shortcut == Shortcut::None || (shortcut == Shortcut::Home && model.atHome) ||
-          !offered(shortcut, model.light, model.temperature))
-        continue;
-      shown[count++] = value;
+      if (shows(Shortcut(value), model.light, model.temperature, model.atHome)) shown[count++] = value;
     }
     // Fewer tiles stay centered instead of leaving a gap on the right.
     const int left = g.tiles.x + width * (kSlots - count) / 2;

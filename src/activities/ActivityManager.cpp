@@ -5,6 +5,7 @@
 #include <FontCacheManager.h>
 #include <FsHelpers.h>
 #include <HalDisplay.h>
+#include <HalFrontlight.h>
 #include <HalPowerManager.h>
 #include <Memory.h>
 #include <Performance.h>
@@ -250,7 +251,10 @@ void ActivityManager::loop() {
     }
 
     // Pushed, so it returns to whatever was underneath -- including mid-book.
-    if (currentActivity->name != "FrontlightPanel" && mappedInput.wasLightPanelGesture()) {
+    // A panel with every tile set to None and no front light would open empty, so the swipe does nothing.
+    if (currentActivity->name != "FrontlightPanel" && mappedInput.wasLightPanelGesture() &&
+        quickui::hasContent(SETTINGS.quickActions, Frontlight.present(), Frontlight.hasColorTemperature(),
+                            currentActivity->isHomeActivity())) {
       haptic_feedback::touchAction();
       pushActivity(std::make_unique<FrontlightPanelActivity>(renderer, mappedInput));
       return;
