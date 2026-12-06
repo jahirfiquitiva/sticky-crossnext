@@ -54,7 +54,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `LICENSE` | Adds a copyright line for Sticky CrossNext's own code, under the same MIT license | 1 line |
 | `src/apps_local/Shelf.h/.cpp` | Adds Home Assistant to the Apps folder. Downloaded apps are listed after the built-in rows of Games and Apps, so the folders are built at runtime from the fixed table, and `shelf::refresh()` lists them again after an install or delete | 1 row + a registry block |
 | `src/activities/settings/SettingsActivity.h/.cpp` | The Sticky build adds an App Store row after Plugins in Connectivity | A few lines |
-| `src/apps_local/ui/SettingsRowIcon.h` | Key Sound and Quiet hours get the speaker and moon icons instead of Controls' hand | 1 include + 2 cases |
+| `src/apps_local/ui/SettingsRowIcon.h` | Key Sound gets the speaker icon, and Quiet hours CrossNext's moon, instead of Controls' hand | 1 include + 2 cases |
 | `src/apps_local/ui/SettingsHome.h`, `src/activities/settings/SettingsActivity.cpp` | Appearance is the first row on the Settings screen instead of the last | 3 lists + 2 lines |
 | `src/apps_local/tools/PresentationSettingsActivity.cpp` | The per-item font list shows only the built-in rows, because downloaded apps have no font key | 1 line |
 | `src/activities/plugins/PluginCatalogActivity.h/.cpp` | Adds an `App` origin, so Back from a catalog that **Get apps and games** opened returns to the App Store instead of Home or the plugin list. A `download.track_files` option shows an item as Installed when its file is already downloaded. With `download.version_marker`, it reads the file's version after that marker and shows Update available when the catalog's version is newer. `download.track_dirs` lists the folders to look for the file in, because downloaded games are moved to `/games`. Plugins leaves out the Sticky apps catalog, which only the App Store opens | A few lines |
@@ -93,7 +93,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/util/FileMarker.h`, `FileMarker.cpp` | Reads the text after a marker in a file, such as an app's version or type, without loading the file whole |
 | `lib/hal/HalBuzzer.h` | Plays key sounds through the buzzer at a volume percentage |
 | `src/util/KeySound.h`, `KeySound.cpp` | Silences key sounds during quiet hours |
-| `src/images/lucide-volume-2.svg`, `src/images/lucide-moon.svg`, `src/images/StickyRowIcons.h`, `scripts/generate_sticky_row_icons.py` | The Lucide speaker and moon icons for the Key Sound and Quiet hours rows, and the script that makes the header from them (it needs `resvg-py` in `.venv`) |
+| `src/images/lucide-volume-2.svg`, `src/images/StickyRowIcons.h`, `scripts/generate_sticky_row_icons.py` | The Lucide speaker icon for the Key Sound row, and the script that makes the header from it (it needs `resvg-py` in `.venv`) |
 | `src/apps_local/tools/QuietHoursActivity.h`, `QuietHoursActivity.cpp` | The quiet hours screen, with on or off and the start and end times |
 | `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the ELF loader, the screen that runs an app, the sorting of apps into `/apps` and `/games` by their type, the rows the shelf lists for them, the App Store screen that lists and deletes them, and the built-in Sticky apps catalog plugin that **Get apps and games** writes to `/plugins/sticky-apps` |
 | `scripts/elf_loader_manifest.py` | Gives the ELF loader the PlatformIO manifest it ships without, so only its Xtensa code is built |

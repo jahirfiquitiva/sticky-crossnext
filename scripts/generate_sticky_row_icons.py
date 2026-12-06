@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Jahir Fiquitiva
 # SPDX-License-Identifier: MIT
-"""Generate src/images/StickyRowIcons.h from the Lucide SVGs in src/images/.
+"""Generate src/images/StickyRowIcons.h from the Lucide SVG in src/images/.
 
 Rasterized like tools_local/navigation_art/generate.py makes CrossNext's Row64 icons, so they
 match the other Settings rows. Needs resvg-py: .venv/bin/pip install resvg-py
@@ -16,7 +16,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / 'src/images/StickyRowIcons.h'
-ICONS = {'VolumeRow64': 'lucide-volume-2.svg', 'MoonRow64': 'lucide-moon.svg'}
+ICONS = {'VolumeRow64': 'lucide-volume-2.svg'}
 SIZE, EXTENT = 64, 44
 
 

@@ -33,7 +33,7 @@ inline freeink::ui::BitmapRef rowIcon(StrId name) {
     case StrId::STR_KEY_SOUND:
       return freeink::ui::bitmapFromIcon(stickyicons::VolumeRow64);
     case StrId::STR_KEY_SOUND_QUIET_HOURS:
-      return freeink::ui::bitmapFromIcon(stickyicons::MoonRow64);
+      return settingsart::Moon;
 
     case StrId::STR_SLEEP_SCREEN:
       return Wallpaper;
