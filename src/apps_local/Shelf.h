@@ -81,6 +81,12 @@ struct Folder {
 const Folder* folders();
 int folderCount();
 
+// How many rows of `folder` are built in. Downloaded apps come after them.
+int builtInCount(int folder);
+
+// Lists the downloaded apps again, after an app is installed or deleted.
+void refresh();
+
 // Open folder `index` from Home. Out of range is a no-op and logged.
 void openFolder(int index, GfxRenderer& renderer, MappedInputManager& mappedInput);
 // Input-task callers hold RenderLock. Timed calls retry at most once a second;

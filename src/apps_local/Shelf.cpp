@@ -9,9 +9,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include "../activities/ActivityManager.h"
-#include "../sticky_apps/DownloadedAppsActivity.h"
+#include "../sticky_apps/ShelfApps.h"
 #include "ShelfFolderActivity.h"
 #include "ShelfHidden.h"
 #include "ShelfOrder.h"
@@ -96,9 +97,6 @@ constexpr shelf::Item kApps[] = {
     {"FOCUS", &appicons::Focus40, &FocusActivity::create},
     {"CALCULATOR", &appicons::Calculator40, &CalculatorActivity::create},
     {"HOME ASSISTANT", &extra_light_on_32, &HomeAssistantActivity::create},
-#ifdef CONFIG_ELF_LOADER
-    {"DOWNLOADED APPS", &icon_download_32, &DownloadedAppsActivity::create},
-#endif
 };
 
 // The two rows Home grows, in reading order. Titles are Title Case because
@@ -139,6 +137,47 @@ constexpr bool everyFolderHasAMark() {
   return true;
 }
 static_assert(everyFolderHasAMark(), "every shelf folder needs a mark; see tools_local/toybox/icons.txt");
+
+// Downloaded apps join the rows of their folder, so the folders the shelf lists are built at
+// runtime from kFolders. The asserts above cover the built-in rows.
+shelf::Folder folderTable[kFolderCount];
+std::vector<shelf::Item> folderItems[kFolderCount];
+bool registryBuilt = false;
+
+#ifdef CONFIG_ELF_LOADER
+// Where each folder's downloaded apps are, in kFolders order.
+constexpr const char* kDownloadFolders[] = {stickyapps::kGamesFolder, stickyapps::kAppsFolder};
+static_assert(sizeof(kDownloadFolders) / sizeof(kDownloadFolders[0]) == kFolderCount);
+
+bool titleTaken(const char* title) {
+  for (const auto& items : folderItems)
+    for (const auto& item : items)
+      if (strcasecmp(item.title, title) == 0) return true;
+  return false;
+}
+#endif
+
+const shelf::Folder* registry() {
+  if (registryBuilt) return folderTable;
+  registryBuilt = true;
+  for (int folder = 0; folder < kFolderCount; ++folder) {
+    folderTable[folder] = kFolders[folder];
+    folderItems[folder].assign(kFolders[folder].items, kFolders[folder].items + kFolders[folder].count);
+  }
+#ifdef CONFIG_ELF_LOADER
+  stickyapps::reload();
+  for (int folder = 0; folder < kFolderCount; ++folder) {
+    auto& items = folderItems[folder];
+    const auto* icon = folder == 0 ? &navicons::Games32 : &navicons::Apps32;
+    for (const auto& app : stickyapps::installed(kDownloadFolders[folder]))
+      if (int(items.size()) < shelf::Order::CAPACITY && !titleTaken(app.title.c_str()))
+        items.push_back({app.title.c_str(), icon, &stickyapps::openSelected});
+    folderTable[folder].items = items.data();
+    folderTable[folder].count = int(items.size());
+  }
+#endif
+  return folderTable;
+}
 
 // Beside the reader's own state and the player's name, so clearing
 // `.crosspoint/` clears this too and there is one place to look. Inside the
@@ -217,7 +256,7 @@ void ensureOrderLoaded() {
           break;
         }
         for (int n = 0; n < bytes; ++n)
-          if (line.push(chunk[n])) shelf::consumeOrderLine(line.text, kFolders, kFolderCount, itemOrder);
+          if (line.push(chunk[n])) shelf::consumeOrderLine(line.text, registry(), kFolderCount, itemOrder);
         delay(0);
       }
       if (failed) {
@@ -226,7 +265,7 @@ void ensureOrderLoaded() {
       }
     }
   }
-  for (int folder = 0; folder < kFolderCount; ++folder) itemOrder[folder].complete(kFolders[folder].count);
+  for (int folder = 0; folder < kFolderCount; ++folder) itemOrder[folder].complete(registry()[folder].count);
 }
 
 bool saveItemOrder() {
@@ -237,7 +276,7 @@ bool saveItemOrder() {
     char line[64];
     for (int folder = 0; folder < kFolderCount && okay; ++folder)
       for (int row = 0; row < itemOrder[folder].count; ++row) {
-        const auto& self = kFolders[folder];
+        const auto& self = registry()[folder];
         const int bytes =
             snprintf(line, sizeof(line), "%s\t%s\n", self.title, self.items[itemOrder[folder].items[row]].title);
         if (bytes < 0 || bytes >= int(sizeof(line)) || file.write(line, size_t(bytes)) != size_t(bytes)) {
@@ -284,7 +323,7 @@ static_assert(kFolderCount <= shelf::MAX_FOLDERS, "raise shelf::MAX_FOLDERS in S
 // Row limits as the registry stands now, for parseState's clamp.
 const int* itemLimits() {
   static int limits[shelf::MAX_FOLDERS] = {};
-  for (int i = 0; i < kFolderCount; ++i) limits[i] = kFolders[i].count - 1;
+  for (int i = 0; i < kFolderCount; ++i) limits[i] = registry()[i].count - 1;
   return limits;
 }
 
@@ -293,8 +332,8 @@ const int* itemLimits() {
 // autostart environment variable.
 bool findItemByTitle(const char* title, int& folder, int& item) {
   for (int f = 0; f < kFolderCount; ++f) {
-    for (int i = 0; i < kFolders[f].count; ++i) {
-      if (strcasecmp(kFolders[f].items[i].title, title) == 0) {
+    for (int i = 0; i < registry()[f].count; ++i) {
+      if (strcasecmp(registry()[f].items[i].title, title) == 0) {
         folder = f;
         item = i;
         return true;
@@ -449,7 +488,16 @@ const char* label(const char* stableTitle) {
   return stableTitle;
 }
 
-const Folder* folders() { return kFolders; }
+const Folder* folders() { return registry(); }
+
+int builtInCount(const int folder) { return folder >= 0 && folder < kFolderCount ? kFolders[folder].count : 0; }
+
+void refresh() {
+  registryBuilt = false;
+  // The order is saved by title, so it is read again to match the new rows.
+  orderLoaded = false;
+  for (auto& order : itemOrder) order = Order{};
+}
 
 int folderCount() { return kFolderCount; }
 
@@ -460,7 +508,7 @@ void openFolder(const int index, GfxRenderer& renderer, MappedInputManager& mapp
   }
   auto next = ShelfFolderActivity::create(renderer, mappedInput, index);
   if (!next) {
-    LOG_ERR("SHELF", "OOM opening %s", kFolders[index].title);
+    LOG_ERR("SHELF", "OOM opening %s", registry()[index].title);
     return;
   }
   // Opening a folder means nothing below it is open any more. Clearing here
@@ -471,7 +519,7 @@ void openFolder(const int index, GfxRenderer& renderer, MappedInputManager& mapp
   ensureLoaded();
   saveIfChanged(index, state.resumeRow[index], true);
   setOpenTitle(nullptr, LaunchOrigin::Folder, true);
-  replaceWith(std::move(next), kFolders[index].title);
+  replaceWith(std::move(next), registry()[index].title);
 }
 
 bool hasPendingState() { return stateDirty; }
@@ -488,7 +536,7 @@ bool openItem(const int folder, const int item, GfxRenderer& renderer, MappedInp
     LOG_ERR("SHELF", "Bad folder index: %d", folder);
     return false;
   }
-  const Folder& parent = kFolders[folder];
+  const Folder& parent = registry()[folder];
   if (item < 0 || item >= parent.count) {
     LOG_ERR("SHELF", "Bad item index %d in %s", item, parent.title);
     return false;
@@ -501,6 +549,9 @@ bool openItem(const int folder, const int item, GfxRenderer& renderer, MappedInp
   saveIfChanged(folder, item);
   setOpenTitle(parent.items[item].title, origin);
   const auto create = parent.items[item].create;
+#ifdef CONFIG_ELF_LOADER
+  if (create == &stickyapps::openSelected) stickyapps::select(parent.items[item].title);
+#endif
   auto activity = waking && create == FocusActivity::create ? FocusActivity::createForWake(renderer, mappedInput)
                                                             : create(renderer, mappedInput);
   if (activity)
@@ -516,14 +567,14 @@ bool openItem(const int folder, const int item, GfxRenderer& renderer, MappedInp
 
 // A folder's titles, by row, for the conversions in ShelfHidden.h.
 auto titlesOf(const int folder) {
-  return [folder](const int i) { return kFolders[folder].items[i].title; };
+  return [folder](const int i) { return registry()[folder].items[i].title; };
 }
 
 bool isHidden(const int folder, const int item) {
   if (folder < 0 || folder >= kFolderCount) return false;
-  if (item < 0 || item >= kFolders[folder].count) return false;
+  if (item < 0 || item >= registry()[folder].count) return false;
   ensureHiddenLoaded();
-  return hiddenItems.contains(kFolders[folder].items[item].title);
+  return hiddenItems.contains(registry()[folder].items[item].title);
 }
 
 void setHidden(const int folder, const int item, const bool hide) {
@@ -531,13 +582,13 @@ void setHidden(const int folder, const int item, const bool hide) {
     LOG_ERR("SHELF", "Bad folder index: %d", folder);
     return;
   }
-  if (item < 0 || item >= kFolders[folder].count) {
-    LOG_ERR("SHELF", "Bad item index %d in %s", item, kFolders[folder].title);
+  if (item < 0 || item >= registry()[folder].count) {
+    LOG_ERR("SHELF", "Bad item index %d in %s", item, registry()[folder].title);
     return;
   }
   ensureHiddenLoaded();
-  if (!hiddenItems.set(kFolders[folder].items[item].title, hide)) return;
-  LOG_INF("SHELF", "%s is now %s", kFolders[folder].items[item].title, hide ? "hidden" : "shown");
+  if (!hiddenItems.set(registry()[folder].items[item].title, hide)) return;
+  LOG_INF("SHELF", "%s is now %s", registry()[folder].items[item].title, hide ? "hidden" : "shown");
   saveHiddenItems();
 }
 
@@ -547,7 +598,7 @@ void setHidden(const int folder, const int item, const bool hide) {
 int shownCount(const int folder) {
   if (folder < 0 || folder >= kFolderCount) return 0;
   ensureHiddenLoaded();
-  return shownCountIn(hiddenItems, kFolders[folder].count, titlesOf(folder));
+  return shownCountIn(hiddenItems, registry()[folder].count, titlesOf(folder));
 }
 
 int shownItem(const int folder, const int row) {
@@ -597,7 +648,7 @@ void autostartFromEnv(GfxRenderer& renderer, MappedInputManager& mappedInput) {
     LOG_ERR("SHELF", "Autostart: no item titled '%s'", wanted);
     return;
   }
-  LOG_INF("SHELF", "Autostart into %s", kFolders[folder].items[item].title);
+  LOG_INF("SHELF", "Autostart into %s", registry()[folder].items[item].title);
   openItem(folder, item, renderer, mappedInput);
 }
 
@@ -632,7 +683,7 @@ bool resumeFromWake(GfxRenderer& renderer, MappedInputManager& mappedInput) {
     return false;
   }
 
-  LOG_INF("SHELF", "Wake: resuming %s", kFolders[folder].items[item].title);
+  LOG_INF("SHELF", "Wake: resuming %s", registry()[folder].items[item].title);
   return openItem(folder, item, renderer, mappedInput, state.origin, true);
 }
 
@@ -692,7 +743,7 @@ void rememberRowIn(const int index, const int row) {
   // guard the registry count used to give when the two were the same number.
   const int item = shownItem(index, row);
   if (item < 0) {
-    LOG_ERR("SHELF", "Bad row %d in %s", row, kFolders[index].title);
+    LOG_ERR("SHELF", "Bad row %d in %s", row, registry()[index].title);
     return;
   }
   saveIfChanged(index, item);

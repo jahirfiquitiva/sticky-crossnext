@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "../apps_local/Shelf.h"
 #include "../apps_local/ui/BackButton.h"
 #include "../apps_local/ui/Dashboard.h"
 #include "../apps_local/ui/PixelMenuTheme.h"
@@ -181,13 +182,13 @@ void StickyAppActivity::onExit() {
 
 void StickyAppActivity::back() {
   if (running && running->back && running->back()) return;
-  finish();
+  shelf::leave(renderer, mappedInput);
 }
 
 void StickyAppActivity::loop() {
   if (closeRequested) {
     closeRequested = false;
-    finish();
+    shelf::leave(renderer, mappedInput);
     return;
   }
   if (!navigation_.capture(mappedInput, millis())) LOG_ERR("APP-NAV", "Navigation queue full");

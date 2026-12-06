@@ -66,7 +66,7 @@ int PresentationSettingsActivity::listCount() const {
       return menufont::kSectionCount;
     case Kind::GameFonts:
     case Kind::AppFonts:
-      return shelf::folders()[fontFolder()].count + 1;
+      return shelf::builtInCount(fontFolder()) + 1;
   }
   return 0;
 }
