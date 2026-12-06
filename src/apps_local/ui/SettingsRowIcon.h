@@ -7,6 +7,7 @@
 #include "NavigationIcons.h"
 #include "SettingsArt.h"
 #include "SettingsOptionIcons.h"
+#include "images/StickyRowIcons.h"
 
 namespace settingsicons {
 inline freeink::ui::BitmapRef rowIcon(StrId name) {
@@ -29,6 +30,10 @@ inline freeink::ui::BitmapRef rowIcon(StrId name) {
       return freeink::ui::bitmapFromIcon(navicons::DefineRow64);
     case StrId::STR_WORD_TRANSLATION_DICT:
       return freeink::ui::bitmapFromIcon(navicons::TranslateRow64);
+    case StrId::STR_KEY_SOUND:
+      return freeink::ui::bitmapFromIcon(stickyicons::VolumeRow64);
+    case StrId::STR_KEY_SOUND_QUIET_HOURS:
+      return freeink::ui::bitmapFromIcon(stickyicons::MoonRow64);
 
     case StrId::STR_SLEEP_SCREEN:
       return Wallpaper;
