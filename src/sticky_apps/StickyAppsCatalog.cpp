@@ -55,7 +55,8 @@ constexpr char kDevice[] = R"({
 }  // namespace
 
 bool installCatalog() {
-  if (!Storage.mkdir(kFolder) || !Storage.writeFile("/plugins/sticky-apps/manifest.json", String(kManifest)) ||
+  if (!(Storage.exists(kFolder) || Storage.mkdir(kFolder)) ||
+      !Storage.writeFile("/plugins/sticky-apps/manifest.json", String(kManifest)) ||
       !Storage.writeFile("/plugins/sticky-apps/device.json", String(kDevice))) {
     LOG_ERR(kTag, "Could not write the catalog plugin");
     return false;
