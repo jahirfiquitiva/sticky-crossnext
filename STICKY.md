@@ -38,9 +38,14 @@ After the rebase:
 
 1. Check that every file in the table still has our change. A rebase can finish with no conflicts and still lose a change, if CrossNext deleted the lines around it.
 2. Run the host tests for our apps: `sh host-tests/homeassistant/run.sh`.
-3. Build: `.venv/bin/pio run -e gh_release_sticky`.
-4. Flash it and run the hardware checklist in [Flashing the Sticky](docs/flashing-sticky.md#after-flashing-hardware-checklist).
-5. Push with `git push --force-with-lease origin main`, because the rebase rewrote our commits.
+3. Set `revision` in the `[sticky]` section of `platformio.ini` back to 1, so the version reads `<new CrossNext version>-sticky.1`.
+4. Build: `.venv/bin/pio run -e gh_release_sticky`.
+5. Flash it and run the hardware checklist in [Flashing the Sticky](docs/flashing-sticky.md#after-flashing-hardware-checklist).
+6. Push with `git push --force-with-lease origin main`, because the rebase rewrote our commits.
+
+## Versioning
+
+The firmware version is CrossNext's version followed by our release number, such as `2.1.0-sticky.1`. Our number is `revision` in the `[sticky]` section of `platformio.ini`. Raise it by 1 for each release of ours.
 
 ## Changes to upstream files
 
@@ -66,6 +71,7 @@ After the rebase:
 | `src/MappedInputManager.cpp`, `src/activities/ActivityManager.cpp` | Swiping down from the top edge opens quick settings on touch boards too, as loitq07 does. Upstream opens it only on boards with a frontlight, which the Sticky does not have | A few lines each |
 | `src/apps_local/ui/QuickAction.h`, `QuickSettingsScreen.h`, `src/apps_local/tools/QuickSettingsConfigActivity.h/.cpp`, `src/activities/util/FrontlightPanelActivity.cpp`, `src/activities/ActivityManager.h/.cpp`, `src/CrossPointSettings.cpp` | Quick settings can have Home, Settings or None tiles, appended after upstream's so saved tiles keep their values. Light and Warmth are left out on boards without a front light, Home is left out on the Home screen, and the remaining tiles stay centered. When the panel would show nothing, swiping down does not open it | A few lines each |
 | `src/activities/boot_sleep/BootActivity.cpp`, `SleepActivity.cpp` | The boot and sleep screens draw the Sticky CrossNext logo instead of CrossNext's | A few lines each |
+| `platformio.ini` | Adds a `[sticky]` section with our release number, and the Sticky builds append it to CrossNext's version | 1 section + 2 lines |
 | `platformio.ini`, `THIRD-PARTY-NOTICES.md` | The Sticky build fetches Espressif's ELF loader 2.1.0, which runs apps downloaded to the card, with the switches it is built with | A few lines each |
 | `freeink-sdk/libs/hardware/XteinkDetect/src/XteinkDetect.cpp`, `freeink-sdk/libs/hardware/BoardConfig/include/BoardConfig.h`, `freeink-sdk/libs/display/FreeInkDisplay/src/FreeInkDisplay.cpp`, `lib/hal/HalDisplay.h/.cpp`, `src/activities/boot_sleep/SleepActivity.cpp`, `src/activities/util/BmpViewerActivity.cpp`, `src/activities/settings/AboutActivity.cpp` | Newer Sticky units carry an SSD2677 screen controller. The firmware reads its chip id at boot and selects the SSD2677 driver for it, as loitq07 does, and grayscale images and About treat it like the SSD1677 | A few lines each |
 | `freeink-sdk/libs/hardware/Buzzer/` (`Buzzer.h/.cpp`), `platformio.ini`, `lib/hal/HalPowerManager.cpp`, `src/CrossPointSettings.h`, `src/SettingsList.cpp`, `src/activities/settings/SettingsActivity.h/.cpp`, `src/activities/util/IntervalSelectionActivity.h/.cpp`, `src/HapticFeedback.h`, `src/MappedInputManager.h/.cpp`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | Key sounds, like loitq07's, with a volume of Off or 10% to 100% in **Settings > Controls > Key Sound**, set on the same slider as **Time to Sleep**. Off by default, and each change plays a sample click. Taps on the header's Back arrow click too. Quiet hours turn the sound off between a start and an end time, with each time set on a slider | A few lines each |
