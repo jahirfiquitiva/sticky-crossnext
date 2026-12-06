@@ -527,7 +527,7 @@ void SettingsActivity::onTabAction(const int index) {
 void SettingsActivity::activateIndex(const int index) {
   if (optionPopup.isActive()) return;
   if (categoryHome) {
-    if (index == categoryCount) {
+    if (index == 0) {
       settingsSavePending = true;
       auto next = makeUniqueNoThrow<PresentationSettingsActivity>(renderer, mappedInput,
                                                                   PresentationSettingsActivity::Kind::Theme);
@@ -545,7 +545,7 @@ void SettingsActivity::activateIndex(const int index) {
       return;
     }
     app.clearTapFlash();
-    selectCategory(index);
+    selectCategory(index - 1);
     activeNav().selected = 0;
     resetUi();
     requestUpdate();

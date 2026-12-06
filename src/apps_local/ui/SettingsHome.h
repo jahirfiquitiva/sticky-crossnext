@@ -9,23 +9,23 @@
 #include "ToyboxIcons.h"
 namespace settingsui {
 inline constexpr int homeCount = 8;
-inline constexpr StrId homeNames[] = {StrId::STR_CAT_DISPLAY,           StrId::STR_SETTINGS_READING,
-                                      StrId::STR_CAT_CONTROLS,          StrId::STR_SETTINGS_LIBRARY,
-                                      StrId::STR_SETTINGS_CONNECTIVITY, StrId::STR_CAT_SYSTEM,
-                                      StrId::STR_SETTINGS_DEVICE,       StrId::STR_SETTINGS_APPEARANCE};
+inline constexpr StrId homeNames[] = {StrId::STR_SETTINGS_APPEARANCE, StrId::STR_CAT_DISPLAY,
+                                      StrId::STR_SETTINGS_READING,    StrId::STR_CAT_CONTROLS,
+                                      StrId::STR_SETTINGS_LIBRARY,    StrId::STR_SETTINGS_CONNECTIVITY,
+                                      StrId::STR_CAT_SYSTEM,          StrId::STR_SETTINGS_DEVICE};
 inline void homeRow(int i, freeink::ui::ListItem& item) {
-  static constexpr freeink::ui::BitmapRef icons[] = {settingsart::Display, settingsart::Book, settingsart::Hand,
-                                                     settingsart::Folder,  settingsart::Wifi, settingsart::Gear,
-                                                     settingsart::Info,    settingsart::Grid};
+  static constexpr freeink::ui::BitmapRef icons[] = {settingsart::Grid, settingsart::Display, settingsart::Book,
+                                                     settingsart::Hand, settingsart::Folder,  settingsart::Wifi,
+                                                     settingsart::Gear, settingsart::Info};
   item = {};
   item.label = I18N.get(homeNames[i]);
   item.icon = icons[i];
   item.value = ">";
   {
-    static constexpr StrId help[] = {StrId::STR_SETTINGS_DISPLAY_HELP,  StrId::STR_SETTINGS_READER_HELP,
-                                     StrId::STR_SETTINGS_CONTROLS_HELP, StrId::STR_SETTINGS_LIBRARY_HELP,
-                                     StrId::STR_SETTINGS_NETWORK_HELP,  StrId::STR_SETTINGS_SYSTEM_HELP,
-                                     StrId::STR_SETTINGS_DEVICE_HELP,   StrId::STR_HOME_THEME_LABEL};
+    static constexpr StrId help[] = {StrId::STR_HOME_THEME_LABEL,      StrId::STR_SETTINGS_DISPLAY_HELP,
+                                     StrId::STR_SETTINGS_READER_HELP,  StrId::STR_SETTINGS_CONTROLS_HELP,
+                                     StrId::STR_SETTINGS_LIBRARY_HELP, StrId::STR_SETTINGS_NETWORK_HELP,
+                                     StrId::STR_SETTINGS_SYSTEM_HELP,  StrId::STR_SETTINGS_DEVICE_HELP};
     item.subtitle = I18N.get(help[i]);
     if (chrome::lightHeader) item.value = nullptr;
   }
