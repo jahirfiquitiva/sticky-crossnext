@@ -80,6 +80,7 @@ After the rebase:
 | `host-tests/homeassistant/` | Its host test |
 | `src/images/sticky-logo.svg`, `src/images/StickyLogo128.h`, `scripts/generate_sticky_logo.py` | The Sticky CrossNext logo, and the script that turns it into the 128×128 bitmap the boot and sleep screens draw |
 | `src/util/FileTimestamps.h`, `FileTimestamps.cpp` | Dates files on the card with the device's clock |
+| `src/util/FileMarker.h`, `FileMarker.cpp` | Reads the text after a marker in a file, such as an app's version or type, without loading the file whole |
 | `lib/hal/HalBuzzer.h` | Plays key sounds through the buzzer at a volume percentage |
 | `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the ELF loader, the screen that runs an app, the list of apps in `/apps`, and the built-in Sticky apps catalog plugin that **Get apps** writes to `/plugins/sticky-apps` |
 | `scripts/elf_loader_manifest.py` | Gives the ELF loader the PlatformIO manifest it ships without, so only its Xtensa code is built |

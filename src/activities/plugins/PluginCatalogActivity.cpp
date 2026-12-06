@@ -39,6 +39,7 @@
 #include "network/HttpDownloader.h"
 #include "network/ProtectedPaths.h"
 #include "util/BookCacheUtils.h"
+#include "util/FileMarker.h"
 #include "util/FirmwareIdentity.h"
 #include "util/PluginEvents.h"
 #include "util/PluginHttp.h"
@@ -73,35 +74,6 @@ constexpr size_t MAX_BROWSE_LISTS = 64;
 constexpr size_t MAX_ITEM_DETAILS_RESPONSE = 24 * 1024;
 constexpr int MAX_PAGE_SIZE = 16;
 constexpr unsigned long PLUGIN_UNINSTALL_HOLD_MS = 1000;
-
-// Returns the text after `marker` in the file, up to the next NUL, or "" when it has none.
-std::string readFileVersion(const std::string& path, const std::string& marker) {
-  constexpr size_t kMaxVersion = 32;
-  HalFile file = Storage.open(path.c_str());
-  if (!file.isOpen()) return "";
-  char buffer[512];
-  std::string window, version;
-  bool found = false;
-  int read;
-  while ((read = file.read(buffer, sizeof(buffer))) > 0) {
-    (found ? version : window).append(buffer, read);
-    if (!found) {
-      const size_t at = window.find(marker);
-      if (at != std::string::npos) {
-        found = true;
-        version = window.substr(at + marker.size());
-      } else if (window.size() >= marker.size()) {
-        // Keeps the tail, so a marker split across two reads is still found.
-        window.erase(0, window.size() - marker.size() + 1);
-      }
-    }
-    if (found && (version.find('\0') != std::string::npos || version.size() > kMaxVersion)) break;
-  }
-  file.close();
-  if (!found) return "";
-  version.resize(std::min(version.find('\0'), kMaxVersion));
-  return version;
-}
 
 // JsonListParser has six generic field slots. The compatibility and details
 // passes store other fields in the slots they do not need.
@@ -1056,7 +1028,7 @@ void PluginCatalogActivity::computeInstallStatus() {
       }
       const bool outdated =
           !manifest.versionMarker.empty() &&
-          PluginLocations::isNewerVersion(item.version, readFileVersion(path, manifest.versionMarker));
+          PluginLocations::isNewerVersion(item.version, filemarker::read(path, manifest.versionMarker));
       item.status = outdated ? tr(STR_UPDATE_AVAILABLE) : tr(STR_INSTALLED);
     }
     return;
