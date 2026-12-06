@@ -1,0 +1,86 @@
+// Copyright (c) 2026 Jahir Fiquitiva
+// SPDX-License-Identifier: MIT
+
+#include "StickyAppFiles.h"
+
+// Only the Sticky build carries the ELF loader.
+#ifdef CONFIG_ELF_LOADER
+
+#include <HalStorage.h>
+#include <Logging.h>
+#include <strings.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstring>
+
+#include "../util/FileMarker.h"
+#include "StickyAppApi.h"
+
+namespace stickyapps {
+namespace {
+
+constexpr char kTag[] = "STICKYAPPS";
+constexpr char kExtension[] = ".elf";
+
+bool isApp(const char* name) {
+  const size_t length = std::strlen(name);
+  const size_t extension = sizeof(kExtension) - 1;
+  return name[0] != '.' && length > extension && strcasecmp(name + length - extension, kExtension) == 0;
+}
+
+std::vector<std::string> fileNames(const char* folder) {
+  std::vector<std::string> names;
+  HalFile root = Storage.open(folder);
+  if (!root.isOpen() || !root.isDirectory()) return names;
+  for (;;) {
+    HalFile entry = root.openNextFile();
+    if (!entry.isOpen()) break;
+    char name[64];
+    entry.getName(name, sizeof(name));
+    if (!entry.isDirectory() && isApp(name)) names.emplace_back(name);
+  }
+  std::sort(names.begin(), names.end());
+  return names;
+}
+
+/**
+ * @param from Folder to look in.
+ * @param to Folder the apps of `type` belong in.
+ * @param type Value of the type marker that belongs in `to`.
+ */
+void moveApps(const char* from, const char* to, const char* type) {
+  for (const auto& name : fileNames(from)) {
+    const std::string source = std::string(from) + "/" + name;
+    if (filemarker::read(source, STICKY_APP_TYPE_MARKER) != type) continue;
+    const std::string target = std::string(to) + "/" + name;
+    if (!(Storage.exists(to) || Storage.mkdir(to)) ||
+        (Storage.exists(target.c_str()) && !Storage.remove(target.c_str())) ||
+        !Storage.rename(source.c_str(), target.c_str())) {
+      LOG_ERR(kTag, "Could not move %s to %s", source.c_str(), to);
+    }
+  }
+}
+
+std::string titleOf(const std::string& file) {
+  std::string title = file.substr(0, file.size() - (sizeof(kExtension) - 1));
+  for (char& c : title) c = c == '-' || c == '_' ? ' ' : static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  return title;
+}
+
+}  // namespace
+
+void sortByType() {
+  moveApps(kAppsFolder, kGamesFolder, "game");
+  moveApps(kGamesFolder, kAppsFolder, "app");
+}
+
+std::vector<InstalledApp> list(const char* folder) {
+  std::vector<InstalledApp> apps;
+  for (const auto& name : fileNames(folder)) apps.push_back({titleOf(name), std::string(folder) + "/" + name});
+  return apps;
+}
+
+}  // namespace stickyapps
+
+#endif  // CONFIG_ELF_LOADER
