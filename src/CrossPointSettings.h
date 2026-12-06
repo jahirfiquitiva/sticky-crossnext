@@ -223,6 +223,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   enum HAPTIC_INTENSITY { HAPTIC_LOW = 0, HAPTIC_MEDIUM = 1, HAPTIC_HIGH = 2 };
   uint8_t hapticIntensity = HAPTIC_HIGH;
   uint8_t keySoundVolume = 0;  // Percent in steps of 10; 0 is off
+  uint8_t keySoundQuietHours = 0;
+  uint8_t keySoundQuietStartHour = 22;
+  uint8_t keySoundQuietStartMinute = 0;
+  uint8_t keySoundQuietEndHour = 7;
+  uint8_t keySoundQuietEndMinute = 0;
 
   enum TOUCH_READER_CONTROLS { TOUCH_READER_OFF = 0, TOUCH_READER_ON = 1, TOUCH_READER_CONTROLS_COUNT };
 

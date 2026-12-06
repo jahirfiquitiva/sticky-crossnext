@@ -14,6 +14,7 @@
 #include "CrossPointSettings.h"
 #include "components/HeaderBackTapTarget.h"
 #include "components/UITheme.h"
+#include "util/KeySound.h"
 
 namespace fui = freeink::ui;
 
@@ -31,7 +32,7 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
       SETTINGS.vibration == CrossPointSettings::VIBRATION_TOUCH_PAGE && gpio.wasCapacitivePagePressed();
   HalHaptics::feedback(SETTINGS.vibration != CrossPointSettings::VIBRATION_OFF, pagePressed, SETTINGS.hapticIntensity);
   if (gpio.wasAnyPressed() || gpio.wasCapacitivePagePressed() || (!isTouchscreenLocked() && wasHeaderBackTap()))
-    HalBuzzer::click(SETTINGS.keySoundVolume);
+    HalBuzzer::click(keysound::volume());
   homeAction = HomeButtonAction::Ignore;
   if (gpio.hasHomeKey()) {
     const bool readerHome =

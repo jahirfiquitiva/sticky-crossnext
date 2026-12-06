@@ -246,6 +246,7 @@ class SettingsActivity final : public UiTabListActivity {
   void toggleCurrentSetting();
   void openSleepTimeoutPicker();
   void openKeySoundPicker();
+  void openQuietHoursPicker(const SettingInfo& setting);
   void rebuildSettingsLists();
   void syncQuickResumeTimeoutForSleepScreen(bool sleepScreenChanged, bool quickResumeTimeoutChanged);
 

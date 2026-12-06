@@ -58,6 +58,7 @@
 #include "components/icons/listIcons.h"
 #include "fontIds.h"
 #include "sticky_apps/AppStoreActivity.h"
+#include "util/KeySound.h"
 #include "util/PluginEvents.h"
 
 namespace fui = freeink::ui;
@@ -99,7 +100,8 @@ int settingsGroup(const SettingInfo& s, int category) {
         s.valuePtr == &CrossPointSettings::xtcInvertPageDirection)
       return 1;
     if (s.valuePtr == &CrossPointSettings::vibration || s.valuePtr == &CrossPointSettings::hapticIntensity ||
-        s.valuePtr == &CrossPointSettings::keySoundVolume)
+        s.valuePtr == &CrossPointSettings::keySoundVolume || s.valuePtr == &CrossPointSettings::keySoundQuietHours ||
+        keysound::isQuietHoursTime(s.valuePtr))
       return 2;
     return 0;
   }
@@ -681,6 +683,10 @@ void SettingsActivity::toggleCurrentSetting() {
     openKeySoundPicker();
     return;
   }
+  if (keysound::isQuietHoursTime(setting.valuePtr)) {
+    openQuietHoursPicker(setting);
+    return;
+  }
 
   // Developer Mode is a TOGGLE so it persists and shows On/Off like any other,
   // but selecting it opens a screen rather than flipping in place. It has to:
@@ -1012,6 +1018,21 @@ void SettingsActivity::openKeySoundPicker() {
     }
     requestUpdate();
   });
+}
+
+void SettingsActivity::openQuietHoursPicker(const SettingInfo& setting) {
+  const auto value = setting.valuePtr;
+  const auto& range = setting.valueRange;
+  startActivityForResult(
+      std::make_unique<IntervalSelectionActivity>(renderer, mappedInput, "QuietHours", setting.nameId, SETTINGS.*value,
+                                                  range.min, range.max, 1, range.max > 23 ? 5 : 1),
+      [this, value](const ActivityResult& result) {
+        if (!result.isCancelled) {
+          SETTINGS.*value = static_cast<uint8_t>(std::get<IntervalResult>(result.data).value);
+          persistSettings();
+        }
+        requestUpdate();
+      });
 }
 
 std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
