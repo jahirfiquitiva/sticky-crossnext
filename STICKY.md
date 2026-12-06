@@ -95,7 +95,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/util/KeySound.h`, `KeySound.cpp` | Silences key sounds during quiet hours |
 | `src/images/lucide-volume-2.svg`, `src/images/StickyRowIcons.h`, `scripts/generate_sticky_row_icons.py` | The Lucide speaker icon for the Key Sound row, and the script that makes the header from it (it needs `resvg-py` in `.venv`) |
 | `src/apps_local/tools/QuietHoursActivity.h`, `QuietHoursActivity.cpp` | The quiet hours screen, with on or off and the start and end times |
-| `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the ELF loader, the screen that runs an app, the sorting of apps into `/apps` and `/games` by their type, the rows the shelf lists for them, the App Store screen that lists and deletes them, and the built-in Sticky apps catalog plugin that **Get apps and games** writes to `/plugins/sticky-apps` |
+| `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the libc and math functions exported to them, the ELF loader, the screen that runs an app, the sorting of apps into `/apps` and `/games` by their type, the rows the shelf lists for them, the App Store screen that lists and deletes them, and the built-in Sticky apps catalog plugin that **Get apps and games** writes to `/plugins/sticky-apps` |
 | `scripts/elf_loader_manifest.py` | Gives the ELF loader the PlatformIO manifest it ships without, so only its Xtensa code is built |
 | `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h`, `Ssd2677Driver.cpp` | The SSD2677 screen driver, from loitq07, without its `needsControllerIdle` override, because this firmware does not power the screen down when idle |
 

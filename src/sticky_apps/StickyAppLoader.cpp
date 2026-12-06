@@ -9,9 +9,13 @@
 #include <HalStorage.h>
 #include <Logging.h>
 #include <esp_elf.h>
+#include <private/elf_symbol.h>
 
 #include <cstring>
 #include <new>
+
+// StickyAppSymbols.c
+extern "C" const struct esp_elfsym sticky_app_symbols[];
 
 namespace stickyapps {
 namespace {
@@ -42,6 +46,10 @@ LoadError LoadedApp::load(const char* path) {
   source.file = Storage.open(path);
   if (!source.file.isOpen()) return LoadError::Open;
   source.size = source.file.size();
+
+  // Registered before the first app links, and kept for every app after it.
+  static const bool registered = esp_elf_register_symbol(sticky_app_symbols) == 0;
+  if (!registered) LOG_ERR(kTag, "Could not register the app symbols");
 
   elf_ = new (std::nothrow) esp_elf_t();
   if (!elf_ || esp_elf_init(elf_) != 0) {
