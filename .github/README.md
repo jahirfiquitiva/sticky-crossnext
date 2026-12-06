@@ -10,7 +10,7 @@ I made Sticky CrossNext for my own Sticky, and it is what runs on it.
 
 - **The newest CrossNext.** It is built on CrossNext 2.1.0, with BookOrbit catalog browsing and reading position sync, and every fix up to that release.
 - **Your home on your desk.** Turn your lights and switches on and off from the Sticky with the Home Assistant app, with no cloud account.
-- **Apps when you want them.** Download apps made for the Sticky with **Get apps**, and see when one has an update. Each app credits its creator.
+- **Apps when you want them.** Download apps and games made for the Sticky from the App Store, and see when one has an update. Each app credits its creator.
 - **Made for the Sticky.** Key sounds, quick settings you can choose, Go Home while reading, support for newer Sticky screens, and correct dates on the files you save.
 - **Every change is public.** Each change to a CrossNext file is listed in [STICKY.md](../STICKY.md), so you can see exactly what differs from CrossNext, and a new CrossNext release can reach the Sticky with little work.
 - **Safe to try.** [Flashing the Sticky](../docs/flashing-sticky.md) starts with a full backup of your Sticky, and one command puts your previous firmware back. Your books, reading progress and settings on the microSD card stay where they are.
@@ -31,9 +31,11 @@ I made Sticky CrossNext for my own Sticky, and it is what runs on it.
     <img src="images/home-assistant-brightness.jpeg" alt="A light's brightness at 5%, with minus and plus buttons" width="200">
   </p>
 
-- **Downloaded apps**: apps made for the Sticky by other people, downloaded from the [Sticky apps catalog](https://github.com/jahirfiquitiva/sticky-crossnext-apps) instead of built into the firmware.
-  - Open **Apps > Downloaded apps** and tap **Get apps** to browse the catalog and download an app.
-  - The catalog shows which apps you already have, and which ones have an update.
+- **App Store**: apps and games made for the Sticky by other people, downloaded from the [Sticky apps catalog](https://github.com/jahirfiquitiva/sticky-crossnext-apps) instead of built into the firmware.
+  - Open **Settings > App Store** and tap **Get apps and games** to browse the catalog and download one.
+  - Downloaded games show in **Games** and downloaded apps in **Apps**, after the built-in ones.
+  - The catalog shows which ones you already have, and which ones have an update.
+  - Tap an app in the App Store to delete it.
   - The catalog's README credits each app's creator.
 
   <img src="images/downloaded-apps.jpeg" alt="Downloaded apps listing Tower of Hanoi, with the Get apps button" width="200">
@@ -77,7 +79,7 @@ I made Sticky CrossNext for my own Sticky, and it is what runs on it.
 | Quick settings tiles | **Settings > Display > Quick settings** |
 | Home Assistant server and access token | `/homeassistant/config.json` on the microSD card |
 | Home Assistant tiles | The settings icon at the top right of the app |
-| Downloaded apps | **Apps > Downloaded apps > Get apps** |
+| Downloading and deleting apps and games | **Settings > App Store** |
 
 Everything else comes from CrossNext as it is, so CrossNext's [documentation](../docs/README.md) applies.
 
