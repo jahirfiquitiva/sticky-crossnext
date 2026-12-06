@@ -38,6 +38,7 @@
 #include "components/icons/search32.h"
 #include "network/HttpDownloader.h"
 #include "network/ProtectedPaths.h"
+#include "sticky_apps/StickyAppsCatalog.h"
 #include "util/BookCacheUtils.h"
 #include "util/FileMarker.h"
 #include "util/FirmwareIdentity.h"
@@ -538,6 +539,11 @@ void PluginCatalogActivity::onEnter() {
 void PluginCatalogActivity::enterPluginPicker() {
   Storage.remove(BROWSE_TMP_PATH);
   installedPlugins = discoverPlugins();
+#ifdef CONFIG_ELF_LOADER
+  // The App Store opens the Sticky apps catalog, so Plugins lists only the user's own plugins.
+  if (initialPlugin != stickyapps::kCatalogPlugin)
+    std::erase_if(installedPlugins, [](const PluginRef& plugin) { return plugin.name == stickyapps::kCatalogPlugin; });
+#endif
   pluginHubAvailable = PluginHubInstallActivity::isAvailable();
   showPluginHubInstallRow = !pluginHubAvailable && !SETTINGS.pluginHubPromptHidden;
   // Discovery just re-read the plugin folders; keep the event subscription
