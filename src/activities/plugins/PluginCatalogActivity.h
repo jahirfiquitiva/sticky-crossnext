@@ -111,6 +111,9 @@ class PluginCatalogActivity final : public CatalogActivity {
     // marker, the file's version is the text after the marker, compared with the item's.
     bool trackFiles = false;
     std::string versionMarker;
+    // Folders to look for the downloaded file in instead of destDir, for a catalog whose files
+    // are moved after the download.
+    std::vector<std::string> trackDirs;
     // Bundle item fields: base URL and relative paths, installed under destDir/subdir.
     std::string bundleBasePath, bundleFilesPath, bundleSubdir;
     bool isBundle() const { return !bundleFilesPath.empty(); }

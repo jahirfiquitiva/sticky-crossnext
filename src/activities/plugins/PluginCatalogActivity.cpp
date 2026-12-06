@@ -340,6 +340,8 @@ bool PluginCatalogActivity::loadManifest() {
   manifest.filenameTpl = dl["filename"] | "{title}.epub";
   manifest.trackFiles = dl["track_files"] | false;
   manifest.versionMarker = dl["version_marker"] | "";
+  for (JsonVariantConst dir : dl["track_dirs"].as<JsonArrayConst>())
+    if (dir.is<const char*>()) manifest.trackDirs.emplace_back(dir.as<const char*>());
   // Multi-file bundle install (generic): base URL + a files array per item.
   manifest.bundleBasePath = dl["bundle"]["base"] | "";
   manifest.bundleFilesPath = dl["bundle"]["files"] | "";
@@ -1018,11 +1020,18 @@ bool PluginCatalogActivity::parseBrowseResponse() {
 // Runs once per page.
 void PluginCatalogActivity::computeInstallStatus() {
   if (manifest.trackFiles) {
-    const std::string dir = downloadDir();
+    const std::vector<std::string> dirs =
+        manifest.trackDirs.empty() ? std::vector<std::string>{downloadDir()} : manifest.trackDirs;
     for (auto& item : items) {
-      const std::string path =
-          dir + '/' + StringUtils::sanitizeFilenamePreservingExtension(substituted(manifest.filenameTpl, &item));
-      if (!Storage.exists(path.c_str())) {
+      const std::string name =
+          StringUtils::sanitizeFilenamePreservingExtension(substituted(manifest.filenameTpl, &item));
+      std::string path;
+      for (const auto& dir : dirs)
+        if (Storage.exists((dir + '/' + name).c_str())) {
+          path = dir + '/' + name;
+          break;
+        }
+      if (path.empty()) {
         item.status = item.version.empty() ? "" : "v" + item.version;
         continue;
       }

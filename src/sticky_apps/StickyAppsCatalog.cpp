@@ -20,13 +20,13 @@ constexpr char kFolder[] = "/plugins/sticky-apps";
 
 constexpr char kManifest[] = R"({
   "title": "Sticky apps",
-  "description": "Download apps for Apps > Downloaded apps"
+  "description": "Download apps and games"
 }
 )";
 
 constexpr char kDevice[] = R"({
   "title": "Sticky apps",
-  "description": "Download apps for Apps > Downloaded apps",
+  "description": "Download apps and games",
   "browse": {
     "url": "https://raw.githubusercontent.com/jahirfiquitiva/sticky-crossnext-apps/main/catalog/catalog.json",
     "items": "",
@@ -46,6 +46,7 @@ constexpr char kDevice[] = R"({
     "dest_dir": "/apps",
     "filename": "{id}.elf",
     "track_files": true,
+    "track_dirs": ["/apps", "/games"],
     "version_marker": ")" STICKY_APP_VERSION_MARKER R"("
   }
 }
