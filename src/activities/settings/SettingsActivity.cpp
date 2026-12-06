@@ -100,8 +100,7 @@ int settingsGroup(const SettingInfo& s, int category) {
         s.valuePtr == &CrossPointSettings::xtcInvertPageDirection)
       return 1;
     if (s.valuePtr == &CrossPointSettings::vibration || s.valuePtr == &CrossPointSettings::hapticIntensity ||
-        s.valuePtr == &CrossPointSettings::keySoundVolume || s.valuePtr == &CrossPointSettings::keySoundQuietHours ||
-        keysound::isQuietHoursTime(s.valuePtr))
+        s.valuePtr == &CrossPointSettings::keySoundVolume || s.action == SettingAction::KeySoundQuietHours)
       return 2;
     return 0;
   }
@@ -293,6 +292,9 @@ void SettingsActivity::rebuildSettingsLists() {
     controlsSettings.insert(controlsSettings.begin(),
                             SettingInfo::Action(StrId::STR_HOME_BUTTON, SettingAction::HomeButton));
   }
+#if FREEINK_CAP_BUZZER
+  controlsSettings.push_back(SettingInfo::Action(StrId::STR_KEY_SOUND_QUIET_HOURS, SettingAction::KeySoundQuietHours));
+#endif
   systemSettings.push_back(SettingInfo::Action(StrId::STR_WIFI_NETWORKS, SettingAction::Network));
 #if FREEINK_CAP_BLE_HID_HOST || defined(SIMULATOR)
   systemSettings.push_back(SettingInfo::Action(StrId::STR_BT_PAGE_TURNER, SettingAction::Bluetooth));
@@ -683,10 +685,6 @@ void SettingsActivity::toggleCurrentSetting() {
     openKeySoundPicker();
     return;
   }
-  if (keysound::isQuietHoursTime(setting.valuePtr)) {
-    openQuietHoursPicker(setting);
-    return;
-  }
 
   // Developer Mode is a TOGGLE so it persists and shows On/Off like any other,
   // but selecting it opens a screen rather than flipping in place. It has to:
@@ -1020,24 +1018,16 @@ void SettingsActivity::openKeySoundPicker() {
   });
 }
 
-void SettingsActivity::openQuietHoursPicker(const SettingInfo& setting) {
-  const auto value = setting.valuePtr;
-  const auto& range = setting.valueRange;
-  startActivityForResult(
-      std::make_unique<IntervalSelectionActivity>(renderer, mappedInput, "QuietHours", setting.nameId, SETTINGS.*value,
-                                                  range.min, range.max, 1, range.max > 23 ? 5 : 1),
-      [this, value](const ActivityResult& result) {
-        if (!result.isCancelled) {
-          SETTINGS.*value = static_cast<uint8_t>(std::get<IntervalResult>(result.data).value);
-          persistSettings();
-        }
-        requestUpdate();
-      });
-}
-
 std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
   if (setting.action == SettingAction::HomeButton) return tr(STR_CONFIGURE);
   if (setting.action == SettingAction::Language) return I18N.getLanguageName();
+  if (setting.action == SettingAction::KeySoundQuietHours) {
+    if (!SETTINGS.keySoundQuietHours) return tr(STR_STATE_OFF);
+    char start[12], end[12];
+    keysound::formatTime(start, sizeof(start), SETTINGS.keySoundQuietStartHour, SETTINGS.keySoundQuietStartMinute);
+    keysound::formatTime(end, sizeof(end), SETTINGS.keySoundQuietEndHour, SETTINGS.keySoundQuietEndMinute);
+    return std::string(start) + " - " + end;
+  }
   if (setting.type == SettingType::ENUM && setting.valuePtr != nullptr) {
     // Guard like the valueGetter branch below: a corrupt/migrated settings
     // byte must not index past the enum table.

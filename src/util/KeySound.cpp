@@ -3,8 +3,10 @@
 
 #include "KeySound.h"
 
+#include <cstdio>
 #include <ctime>
 
+#include "CrossPointSettings.h"
 #include "apps_local/power/FrontlightSchedule.h"
 
 namespace keysound {
@@ -22,10 +24,18 @@ uint8_t volume() {
   return frontlightschedule::activeAt(minute, start, end) ? 0 : SETTINGS.keySoundVolume;
 }
 
-bool isQuietHoursTime(uint8_t CrossPointSettings::* value) {
-  return value == &CrossPointSettings::keySoundQuietStartHour ||
-         value == &CrossPointSettings::keySoundQuietStartMinute || value == &CrossPointSettings::keySoundQuietEndHour ||
-         value == &CrossPointSettings::keySoundQuietEndMinute;
+void formatTime(char* buffer, const size_t size, const int hour, const int minute) {
+  if (SETTINGS.clockFormat == 1)
+    std::snprintf(buffer, size, "%d:%02d %s", hour % 12 ? hour % 12 : 12, minute, hour < 12 ? "AM" : "PM");
+  else
+    std::snprintf(buffer, size, "%02d:%02d", hour, minute);
+}
+
+void formatHour(char* buffer, const size_t size, const int hour) {
+  if (SETTINGS.clockFormat == 1)
+    std::snprintf(buffer, size, "%d %s", hour % 12 ? hour % 12 : 12, hour < 12 ? "AM" : "PM");
+  else
+    std::snprintf(buffer, size, "%02d", hour);
 }
 
 }  // namespace keysound

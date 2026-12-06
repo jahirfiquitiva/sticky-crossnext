@@ -3,9 +3,8 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
-
-#include "CrossPointSettings.h"
 
 namespace keysound {
 
@@ -15,8 +14,22 @@ namespace keysound {
 uint8_t volume();
 
 /**
- * Whether `value` is one of the quiet hours times, which Settings edits with a slider.
+ * Writes a quiet hours time as the clock setting shows times, such as "22:15" or "10:15 PM".
+ *
+ * @param buffer Where the text goes, at least 9 bytes.
+ * @param size Size of `buffer`.
+ * @param hour Hour, 0 to 23.
+ * @param minute Minute, 0 to 59.
  */
-bool isQuietHoursTime(uint8_t CrossPointSettings::* value);
+void formatTime(char* buffer, size_t size, int hour, int minute);
+
+/**
+ * Writes an hour as the clock setting shows it, such as "22" or "10 PM".
+ *
+ * @param buffer Where the text goes, at least 6 bytes.
+ * @param size Size of `buffer`.
+ * @param hour Hour, 0 to 23.
+ */
+void formatHour(char* buffer, size_t size, int hour);
 
 }  // namespace keysound

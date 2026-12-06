@@ -199,16 +199,17 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
 #if FREEINK_CAP_BUZZER
   emit(SettingInfo::Value(StrId::STR_KEY_SOUND, &CrossPointSettings::keySoundVolume, {0, 100, 10}, "keySoundVolume",
                           StrId::STR_CAT_CONTROLS));
+  // Settings > Controls > Quiet hours edits these on one screen, so they have no rows of their own.
   emit(SettingInfo::Toggle(StrId::STR_KEY_SOUND_QUIET_HOURS, &CrossPointSettings::keySoundQuietHours,
-                           "keySoundQuietHours", StrId::STR_CAT_CONTROLS));
+                           "keySoundQuietHours"));
   emit(SettingInfo::Value(StrId::STR_FRONTLIGHT_START_HOUR, &CrossPointSettings::keySoundQuietStartHour, {0, 23, 1},
-                          "keySoundQuietStartHour", StrId::STR_CAT_CONTROLS));
+                          "keySoundQuietStartHour"));
   emit(SettingInfo::Value(StrId::STR_FRONTLIGHT_START_MINUTE, &CrossPointSettings::keySoundQuietStartMinute, {0, 59, 1},
-                          "keySoundQuietStartMinute", StrId::STR_CAT_CONTROLS));
+                          "keySoundQuietStartMinute"));
   emit(SettingInfo::Value(StrId::STR_FRONTLIGHT_END_HOUR, &CrossPointSettings::keySoundQuietEndHour, {0, 23, 1},
-                          "keySoundQuietEndHour", StrId::STR_CAT_CONTROLS));
+                          "keySoundQuietEndHour"));
   emit(SettingInfo::Value(StrId::STR_FRONTLIGHT_END_MINUTE, &CrossPointSettings::keySoundQuietEndMinute, {0, 59, 1},
-                          "keySoundQuietEndMinute", StrId::STR_CAT_CONTROLS));
+                          "keySoundQuietEndMinute"));
 #endif
   emit(SettingInfo::Enum(
       StrId::STR_SIDE_BTN_LAYOUT, &CrossPointSettings::sideButtonLayout,
