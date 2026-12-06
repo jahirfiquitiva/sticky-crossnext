@@ -45,6 +45,7 @@
 #include "apps_local/tools/FontManagementActivity.h"
 #include "apps_local/tools/PresentationSettingsActivity.h"
 #include "apps_local/tools/QuickSettingsConfigActivity.h"
+#include "apps_local/tools/QuietHoursActivity.h"
 #include "apps_local/ui/PixelMenuTheme.h"
 #include "apps_local/ui/SettingsArt.h"
 #include "apps_local/ui/SettingsHome.h"
@@ -922,6 +923,10 @@ void SettingsActivity::toggleCurrentSetting() {
           startActivityForResult(std::move(activity), resultHandler);
         break;
 #endif
+      case SettingAction::KeySoundQuietHours:
+        if (auto activity = makeUniqueNoThrow<QuietHoursActivity>(renderer, mappedInput))
+          startActivityForResult(std::move(activity), [this](const ActivityResult&) { requestUpdate(); });
+        break;
       case SettingAction::KeyboardLayouts:
         if (auto activity = makeUniqueNoThrow<KeyboardLayoutsActivity>(renderer, mappedInput)) {
           startActivityForResult(std::move(activity), nullptr);
