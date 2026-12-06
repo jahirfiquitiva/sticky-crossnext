@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jahir Fiquitiva
 // SPDX-License-Identifier: MIT
 
-#include "DownloadedAppsActivity.h"
+#include "AppStoreActivity.h"
 
 // Only the Sticky build carries the ELF loader.
 #ifdef CONFIG_ELF_LOADER
@@ -12,38 +12,35 @@
 #include <Memory.h>
 
 #include <algorithm>
-#include <cctype>
-#include <cstring>
+#include <cstdio>
 
 #include "../activities/plugins/PluginCatalogActivity.h"
+#include "../activities/util/ConfirmationActivity.h"
 #include "../apps_local/Shelf.h"
 #include "../apps_local/ui/BackButton.h"
 #include "../apps_local/ui/Dashboard.h"
+#include "../apps_local/ui/NavigationIcons.h"
 #include "../apps_local/ui/PageIndicator.h"
 #include "../apps_local/ui/PixelMenuTheme.h"
 #include "../apps_local/ui/ToyboxFonts.h"
-#include "../apps_local/ui/ToyboxIcons.h"
 #include "../components/SideButtonNavigation.h"
-#include "StickyAppActivity.h"
 #include "StickyAppsCatalog.h"
 
 namespace fui = freeink::ui;
 
 namespace {
 
-constexpr char kTag[] = "DOWNLOADEDAPPS";
-constexpr char kAppsRoot[] = "/apps";
-constexpr char kExtension[] = ".elf";
+constexpr char kTag[] = "APPSTORE";
 constexpr int kRowHeight = 64;
 constexpr int kGap = 12;
 
-enum : fui::ActionId { ActionOpen = 1, ActionPage, ActionGetApps };
+enum : fui::ActionId { ActionDelete = 1, ActionPage, ActionGetApps };
 
 fui::Rect contentBand(const fui::DeviceContext& device) {
   return pixelui::geometry(device, 12).body.inset(fui::Insets{8, 4, 0, 4});
 }
 
-// The Get apps button sits at the bottom, with the page indicator above it.
+// The Get apps and games button sits at the bottom, with the page indicator above it.
 fui::Rect getAppsButton(const fui::Rect& band) {
   return fui::makeRect(band.x, band.bottom() - kRowHeight, band.width, kRowHeight);
 }
@@ -52,28 +49,15 @@ int capacity(const fui::Rect& band) {
   return std::max(1, (band.height - kRowHeight - kGap - 56) / (kRowHeight + kGap));
 }
 
-bool isApp(const char* name) {
-  const size_t length = std::strlen(name);
-  const size_t extension = sizeof(kExtension) - 1;
-  return name[0] != '.' && length > extension && strcasecmp(name + length - extension, kExtension) == 0;
-}
-
-// "tower-of-hanoi.elf" is listed as "TOWER OF HANOI", the way the shelf names its apps.
-std::string titleOf(const std::string& file) {
-  std::string title = file.substr(0, file.size() - (sizeof(kExtension) - 1));
-  for (char& c : title) c = c == '-' || c == '_' ? ' ' : static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-  return title;
-}
-
 }  // namespace
 
-std::unique_ptr<Activity> DownloadedAppsActivity::create(GfxRenderer& renderer, MappedInputManager& input) {
-  auto activity = makeUniqueNoThrow<DownloadedAppsActivity>(renderer, input);
-  if (!activity) LOG_ERR(kTag, "OOM: DownloadedAppsActivity");
+std::unique_ptr<Activity> AppStoreActivity::create(GfxRenderer& renderer, MappedInputManager& input) {
+  auto activity = makeUniqueNoThrow<AppStoreActivity>(renderer, input);
+  if (!activity) LOG_ERR(kTag, "OOM: AppStoreActivity");
   return activity;
 }
 
-void DownloadedAppsActivity::onEnter() {
+void AppStoreActivity::onEnter() {
   Activity::onEnter();
   navigation_.begin(mappedInput.isPressed(MappedInputManager::Button::NavNext) ||
                     mappedInput.isPressed(MappedInputManager::Button::NavPrevious));
@@ -82,39 +66,38 @@ void DownloadedAppsActivity::onEnter() {
   requestUpdate();
 }
 
-void DownloadedAppsActivity::scan() {
-  files_.clear();
-  HalFile root = Storage.open(kAppsRoot);
-  if (!root.isOpen() || !root.isDirectory()) return;
-  for (;;) {
-    HalFile entry = root.openNextFile();
-    if (!entry.isOpen()) break;
-    char name[64];
-    entry.getName(name, sizeof(name));
-    if (!entry.isDirectory() && isApp(name)) files_.emplace_back(name);
-  }
-  std::sort(files_.begin(), files_.end());
-  page_ = 0;
+void AppStoreActivity::onExit() {
+  shelf::refresh();
+  Activity::onExit();
 }
 
-void DownloadedAppsActivity::openForResult(std::unique_ptr<Activity> activity) {
-  startActivityForResult(std::move(activity), [this](const ActivityResult&) {
+void AppStoreActivity::scan() {
+  stickyapps::sortByType();
+  apps_ = stickyapps::list(stickyapps::kGamesFolder);
+  gameCount_ = apps_.size();
+  for (auto& app : stickyapps::list(stickyapps::kAppsFolder)) apps_.push_back(std::move(app));
+}
+
+void AppStoreActivity::confirmDelete(const int index) {
+  if (index < 0 || index >= static_cast<int>(apps_.size())) return;
+  char message[128];
+  std::snprintf(message, sizeof(message), tr(STR_STICKY_APP_DELETE_CONFIRM), apps_[index].title.c_str());
+  auto confirmation = makeUniqueNoThrow<ConfirmationActivity>(renderer, mappedInput, tr(STR_STICKY_APP_DELETE_TITLE),
+                                                              message, tr(STR_CANCEL), tr(STR_DELETE));
+  if (!confirmation) {
+    LOG_ERR(kTag, "OOM: delete confirmation");
+    return;
+  }
+  const std::string path = apps_[index].path;
+  startActivityForResult(std::move(confirmation), [this, path](const ActivityResult& result) {
     RenderLock lock(*this);
-    // The catalog may have added or removed apps while the other screen was open.
-    const int page = page_;
+    if (!result.isCancelled && !Storage.remove(path.c_str())) LOG_ERR(kTag, "Could not delete %s", path.c_str());
     scan();
-    page_ = page;
     interactionsReady_ = false;
   });
 }
 
-void DownloadedAppsActivity::open(const int index) {
-  if (index < 0 || index >= static_cast<int>(files_.size())) return;
-  openForResult(
-      std::make_unique<StickyAppActivity>(renderer, mappedInput, std::string(kAppsRoot) + "/" + files_[index]));
-}
-
-void DownloadedAppsActivity::getApps() {
+void AppStoreActivity::getApps() {
   catalogFailed_ = !stickyapps::installCatalog();
   if (catalogFailed_) {
     interactionsReady_ = false;
@@ -127,19 +110,24 @@ void DownloadedAppsActivity::getApps() {
     LOG_ERR(kTag, "OOM: PluginCatalogActivity");
     return;
   }
-  openForResult(std::move(catalog));
+  startActivityForResult(std::move(catalog), [this](const ActivityResult&) {
+    RenderLock lock(*this);
+    // The catalog may have downloaded apps while it was open.
+    scan();
+    interactionsReady_ = false;
+  });
 }
 
-void DownloadedAppsActivity::loop() {
+void AppStoreActivity::loop() {
   if (!navigation_.capture(mappedInput, millis())) LOG_ERR("APP-NAV", "Navigation queue full");
   RenderLock lock(RenderLock::Mode::Try);
   if (!lock.ownsLock()) return;
   sectionnav::Input::Event nav{};
   const bool hasNav = navigation_.pop(nav);
   const auto band = contentBand(toybox::makeTarget(renderer).deviceContext());
-  const int lastPage = std::max(0, (static_cast<int>(files_.size()) - 1) / capacity(band));
+  const int lastPage = std::max(0, (static_cast<int>(apps_.size()) - 1) / capacity(band));
   if (hasNav && nav.kind == sectionnav::Input::Kind::Back) {
-    shelf::leave(renderer, mappedInput);
+    finish();
     return;
   }
   if (hasNav && nav.amount != 0) {
@@ -156,8 +144,8 @@ void DownloadedAppsActivity::loop() {
   tap.touchX = static_cast<int16_t>(x);
   tap.touchY = static_cast<int16_t>(y);
   const auto event = sidebuttons::route(interactions_, tap, mappedInput, *this);
-  if (event.action == ActionOpen) {
-    open(event.value);
+  if (event.action == ActionDelete) {
+    confirmDelete(event.value);
   } else if (event.action == ActionGetApps) {
     getApps();
   } else if (event.action == ActionPage) {
@@ -167,7 +155,7 @@ void DownloadedAppsActivity::loop() {
   }
 }
 
-void DownloadedAppsActivity::render(RenderLock&&) {
+void AppStoreActivity::render(RenderLock&&) {
   interactions_.setFocusedIndex(-1);
   renderer.clearScreen();
   auto target = toybox::makeTarget(renderer);
@@ -190,26 +178,28 @@ void DownloadedAppsActivity::render(RenderLock&&) {
   dashboard::button(screen, getApps, tr(STR_STICKY_APPS_GET), ActionGetApps, 0, true);
   if (catalogFailed_)
     dashboard::text(screen, fui::makeRect(band.x, getApps.y - kGap - 40, band.width, 40), tr(STR_TOOLS_SAVE_FAILED));
-  if (files_.empty()) {
+  if (apps_.empty()) {
     dashboard::prose(screen, fui::makeRect(band.x, band.y + 24, band.width, getApps.y - band.y - 2 * 48),
                      tr(STR_STICKY_APPS_EMPTY), fui::TextAlign::Left, 8);
   } else {
     const int rows = capacity(band);
-    const int pages = (static_cast<int>(files_.size()) + rows - 1) / rows;
-    // Apps removed while another screen was open can leave fewer pages than before.
+    const int pages = (static_cast<int>(apps_.size()) + rows - 1) / rows;
+    // A deleted app can leave fewer pages than before.
     page_ = std::min(page_, pages - 1);
     const int first = page_ * rows;
-    const int count = std::min(rows, static_cast<int>(files_.size()) - first);
+    const int count = std::min(rows, static_cast<int>(apps_.size()) - first);
     for (int i = 0; i < count; ++i) {
       const auto row = fui::makeRect(band.x, band.y + 8 + i * (kRowHeight + kGap), band.width, kRowHeight);
-      dashboard::action(screen, row, titleOf(files_[first + i]).c_str(), ActionOpen, &icon_apps_32, false, first + i);
+      const int index = first + i;
+      const auto* icon = index < static_cast<int>(gameCount_) ? &navicons::Games32 : &navicons::Apps32;
+      dashboard::action(screen, row, apps_[index].title.c_str(), ActionDelete, icon, false, index);
     }
     if (pages > 1)
       pageui::build(screen, fui::makeRect(band.x, getApps.y - kGap - 48, band.width, 48), page_ + 1, pages, ActionPage,
                     -1, ActionPage, 1);
   }
   interactionsReady_ = true;
-  toybox::reportOverflow(interactions_, "DownloadedApps", &renderer);
+  toybox::reportOverflow(interactions_, "AppStore", &renderer);
   renderer.displayBuffer();
 }
 

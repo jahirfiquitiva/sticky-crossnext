@@ -223,7 +223,7 @@ class SettingsActivity final : public UiTabListActivity {
                                                          StrId::STR_CAT_CONTROLS,          StrId::STR_SETTINGS_LIBRARY,
                                                          StrId::STR_SETTINGS_CONNECTIVITY, StrId::STR_CAT_SYSTEM,
                                                          StrId::STR_SETTINGS_DEVICE};
-  char pixelTabLabels[categoryCount + 1][32]{};  // category rows plus the Appearance destination
+  char pixelTabLabels[categoryCount + 2][32]{};  // category rows, Appearance and the App Store
 
   // --- UiTabListActivity contract ---
   int listCount() const override { return settingsCount; }

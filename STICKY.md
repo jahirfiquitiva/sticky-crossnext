@@ -48,8 +48,9 @@ After the rebase:
 | --- | --- | --- |
 | `LICENSE` | Adds a copyright line for Sticky CrossNext's own code, under the same MIT license | 1 line |
 | `src/apps_local/Shelf.h/.cpp` | Adds Home Assistant to the Apps folder. Downloaded apps are listed after the built-in rows of Games and Apps, so the folders are built at runtime from the fixed table, and `shelf::refresh()` lists them again after an install or delete | 1 row + a registry block |
+| `src/apps_local/ui/SettingsHome.h`, `src/activities/settings/SettingsActivity.h/.cpp` | The Sticky build adds an App Store row after Appearance on the Settings screen | A few lines each |
 | `src/apps_local/tools/PresentationSettingsActivity.cpp` | The per-item font list shows only the built-in rows, because downloaded apps have no font key | 1 line |
-| `src/activities/plugins/PluginCatalogActivity.h/.cpp` | Adds an `App` origin, so Back from a catalog that **Get apps** opened returns to Downloaded apps instead of Home or the plugin list. A `download.track_files` option shows an item as Installed when its file is already downloaded. With `download.version_marker`, it reads the file's version after that marker and shows Update available when the catalog's version is newer. `download.track_dirs` lists the folders to look for the file in, because downloaded games are moved to `/games` | A few lines |
+| `src/activities/plugins/PluginCatalogActivity.h/.cpp` | Adds an `App` origin, so Back from a catalog that **Get apps and games** opened returns to the App Store instead of Home or the plugin list. A `download.track_files` option shows an item as Installed when its file is already downloaded. With `download.version_marker`, it reads the file's version after that marker and shows Update available when the catalog's version is newer. `download.track_dirs` lists the folders to look for the file in, because downloaded games are moved to `/games` | A few lines |
 | `src/util/MenuFontStyle.h` | Adds the `"HOME ASSISTANT"` menu font key at the end of `kItemKeys`, because every built-in shelf item needs one. It goes last so saved per-item font choices keep their positions | 1 key |
 | `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | The Home Assistant app's strings, appended at the end of each file | Appended lines |
 | `lib/I18n/translations/*.yaml` | `STR_CROSSNEXT` reads "Sticky CrossNext" in every language, the name on the boot screen, the sleep screen and About | 1 line each |
@@ -83,7 +84,7 @@ After the rebase:
 | `src/util/FileTimestamps.h`, `FileTimestamps.cpp` | Dates files on the card with the device's clock |
 | `src/util/FileMarker.h`, `FileMarker.cpp` | Reads the text after a marker in a file, such as an app's version or type, without loading the file whole |
 | `lib/hal/HalBuzzer.h` | Plays key sounds through the buzzer at a volume percentage |
-| `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the ELF loader, the screen that runs an app, the list of apps in `/apps`, and the built-in Sticky apps catalog plugin that **Get apps** writes to `/plugins/sticky-apps` |
+| `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the ELF loader, the screen that runs an app, the sorting of apps into `/apps` and `/games` by their type, the rows the shelf lists for them, the App Store screen that lists and deletes them, and the built-in Sticky apps catalog plugin that **Get apps and games** writes to `/plugins/sticky-apps` |
 | `scripts/elf_loader_manifest.py` | Gives the ELF loader the PlatformIO manifest it ships without, so only its Xtensa code is built |
 | `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h`, `Ssd2677Driver.cpp` | The SSD2677 screen driver, from loitq07, without its `needsControllerIdle` override, because this firmware does not power the screen down when idle |
 

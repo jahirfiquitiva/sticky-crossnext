@@ -65,7 +65,7 @@ typedef struct StickyHost {
   // Asks for StickyApp.build to run again.
   void (*refresh)(void);
   uint32_t (*millis)(void);
-  // Leaves the app, back to the list of downloaded apps.
+  // Leaves the app, back to the folder it was opened from.
   void (*close)(void);
 
   // Files in the app's own folder, /apps/<id>/. Names cannot contain '/'.

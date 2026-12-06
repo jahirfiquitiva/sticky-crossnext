@@ -57,6 +57,7 @@
 #include "components/icons/BluetoothIcon.h"
 #include "components/icons/listIcons.h"
 #include "fontIds.h"
+#include "sticky_apps/AppStoreActivity.h"
 #include "util/PluginEvents.h"
 
 namespace fui = freeink::ui;
@@ -489,7 +490,7 @@ void SettingsActivity::closeManga() {
 }
 
 void SettingsActivity::showCategoryHome() {
-  static_assert(settingsui::homeCount == categoryCount + 1);
+  static_assert(settingsui::homeCount <= categoryCount + 2);
   categoryHome = true;
   settingsCount = settingsui::homeCount;
   currentSettings = &displaySettings;
@@ -518,6 +519,13 @@ void SettingsActivity::onTabAction(const int index) {
 void SettingsActivity::activateIndex(const int index) {
   if (optionPopup.isActive()) return;
   if (categoryHome) {
+#ifdef CONFIG_ELF_LOADER
+    if (index == categoryCount + 1) {
+      if (auto next = AppStoreActivity::create(renderer, mappedInput))
+        startActivityForResult(std::move(next), [this](const ActivityResult&) { requestUpdate(); });
+      return;
+    }
+#endif
     if (index == categoryCount) {
       settingsSavePending = true;
       auto next = makeUniqueNoThrow<PresentationSettingsActivity>(renderer, mappedInput,
