@@ -28,7 +28,8 @@ struct InstalledApp {
 void sortByType();
 
 /**
- * Lists the apps in `folder`, sorted by file name so the order is the same on every visit.
+ * Lists the apps in `folder` that have a version, sorted by file name so the order is the same on
+ * every visit.
  */
 std::vector<InstalledApp> list(const char* folder);
 

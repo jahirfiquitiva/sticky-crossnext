@@ -154,7 +154,7 @@ The zip also has three optional folders. Each one goes at the top of the card, w
 
 The `.txt` and `.json` files at the top of the zip are notes and licenses, and the Sticky doesn't need them.
 
-If you used loitq07's firmware before, `apps` and `games` on the card may also have loitq07's `.elf` apps. They show in **Apps** and **Games**, but they're built for loitq07's firmware, so they can't open. You can delete them in **Settings > App Store**, and download apps and games there instead.
+If you used loitq07's firmware before, `apps` and `games` on the card may also have loitq07's `.elf` apps. They're built for loitq07's firmware and can't open here, so this firmware hides them. To free the space, delete them from a computer, and download apps and games in **Settings > Connectivity > App Store** instead.
 
 You can also copy the folders over the Sticky's File Transfer, but a card reader is much faster for this many files.
 

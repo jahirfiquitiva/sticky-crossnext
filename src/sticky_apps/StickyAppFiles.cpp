@@ -77,7 +77,12 @@ void sortByType() {
 
 std::vector<InstalledApp> list(const char* folder) {
   std::vector<InstalledApp> apps;
-  for (const auto& name : fileNames(folder)) apps.push_back({titleOf(name), std::string(folder) + "/" + name});
+  for (const auto& name : fileNames(folder)) {
+    std::string path = std::string(folder) + "/" + name;
+    // We hide files without a version, such as loitq07's games, because they can't run here.
+    if (filemarker::read(path, STICKY_APP_VERSION_MARKER).empty()) continue;
+    apps.push_back({titleOf(name), std::move(path)});
+  }
   return apps;
 }
 
