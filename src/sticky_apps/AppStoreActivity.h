@@ -3,9 +3,9 @@
 
 #pragma once
 
-// Settings > App Store: the apps and games downloaded to /apps and /games, one row each. A row
-// asks to delete the app, and the button at the bottom opens the Sticky apps catalog. The shelf
-// lists the apps again when this screen closes.
+// Settings > Connectivity > App Store: the apps and games downloaded to /apps and /games, one
+// row each. A row asks to delete the app, and the button at the bottom opens the Sticky apps
+// catalog. The shelf lists the apps again when this screen closes.
 
 #include <memory>
 #include <vector>

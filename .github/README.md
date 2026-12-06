@@ -32,7 +32,7 @@ I made Sticky CrossNext for my own Sticky, and it is what runs on it.
   </p>
 
 - **App Store**: apps and games made for the Sticky by other people, downloaded from the [Sticky apps catalog](https://github.com/jahirfiquitiva/sticky-crossnext-apps) instead of built into the firmware.
-  - Open **Settings > App Store** and tap **Get apps and games** to browse the catalog and download one.
+  - Open **Settings > Connectivity > App Store** and tap **Get apps and games** to browse the catalog and download one.
   - Downloaded games show in **Games** and downloaded apps in **Apps**, after the built-in ones.
   - The catalog shows which ones you already have, and which ones have an update.
   - Tap an app in the App Store to delete it.
@@ -79,7 +79,7 @@ I made Sticky CrossNext for my own Sticky, and it is what runs on it.
 | Quick settings tiles | **Settings > Display > Quick settings** |
 | Home Assistant server and access token | `/homeassistant/config.json` on the microSD card |
 | Home Assistant tiles | The settings icon at the top right of the app |
-| Downloading and deleting apps and games | **Settings > App Store** |
+| Downloading and deleting apps and games | **Settings > Connectivity > App Store** |
 
 Everything else comes from CrossNext as it is, so CrossNext's [documentation](../docs/README.md) applies.
 

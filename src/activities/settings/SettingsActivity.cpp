@@ -112,7 +112,7 @@ int settingsGroup(const SettingInfo& s, int category) {
   if (s.action == SettingAction::Bluetooth || s.action == SettingAction::Network ||
       s.action == SettingAction::KOReaderSync || s.action == SettingAction::BookOrbit ||
       s.action == SettingAction::OPDSBrowser || s.action == SettingAction::Plugins ||
-      s.valuePtr == &CrossPointSettings::pluginsEnabled)
+      s.action == SettingAction::AppStore || s.valuePtr == &CrossPointSettings::pluginsEnabled)
     return 3;
   if (s.action == SettingAction::ClockSettings) return 4;
   return 5;
@@ -165,6 +165,8 @@ StrId settingHelp(const SettingInfo& setting) {
       return StrId::STR_SETTINGS_SD_HELP;
     case SettingAction::Plugins:
       return StrId::STR_SETTINGS_PLUGINS_HELP;
+    case SettingAction::AppStore:
+      return StrId::STR_STICKY_APPS_HELP;
     case SettingAction::About:
       return StrId::STR_SETTINGS_ABOUT_HELP;
     default:
@@ -307,6 +309,9 @@ void SettingsActivity::rebuildSettingsLists() {
     systemSettings.push_back(SettingInfo::Action(StrId::STR_CHECK_UPDATES, SettingAction::CheckForUpdates));
   systemSettings.push_back(SettingInfo::Action(StrId::STR_SD_FIRMWARE_UPDATE, SettingAction::SdFirmwareUpdate));
   systemSettings.push_back(SettingInfo::Action(StrId::STR_PLUGINS, SettingAction::Plugins));
+#ifdef CONFIG_ELF_LOADER
+  systemSettings.push_back(SettingInfo::Action(StrId::STR_STICKY_APPS_TITLE, SettingAction::AppStore));
+#endif
   systemSettings.push_back(SettingInfo::Action(StrId::STR_CROSSINK_IMPORT, SettingAction::ImportCrossInk));
   systemSettings.push_back(SettingInfo::Action(StrId::STR_KEYBOARD_LAYOUTS, SettingAction::KeyboardLayouts));
   systemSettings.push_back(SettingInfo::Action(StrId::STR_ABOUT, SettingAction::About));
@@ -457,6 +462,7 @@ void SettingsActivity::rebuildRowItems() {
                   : s.action == SettingAction::CheckForUpdates             ? settingsart::Wifi
                   : s.action == SettingAction::SdFirmwareUpdate            ? settingsart::Sd
                   : s.action == SettingAction::Plugins                     ? settingsart::Puzzle
+                  : s.action == SettingAction::AppStore                    ? settingsart::Grid
                   : s.action == SettingAction::About                       ? settingsart::Info
                   : s.nameId == StrId::STR_DEV_MODE                        ? settingsart::Code
                   : selectedCategoryIndex == 4                             ? settingsart::Grid
@@ -490,7 +496,7 @@ void SettingsActivity::closeManga() {
 }
 
 void SettingsActivity::showCategoryHome() {
-  static_assert(settingsui::homeCount <= categoryCount + 2);
+  static_assert(settingsui::homeCount == categoryCount + 1);
   categoryHome = true;
   settingsCount = settingsui::homeCount;
   currentSettings = &displaySettings;
@@ -519,13 +525,6 @@ void SettingsActivity::onTabAction(const int index) {
 void SettingsActivity::activateIndex(const int index) {
   if (optionPopup.isActive()) return;
   if (categoryHome) {
-#ifdef CONFIG_ELF_LOADER
-    if (index == categoryCount + 1) {
-      if (auto next = AppStoreActivity::create(renderer, mappedInput))
-        startActivityForResult(std::move(next), [this](const ActivityResult&) { requestUpdate(); });
-      return;
-    }
-#endif
     if (index == categoryCount) {
       settingsSavePending = true;
       auto next = makeUniqueNoThrow<PresentationSettingsActivity>(renderer, mappedInput,
@@ -913,6 +912,12 @@ void SettingsActivity::toggleCurrentSetting() {
         else
           LOG_ERR("SETTINGS", "OOM: plugin catalog");
         break;
+#ifdef CONFIG_ELF_LOADER
+      case SettingAction::AppStore:
+        if (auto activity = AppStoreActivity::create(renderer, mappedInput))
+          startActivityForResult(std::move(activity), resultHandler);
+        break;
+#endif
       case SettingAction::KeyboardLayouts:
         if (auto activity = makeUniqueNoThrow<KeyboardLayoutsActivity>(renderer, mappedInput)) {
           startActivityForResult(std::move(activity), nullptr);

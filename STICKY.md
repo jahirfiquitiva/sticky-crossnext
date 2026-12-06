@@ -48,7 +48,7 @@ After the rebase:
 | --- | --- | --- |
 | `LICENSE` | Adds a copyright line for Sticky CrossNext's own code, under the same MIT license | 1 line |
 | `src/apps_local/Shelf.h/.cpp` | Adds Home Assistant to the Apps folder. Downloaded apps are listed after the built-in rows of Games and Apps, so the folders are built at runtime from the fixed table, and `shelf::refresh()` lists them again after an install or delete | 1 row + a registry block |
-| `src/apps_local/ui/SettingsHome.h`, `src/activities/settings/SettingsActivity.h/.cpp` | The Sticky build adds an App Store row after Appearance on the Settings screen | A few lines each |
+| `src/activities/settings/SettingsActivity.h/.cpp` | The Sticky build adds an App Store row after Plugins in Connectivity | A few lines |
 | `src/apps_local/tools/PresentationSettingsActivity.cpp` | The per-item font list shows only the built-in rows, because downloaded apps have no font key | 1 line |
 | `src/activities/plugins/PluginCatalogActivity.h/.cpp` | Adds an `App` origin, so Back from a catalog that **Get apps and games** opened returns to the App Store instead of Home or the plugin list. A `download.track_files` option shows an item as Installed when its file is already downloaded. With `download.version_marker`, it reads the file's version after that marker and shows Update available when the catalog's version is newer. `download.track_dirs` lists the folders to look for the file in, because downloaded games are moved to `/games` | A few lines |
 | `src/util/MenuFontStyle.h` | Adds the `"HOME ASSISTANT"` menu font key at the end of `kItemKeys`, because every built-in shelf item needs one. It goes last so saved per-item font choices keep their positions | 1 key |
