@@ -6,6 +6,9 @@
 #include <esp_sleep.h>
 #include <esp_system.h>
 #include <soc/soc_caps.h>
+#if SOC_PM_SUPPORT_EXT1_WAKEUP && SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
+#include <driver/rtc_io.h>
+#endif
 #if FREEINK_DEVICE_WS397
 #include <Axp2101.h>
 #endif
@@ -60,6 +63,20 @@ bool PowerManager::armPowerButtonWakeup() {
 
   // Hold the idle level with the opposite pull so the line is defined in sleep.
   pinMode(pin, activeHigh ? INPUT_PULLDOWN : INPUT_PULLUP);
+#if SOC_PM_SUPPORT_EXT1_WAKEUP && SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
+  // In deep sleep the wake pin is read through its RTC pad, which keeps its own pull settings,
+  // so we set the same pull there too. Otherwise the line can float and miss the power button.
+  const auto rtcPin = static_cast<gpio_num_t>(pin);
+  if (rtc_gpio_is_valid_gpio(rtcPin)) {
+    if (activeHigh) {
+      rtc_gpio_pullup_dis(rtcPin);
+      rtc_gpio_pulldown_en(rtcPin);
+    } else {
+      rtc_gpio_pulldown_dis(rtcPin);
+      rtc_gpio_pullup_en(rtcPin);
+    }
+  }
+#endif
   armWakeOnPins(1ULL << pin, /*wakeLow=*/!activeHigh);
   return true;
 }
