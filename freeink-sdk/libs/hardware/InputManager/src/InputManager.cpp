@@ -2349,15 +2349,19 @@ void InputManager::pollGt911(const unsigned long now) {
 
   // Home-key press/release edges (need a fresh frame). Short tap = primary
   // "home" action, fires on release; the long hold above suppresses it.
-  const bool homeKeyDown = (status & 0x10) != 0;
-  if (homeKeyDown && !touchHomeKeyDown) {  // press edge
-    touchHomeKeyEvent = true;
-    touchHomeKeyDownAt = now;
-    touchHomeKeyLongFired = false;
-  } else if (!homeKeyDown && touchHomeKeyDown && !touchHomeKeyLongFired) {
-    touchHomeKeyTapEvent = true;  // release edge of a short press
+  // Boards without a home key, like the Sticky, skip the 0x10 bit, so it never
+  // counts as activity that keeps the board from going to sleep.
+  if (BoardConfig::hasHomeKey()) {
+    const bool homeKeyDown = (status & 0x10) != 0;
+    if (homeKeyDown && !touchHomeKeyDown) {  // press edge
+      touchHomeKeyEvent = true;
+      touchHomeKeyDownAt = now;
+      touchHomeKeyLongFired = false;
+    } else if (!homeKeyDown && touchHomeKeyDown && !touchHomeKeyLongFired) {
+      touchHomeKeyTapEvent = true;  // release edge of a short press
+    }
+    touchHomeKeyDown = homeKeyDown;
   }
-  touchHomeKeyDown = homeKeyDown;
 
   const uint8_t count = status & 0x0F;
   if (count > 0) {
