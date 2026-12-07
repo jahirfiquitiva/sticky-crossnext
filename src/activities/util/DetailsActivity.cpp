@@ -56,6 +56,7 @@ void DetailsActivity::loop() {
 }
 
 void DetailsActivity::confirm() {
+  if (spec.actionLabel.empty()) return;
   setResult(ActivityResult{});
   finish();
 }
@@ -63,7 +64,7 @@ void DetailsActivity::confirm() {
 void DetailsActivity::cancel() { finish(); }
 
 void DetailsActivity::openMore() {
-  if (spec.description.empty()) return;
+  if (!hasMore) return;
   // The viewer consumes its copy; this page keeps the original for repaints.
   auto viewer = makeUniqueNoThrow<DictionaryDefinitionActivity>(renderer, mappedInput, spec.title, spec.description,
                                                                 spec.descriptionHtml);
@@ -92,13 +93,13 @@ void DetailsActivity::detailsScreen(UiScreen& screen, void* user) {
 
 void DetailsActivity::buildScreen(UiScreen& screen) {
   pixelui::FontScope fonts(uiTarget, renderer);
-  pluginui::details(screen, spec, summary.c_str(), pageProps, toybox::headerStatus(renderer), ACTION_PRIMARY,
-                    ACTION_MORE);
+  hasMore = pluginui::details(screen, spec, summary.c_str(), pageProps, toybox::headerStatus(renderer), ACTION_PRIMARY,
+                              ACTION_MORE);
 }
 void DetailsActivity::render(RenderLock&&) {
   renderer.clearScreen();
   renderUi();
-  const char* moreLabel = spec.description.empty() ? "" : tr(STR_DETAILS);
+  const char* moreLabel = hasMore ? tr(STR_DETAILS) : "";
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), spec.actionLabel.c_str(), "", moreLabel);
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   renderer.displayBuffer();

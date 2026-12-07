@@ -1677,7 +1677,12 @@ void PluginCatalogActivity::showItemDetails(const int itemIndex) {
   if (item.version.empty() || (item.status != item.version && item.status != "v" + item.version)) addFact(item.status);
 
   const bool updateAvailable = item.status == tr(STR_UPDATE_AVAILABLE);
-  spec.actionLabel = updateAvailable ? tr(STR_UPDATE) : (manifest.tracksInstalls() ? tr(STR_INSTALL) : tr(STR_FETCH));
+  // An installed item that is up to date has nothing to install, so the screen only shows its
+  // details.
+  const bool installed = manifest.tracksInstalls() && item.status == tr(STR_INSTALLED);
+  spec.actionLabel = updateAvailable ? tr(STR_UPDATE)
+                     : installed     ? ""
+                                     : (manifest.tracksInstalls() ? tr(STR_INSTALL) : tr(STR_FETCH));
 
   auto detailsActivity = makeUniqueNoThrow<DetailsActivity>(renderer, mappedInput, std::move(spec));
   if (!detailsActivity) {

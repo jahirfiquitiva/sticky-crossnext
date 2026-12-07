@@ -15,7 +15,8 @@ struct DetailsSpec {
   std::string metadata;     // short facts (version, status, ...)
   std::string description;  // plain text, or HTML when descriptionHtml
   bool descriptionHtml = false;
-  std::string actionLabel;  // primary button; confirming finishes with a non-cancelled result
+  // The primary button, or none when empty. Confirming finishes with a non-cancelled result.
+  std::string actionLabel;
 };
 
 // Title, metadata and the start of the description, with the primary action
@@ -42,4 +43,6 @@ class DetailsActivity final : public Activity, private UiAppHost {
   // top of publicationPage(). buildScreen() refills it.
   freeink::ui::PublicationPageProps pageProps{};
   std::string summary;
+  // Whether the last build drew Details, because the description did not fit.
+  bool hasMore = false;
 };

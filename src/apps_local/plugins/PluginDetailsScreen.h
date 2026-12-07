@@ -4,8 +4,9 @@
 #include "PluginCatalogScreen.h"
 
 namespace pluginui {
+// Returns whether it drew Details, which it does only when the description is cut off.
 template <typename Screen, typename Spec>
-void details(Screen& screen, const Spec& spec, const char* summary, fui::PublicationPageProps& controls,
+bool details(Screen& screen, const Spec& spec, const char* summary, fui::PublicationPageProps& controls,
              const toybox::HeaderStatus& status, fui::ActionId primaryAction, fui::ActionId moreAction) {
   header(screen, spec.header.c_str(), status);
   const bool wide = screen.device().width > screen.device().height;
@@ -31,6 +32,12 @@ void details(Screen& screen, const Spec& spec, const char* summary, fui::Publica
   screen.target().fill(divider, ink);
   auto description = screen.body();
   body.maxLines = std::clamp<int>(description.height / std::max(1, line), 1, 16);
+  // Measuring one line more than fits tells whether the description is cut off. At the 16-line
+  // limit a full page counts as cut off, because the layout cannot measure past it.
+  fui::TextStyle probe = body;
+  probe.maxLines = std::min(16, body.maxLines + 1);
+  const int needed = fui::measureWrappedText(screen.target(), summary, probe, description.width).height;
+  const bool cut = needed > body.maxLines * line || (body.maxLines == 16 && needed >= 16 * line);
   description.height =
       std::min(description.height, fui::measureWrappedText(screen.target(), summary, body, description.width).height);
   screen.target().text(description, summary, body);
@@ -47,12 +54,16 @@ void details(Screen& screen, const Spec& spec, const char* summary, fui::Publica
     if (primary) props.state = fui::StateSelected;
     screen.button(props, rect);
   };
-  const bool more = !spec.description.empty();
-  const int width = more ? (actions.width - 12) / 2 : actions.width;
+  const bool more = !spec.description.empty() && cut;
+  // An empty action label means there is nothing to do, such as for an installed item.
+  const bool primary = !spec.actionLabel.empty();
+  const int width = more && primary ? (actions.width - 12) / 2 : actions.width;
   if (more)
     button(controls.more, fui::makeRect(actions.x, actions.y, width, actions.height), tr(STR_DETAILS), moreAction,
            false);
-  button(controls.primary, fui::makeRect(actions.right() - width, actions.y, width, actions.height),
-         spec.actionLabel.c_str(), primaryAction, true);
+  if (primary)
+    button(controls.primary, fui::makeRect(actions.right() - width, actions.y, width, actions.height),
+           spec.actionLabel.c_str(), primaryAction, true);
+  return more;
 }
 }  // namespace pluginui
