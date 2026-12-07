@@ -1,3 +1,6 @@
+// By Loi Tran (loitq07), from CrossNext for Sticky (MIT):
+// https://github.com/loitq07/CrossNext-for-Sticky
+
 #include "Ssd2677Driver.h"
 
 #include <Arduino.h>

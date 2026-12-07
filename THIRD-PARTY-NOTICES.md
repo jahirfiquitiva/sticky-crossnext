@@ -66,6 +66,8 @@ byte. Full text at `assets_local/go/LICENSE-ardugo`, with the derivation in
 | WebSockets 2.7.3      | Markus Sattler  |
 | Arduino-wolfSSL 5.7.2 | wolfSSL Inc.    |
 
+**SSD2677 screen driver**, MIT, by Loi Tran ([loitq07](https://github.com/loitq07)), from [CrossNext for Sticky](https://github.com/loitq07/CrossNext-for-Sticky). Sticky CrossNext only: `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h` and `Ssd2677Driver.cpp` are his code, with the changes listed in `STICKY.md`. That repository's licence is the same MIT licence as [LICENSE](LICENSE).
+
 **Espressif ELF Loader 2.1.0**, Apache License 2.0, Copyright (c) Espressif Systems (Shanghai) CO LTD. Sticky CrossNext only: it runs apps downloaded to the card. The build fetches it from the [ESP Component Registry](https://components.espressif.com/components/espressif/elf_loader), and its licence travels with it in `license.txt`.
 
 ## Content on the SD card and in the browser build

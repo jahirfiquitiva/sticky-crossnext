@@ -6,12 +6,14 @@ Sticky CrossNext is [CrossNext](https://github.com/manuelx900/CrossNext) 2.1.0 b
 
 I made Sticky CrossNext for my own Sticky, and it is what runs on it.
 
+Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](https://github.com/loitq07/CrossNext-for-Sticky) by [loitq07](https://github.com/loitq07), the first CrossNext build for this device. The SSD2677 screen driver is his code, and each feature below that was rebuilt here after his firmware says so.
+
 ## Why Sticky CrossNext
 
 - **The newest CrossNext.** It is built on CrossNext 2.1.0, with BookOrbit catalog browsing and reading position sync, and every fix up to that release.
 - **Your home on your desk.** Turn your lights and switches on and off from the Sticky with the Home Assistant app, with no cloud account.
 - **Apps when you want them.** Download apps and games made for the Sticky from the App Store, and see when one has an update. Each app credits its creator.
-- **Made for the Sticky.** Key sounds, quick settings you can choose, Go Home while reading, support for newer Sticky screens, and correct dates on the files you save.
+- **Made for the Sticky.** Key sounds, quick settings you can choose, Go Home while reading, support for newer Sticky screens, and correct dates on the files you save. Several of these come from loitq07's build, and each one is marked below.
 - **Every change is public.** Each change to a CrossNext file is listed in [STICKY.md](../STICKY.md), so you can see exactly what differs from CrossNext, and a new CrossNext release can reach the Sticky with little work.
 - **Safe to try.** [Flashing the Sticky](../docs/flashing-sticky.md) starts with a full backup of your Sticky, and one command puts your previous firmware back. Your books, reading progress and settings on the microSD card stay where they are.
 
@@ -33,17 +35,18 @@ I made Sticky CrossNext for my own Sticky, and it is what runs on it.
 
 - **App Store**: apps and games made for the Sticky by other people, downloaded from the [Sticky apps catalog](https://github.com/jahirfiquitiva/sticky-crossnext-apps) instead of built into the firmware.
   - Open **Settings > Connectivity > App Store** and tap **Get apps and games** to browse the catalog and download one.
-  - Downloaded games show in **Games** and downloaded apps in **Apps**, after the built-in ones.
+  - Downloaded games show in **Games** and downloaded apps in **Apps**, after the built-in ones, sorted by their type as loitq07's App Store does.
   - The catalog shows which ones you already have, and which ones have an update.
   - Tap an app in the App Store to delete it.
-  - The catalog's README credits each app's creator.
+  - The catalog's README credits each app's creator. Most of the apps were chosen from the ones loitq07's App Store offers.
 
   <img src="images/downloaded-apps.jpeg" alt="Downloaded apps listing Tower of Hanoi, with the Get apps button" width="200">
 
 ### Controls
 
-- **Key sounds**: a click from the buzzer on every key press and tap, including the header's Back arrow. Off by default.
-- **Quick settings**: swipe down from the top edge to open them.
+- **Key sounds**, from loitq07: a click from the buzzer on every key press and tap, including the header's Back arrow. Off by default.
+- **Quiet hours**: key sounds turn off between a start and an end time you choose, such as overnight.
+- **Quick settings**: swipe down from the top edge to open them, as in loitq07's build.
   - Each tile can be **Home**, **Settings** or **None**, along with CrossNext's own tiles.
   - Light and Warmth are hidden, because the Sticky has no front light, and Home is hidden on the Home screen.
   - If every tile is set to None, swiping down does nothing.
@@ -53,14 +56,23 @@ I made Sticky CrossNext for my own Sticky, and it is what runs on it.
     <img src="images/quick-settings.jpeg" alt="Quick settings open over Home, with Night Mode, Settings and Lock screen tiles" width="200">
   </p>
 
-- **Go Home while reading**: swipe up from the bottom edge, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
+- **Go Home while reading**, from loitq07: swipe up from the bottom edge, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
+
+### Games
+
+- **Trivia, Insider and Forehead**: CrossNext's own party and quiz games, which CrossNext leaves out of its builds, are in **Games**.
 
 ### Sticky hardware
 
-- **Newer screens**: Sticky units with an SSD2677 screen controller work, as well as those with an SSD1677.
+These fixes come from loitq07's build:
+
+- **Newer screens**: Sticky units with an SSD2677 screen controller work, as well as those with an SSD1677. The driver is loitq07's code.
 - **Powering off**: turning the Sticky off shows a Power off screen, and it no longer restarts right after.
 - **USB**: the Sticky stays on when it starts with USB connected.
 - **Downloads**: large downloads no longer freeze the screen and the microSD card.
+
+This one is new in Sticky CrossNext:
+
 - **File dates**: files saved to the card get the device's date and time, instead of January 1.
 
 ### Look
@@ -76,6 +88,7 @@ I made Sticky CrossNext for my own Sticky, and it is what runs on it.
 | What | Where |
 | --- | --- |
 | Key sound volume, Off or 10% to 100% | **Settings > Controls > Key Sound** |
+| Key sound quiet hours | **Settings > Controls > Quiet hours** |
 | Quick settings tiles | **Settings > Display > Quick settings** |
 | Home Assistant server and access token | `/homeassistant/config.json` on the microSD card |
 | Home Assistant tiles | The settings icon at the top right of the app |
@@ -88,12 +101,12 @@ Everything else comes from CrossNext as it is, so CrossNext's [documentation](..
 Read [Flashing the Sticky](../docs/flashing-sticky.md) before you start. It has each step with the exact commands:
 
 1. Back up the microSD card and the whole flash, so you can always go back to the firmware you have now.
-2. Build the firmware, or use a build you already have.
-3. Flash `firmware.factory.bin` over USB.
+2. Download the `-factory.bin` file from the [latest release](https://github.com/jahirfiquitiva/sticky-crossnext/releases/latest), or build the firmware yourself.
+3. Flash it over USB.
 4. Go through the hardware checklist.
 5. Install the [game and app resources](../docs/flashing-sticky.md#game-and-app-resources) if you want Reading Adventure, PET or The Intercept.
 
-Once this firmware is installed, later builds can be installed from the microSD card with **Settings > System > Update firmware**, using `firmware.bin`.
+Once this firmware is installed, later releases can be installed from the microSD card with **Settings > System > Update firmware**, using the release's other `.bin` file, or `firmware.bin` from your own build.
 
 ## Build from source
 
@@ -137,7 +150,7 @@ This firmware is a short list of commits on top of CrossNext. Our own code is in
 Sticky CrossNext exists because of these projects and the people behind them:
 
 - **[CrossNext](https://github.com/manuelx900/CrossNext)** by [manuelx900](https://github.com/manuelx900): the firmware this one is built from, with its reader, apps, games and study tools.
-- **[CrossNext for Sticky](https://github.com/loitq07/CrossNext-for-Sticky)** by [loitq07](https://github.com/loitq07): the first CrossNext build for the Sticky, and the reference for how it should behave on this device, including the Go Home button.
+- **[CrossNext for Sticky](https://github.com/loitq07/CrossNext-for-Sticky)** by [loitq07](https://github.com/loitq07): the first CrossNext build for the Sticky, and the reference for how it should behave on this device. The SSD2677 screen driver is his code. Key sounds, Go Home while reading, quick settings on the Sticky, the power, USB and download fixes, and sorting downloaded apps by type were rebuilt after his firmware, and [STICKY.md](../STICKY.md) marks each of those changes.
 - **[CrossPlay](https://github.com/ma-r-s/crossplay)** by [ma-r-s](https://github.com/ma-r-s): the apps and games foundation, and the Sticky build environment that CrossNext inherits.
 - **[CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)**: the open-source e-reader firmware underneath all of them.
 - **[Seeed Studio](https://www.seeedstudio.com)**: the reTerminal Sticky hardware and the FreeInk SDK, included in [`freeink-sdk/`](../freeink-sdk).

@@ -1,5 +1,8 @@
 #pragma once
 
+// By Loi Tran (loitq07), from CrossNext for Sticky (MIT):
+// https://github.com/loitq07/CrossNext-for-Sticky
+
 // FreeInk SDK — SSD2677 panel driver.
 //
 // SSD2677 e-paper controller (800x480) for Seeed reTerminal Sticky new hardware revisions.
