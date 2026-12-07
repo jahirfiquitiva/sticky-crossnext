@@ -1,4 +1,4 @@
-# <img src="../screenshots/banner-logo.svg" alt="Sticky CrossNext" width="456">
+# <img src="images/banner-logo.svg" alt="Sticky CrossNext" width="456">
 
 The newest CrossNext for your reTerminal Sticky, with Home Assistant and apps you can download.
 
@@ -40,7 +40,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
   - Tap an app in the App Store to delete it.
   - The catalog's README credits each app's creator. Most of the apps were chosen from the ones [@loitq07](https://github.com/loitq07)'s App Store offers.
 
-  <img src="images/downloaded-apps.jpeg" alt="Downloaded apps listing Tower of Hanoi, with the Get apps button" width="200">
+  <img src="images/apps-store.jpeg" alt="The apps catalog, listing Tower of Hanoi and Tic-Tac-Toe as installed and other games with their version" width="200">
 
 ### Controls
 

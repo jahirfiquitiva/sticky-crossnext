@@ -85,7 +85,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | Path | What it is |
 | --- | --- |
 | `STICKY.md` | This file |
-| `.github/README.md`, `.github/images/`, `screenshots/banner-logo.svg` | The README GitHub shows for this repository, its screenshots, and the logo at its top. It is in `.github/` so CrossNext's own `README.md` stays untouched and never conflicts on a rebase |
+| `.github/README.md`, `.github/images/` | The README GitHub shows for this repository, its screenshots, and the logo at its top. It is in `.github/` so CrossNext's own `README.md` stays untouched and never conflicts on a rebase |
 | `docs/flashing-sticky.md` | Backing up, flashing and restoring the Sticky |
 | `docs/apps/homeassistant.md` | Setting up the Home Assistant app |
 | `src/apps_local/homeassistant/` | The Home Assistant app |
