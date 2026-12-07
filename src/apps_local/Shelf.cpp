@@ -32,6 +32,7 @@
 #include "hackernews/HackerNewsActivity.h"
 #include "hearts/HeartsActivity.h"
 #include "homeassistant/HomeAssistantActivity.h"
+#include "insider/InsiderActivity.h"
 #include "instapaper/InstapaperActivity.h"
 #include "intercept/InterceptActivity.h"
 #include "minesweeper/MinesweeperActivity.h"
@@ -49,10 +50,12 @@
 #include "sudoku/SudokuActivity.h"
 #include "tools/ToolsActivity.h"
 #include "toybattle/ToyBattleActivity.h"
+#include "trivia/TriviaActivity.h"
 #include "ui/AppMenuIcons.h"
 #include "ui/ExtraIcons.h"
 #include "ui/GameMenuIcons.h"
 #include "ui/NavigationIcons.h"
+#include "ui/ToyboxIcons.h"
 #include "wallpapers/WallpapersActivity.h"
 #include "wikipedia/WikipediaActivity.h"
 #include "wordle/WordleActivity.h"
@@ -79,6 +82,9 @@ constexpr shelf::Item kGames[] = {
     {"CONNECT FOUR", &gameicons::ConnectFour40, &ConnectFourActivity::create},
     {"SUDOKU", &gameicons::Sudoku40, &SudokuActivity::create},
     {"OTHELLO", &navicons::Othello32, &PocketGamesActivity::createOthello},
+    {"TRIVIA", &icon_trivia_32, &TriviaActivity::create},
+    {"INSIDER", &icon_insider_32, &InsiderActivity::create},
+    {"FOREHEAD", &icon_forehead_32, &ForeheadActivity::create},
 };
 constexpr shelf::Item kApps[] = {
     {"READING QUEST", &appicons::ReadingQuest40, &ReadingQuestActivity::create},
