@@ -14,9 +14,11 @@
 #include <cstdio>
 #include <cstring>
 
+#include "../activities/util/KeyboardEntryActivity.h"
 #include "../apps_local/Shelf.h"
 #include "../apps_local/ui/BackButton.h"
 #include "../apps_local/ui/Dashboard.h"
+#include "../apps_local/ui/FitText.h"
 #include "../apps_local/ui/PixelMenuTheme.h"
 #include "../apps_local/ui/ToyboxFonts.h"
 #include "../components/SideButtonNavigation.h"
@@ -36,6 +38,15 @@ bool refreshRequested = false;
 bool closeRequested = false;
 // Measured once on enter, so apps can lay out outside build too.
 StickyRect content{};
+
+// ask_text runs inside the app's own callback, so the keyboard opens from the next loop instead.
+struct TextRequest {
+  bool pending = false;
+  std::string title;
+  std::string initial;
+  uint32_t maxLength = 0;
+  int action = 0;
+} textRequest;
 
 fui::Rect rectOf(const StickyRect r) { return fui::makeRect(r.x, r.y, r.w, r.h); }
 
@@ -127,6 +138,25 @@ bool hostSave(const char* name, const void* buffer, const uint32_t length) {
 
 void hostLog(const char* message) { LOG_INF(kTag, "%s: %s", running ? running->id : "?", message ? message : ""); }
 
+void hostParagraph(const StickyRect rect, const char* text, const int font, const int align, const int maxLines) {
+  if (!screen) return;
+  fui::TextStyle style;
+  style.font = std::clamp(font, 0, 2);
+  style.align = alignOf(align);
+  style.color = fui::Color::Black;
+  // Bold like titles drawn with text, which go through pixelui::text.
+  style.bold = !chrome::lightHeader && style.font == pixelui::kTitle;
+  fittext::draw(screen->target(), rectOf(rect), text, style, std::clamp(maxLines, 1, 16));
+}
+
+void hostAskText(const char* title, const char* initial, const uint32_t maxLength, const int action) {
+  textRequest.pending = true;
+  textRequest.title = title ? title : "";
+  textRequest.initial = initial ? initial : "";
+  textRequest.maxLength = maxLength;
+  textRequest.action = action;
+}
+
 const StickyHost kHost{
     STICKY_APP_API_VERSION,
     hostContent,
@@ -144,6 +174,8 @@ const StickyHost kHost{
     hostLoad,
     hostSave,
     hostLog,
+    hostParagraph,
+    hostAskText,
 };
 
 }  // namespace
@@ -157,6 +189,7 @@ void StickyAppActivity::onEnter() {
   content = StickyRect{band.x, band.y, band.width, band.height};
   refreshRequested = false;
   closeRequested = false;
+  textRequest = {};
   switch (loaded_.load(path_.c_str())) {
     case stickyapps::LoadError::None:
       running = loaded_.app();
@@ -185,10 +218,33 @@ void StickyAppActivity::back() {
   shelf::leave(renderer, mappedInput);
 }
 
+void StickyAppActivity::openKeyboard() {
+  textRequest.pending = false;
+  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, textRequest.title,
+                                                           textRequest.initial, textRequest.maxLength);
+  if (!keyboard) {
+    LOG_ERR(kTag, "OOM: keyboard");
+    return;
+  }
+  const int action = textRequest.action;
+  interactionsReady_ = false;
+  startActivityForResult(std::move(keyboard), [this, action](const ActivityResult& result) {
+    RenderLock lock(*this);
+    // A version 1 app's struct ends before text_entered, so it is only read for version 2 apps.
+    if (!result.isCancelled && running && running->api_version >= 2 && running->text_entered)
+      running->text_entered(action, std::get<KeyboardResult>(result.data).text.c_str());
+    requestUpdate();
+  });
+}
+
 void StickyAppActivity::loop() {
   if (closeRequested) {
     closeRequested = false;
     shelf::leave(renderer, mappedInput);
+    return;
+  }
+  if (textRequest.pending) {
+    openKeyboard();
     return;
   }
   if (!navigation_.capture(mappedInput, millis())) LOG_ERR("APP-NAV", "Navigation queue full");

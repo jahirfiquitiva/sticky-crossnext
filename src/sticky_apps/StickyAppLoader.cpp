@@ -77,8 +77,9 @@ LoadError LoadedApp::load(const char* path) {
     unload();
     return LoadError::NoEntry;
   }
-  // Checked before any other field, because another version may lay the struct out differently.
-  if (app->api_version != STICKY_APP_API_VERSION) {
+  // Checked before any other field. Older versions only lack the fields added after them, and a
+  // newer app may rely on calls this firmware does not have.
+  if (app->api_version < 1 || app->api_version > STICKY_APP_API_VERSION) {
     LOG_ERR(kTag, "%s wants API %u, firmware has %u", path, static_cast<unsigned>(app->api_version),
             static_cast<unsigned>(STICKY_APP_API_VERSION));
     unload();

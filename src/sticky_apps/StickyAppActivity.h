@@ -25,6 +25,7 @@ class StickyAppActivity final : public Activity {
 
  private:
   void back();
+  void openKeyboard();
 
   std::string path_;
   stickyapps::LoadedApp loaded_;
