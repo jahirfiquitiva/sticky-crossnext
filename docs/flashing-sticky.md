@@ -60,7 +60,7 @@ To check that esptool can reach the chip, run:
 .venv/bin/esptool --chip esp32s3 --port $PORT flash-id
 ```
 
-Note the `Detected flash size` line, because the backup has to read all of it. Our Sticky reports `32MB`, even though the build only uses the first 16 MB. If it can't connect, unplug the cable, plug it back in and try again. loitq07's and CrossPlay's guides flash the Sticky over USB with no button presses, and neither documents a button combination for it. If it still fails, stop here rather than trying combinations from other devices' guides.
+Note the `Detected flash size` line, because the backup has to read all of it. Our Sticky reports `32MB`, even though the build only uses the first 16 MB. If it can't connect, unplug the cable, plug it back in and try again. [@loitq07](https://github.com/loitq07)'s and CrossPlay's guides flash the Sticky over USB with no button presses, and neither documents a button combination for it. If it still fails, stop here rather than trying combinations from other devices' guides.
 
 ## 3. Back up the flash
 
@@ -118,7 +118,7 @@ Go through each item and note anything that does not work. These are the parts w
 - [ ] The interface can be switched to Spanish in Settings > System > Language.
 - [ ] Home menu changes you make (renaming or hiding items) are kept after leaving Settings and after a restart.
 
-If Settings > System > Home Menu says it could not save your changes, the card still has the home menu from loitq07's firmware, which uses a newer format this firmware won't overwrite. Delete `/.crosspoint/home-menu-a.bin` and `/.crosspoint/home-menu-b.bin` from the card. The home menu goes back to its default order once, and your changes are saved from then on.
+If Settings > System > Home Menu says it could not save your changes, the card still has the home menu from [@loitq07](https://github.com/loitq07)'s firmware, which uses a newer format this firmware won't overwrite. Delete `/.crosspoint/home-menu-a.bin` and `/.crosspoint/home-menu-b.bin` from the card. The home menu goes back to its default order once, and your changes are saved from then on.
 
 ## Updating later without USB
 
@@ -154,7 +154,7 @@ The zip also has three optional folders. Each one goes at the top of the card, w
 
 The `.txt` and `.json` files at the top of the zip are notes and licenses, and the Sticky doesn't need them.
 
-If you used loitq07's firmware before, `apps` and `games` on the card may also have loitq07's `.elf` apps. They're built for loitq07's firmware and can't open here, so this firmware hides them. To free the space, delete them from a computer, and download apps and games in **Settings > Connectivity > App Store** instead.
+If you used [@loitq07](https://github.com/loitq07)'s firmware before, `apps` and `games` on the card may also have [@loitq07](https://github.com/loitq07)'s `.elf` apps. They're built for [@loitq07](https://github.com/loitq07)'s firmware and can't open here, so this firmware hides them. To free the space, delete them from a computer, and download apps and games in **Settings > Connectivity > App Store** instead.
 
 You can also copy the folders over the Sticky's File Transfer, but a card reader is much faster for this many files.
 
