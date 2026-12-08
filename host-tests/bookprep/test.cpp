@@ -138,7 +138,9 @@ int main() {
     pump(j, renderer);
     CHECK(j.total == 3);
     CHECK(j.processed == 3);
-    CHECK(j.failed == 2);
+    CHECK(j.failed == 0);
+    CHECK(testStorage.files.count(Epub("/thumb-error.epub", "/.crosspoint").getThumbBmpPath(200)));
+    CHECK(testStorage.files.count(Xtc("/thumb-error.xtc", "/.crosspoint", false).getThumbBmpPath(400)));
   }
   testStorage.files.clear();
   add("/resume.epub");
@@ -278,6 +280,7 @@ int main() {
     CHECK(j.phase == bookprep::Phase::Cancelled);
   }
   {
+    // Image decode/pre-cache failure during preparation is non-fatal and still stamps completion.
     bookprep::Job j;
     j.spec.fontId = 315;
     j.addThumbnailHeight(400);
@@ -285,7 +288,7 @@ int main() {
     CHECK(j.phase == bookprep::Phase::Preparing);
     failImages = true;
     pump(j, renderer);
-    CHECK(j.phase == bookprep::Phase::Failed);
+    CHECK(j.phase == bookprep::Phase::Complete);
     failImages = false;
   }
   {
@@ -293,9 +296,66 @@ int main() {
     j.spec.fontId = 315;
     j.addThumbnailHeight(400);
     CHECK(j.beginBook(opened));
-    CHECK(j.phase == bookprep::Phase::Preparing);
+    CHECK(j.phase == bookprep::Phase::Complete);
+  }
+  {
+    // One broken chapter does not abort remaining chapters or keep failing on every open.
+    add("/one-bad-ch.epub");
+    const auto oneBad = std::make_shared<Epub>("/one-bad-ch.epub", "/.crosspoint");
+    bookprep::Job j;
+    j.spec.fontId = 400;
+    j.addThumbnailHeight(400);
+    CHECK(j.beginBook(oneBad));
     pump(j, renderer);
     CHECK(j.phase == bookprep::Phase::Complete);
+    bookprep::Job reopen;
+    reopen.spec.fontId = 400;
+    reopen.addThumbnailHeight(400);
+    CHECK(reopen.beginBook(oneBad));
+    CHECK(reopen.phase == bookprep::Phase::Complete);
+  }
+  {
+    // All chapters failing still reports Phase::Failed with 0% progress (not false 100%).
+    add("/all-fail.epub");
+    const auto allFail = std::make_shared<Epub>("/all-fail.epub", "/.crosspoint");
+    bookprep::Job j;
+    j.spec.fontId = 401;
+    j.addThumbnailHeight(400);
+    CHECK(j.beginBook(allFail));
+    pump(j, renderer);
+    CHECK(j.phase == bookprep::Phase::Failed);
+    CHECK(j.progressDone() == 0);
+  }
+  {
+    // Failing during writeStamp after chapters succeed preserves real partial progress instead of 0%.
+    add("/stamp-fail.epub");
+    const auto stampFail = std::make_shared<Epub>("/stamp-fail.epub", "/.crosspoint");
+    bookprep::Job j;
+    j.spec.fontId = 402;
+    j.addThumbnailHeight(400);
+    CHECK(j.beginBook(stampFail));
+    while (j.phase == bookprep::Phase::Preparing && j.progressDone() < 3) j.step(renderer);
+    testStorage.writeLimit = 0;
+    pump(j, renderer);
+    testStorage.writeLimit = -1;
+    CHECK(j.phase == bookprep::Phase::Failed);
+    CHECK(j.progressDone() > 0);
+  }
+  {
+    // Bulk preparation also writes the single-book stamp so prepare-on-open skips it.
+    add("/bulk-stamped.epub");
+    bookprep::Job bulk;
+    bulk.spec.fontId = 403;
+    bulk.addThumbnailHeight(400);
+    CHECK(bulk.begin(1));
+    pump(bulk, renderer);
+    CHECK(bulk.phase == bookprep::Phase::Complete);
+    const auto bulkEpub = std::make_shared<Epub>("/bulk-stamped.epub", "/.crosspoint");
+    bookprep::Job onOpen;
+    onOpen.spec.fontId = 403;
+    onOpen.addThumbnailHeight(400);
+    CHECK(onOpen.beginBook(bulkEpub));
+    CHECK(onOpen.phase == bookprep::Phase::Complete);
   }
   {
     ++testStorage.modified;

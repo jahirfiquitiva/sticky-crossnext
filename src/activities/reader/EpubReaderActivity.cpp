@@ -2450,7 +2450,7 @@ void EpubReaderActivity::renderBook() {
         const bool cachedTargetAvailable =
             anchorJump               ? section->getPageForAnchor(pendingAnchor).has_value()
             : offsetJump.has_value() ? section->getPageForVisibleTextOffset(*offsetJump).has_value()
-                                     : target + PARTIAL_REBUILD_START_MARGIN < static_cast<int>(section->pageCount);
+                                     : target < static_cast<int>(section->pageCount);
         if (section->isPartial() && cachedTargetAvailable) {
           LOG_DBG("ERS", "Partial covers target %d of %d; deferring extension build", target, section->pageCount);
         } else {

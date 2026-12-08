@@ -81,7 +81,10 @@ bool Job::beginLoadedBook() {
   }
   return true;
 }
-bool Job::stampMatches() {
+bool Job::resolveStampTarget() {
+  stampPath.clear();
+  sourceSize = 0;
+  sourceTime = 0;
   HalFile source;
   if (!Storage.openFileForRead("PREP", path, source)) return false;
   sourceSize = source.fileSize64();
@@ -90,6 +93,10 @@ bool Job::stampMatches() {
   char suffix[48];
   std::snprintf(suffix, sizeof(suffix), "/ready-v1-%08lx.bin", static_cast<unsigned long>(key));
   stampPath = (epub ? epub->getCachePath() + "/sections" : xtc->getCachePath()) + suffix;
+  return true;
+}
+bool Job::stampMatches() {
+  if (!resolveStampTarget()) return false;
   HalFile stamp;
   uint64_t size = 0;
   uint32_t time = 0;
@@ -104,8 +111,14 @@ bool Job::stampMatches() {
   return true;
 }
 void Job::writeStamp() {
-  if (stampPath.empty() || !sourceSize) {
+  if ((!epub && !xtc) || stampPath.empty() || !sourceSize) {
     LOG_ERR("PREP", "Missing source identity: %s", path);
+    bookFailed = true;
+    return;
+  }
+  const std::string stampDir = epub ? epub->getCachePath() + "/sections" : xtc->getCachePath();
+  if (!Storage.ensureDirectoryExists(stampDir.c_str())) {
+    LOG_ERR("PREP", "Could not create stamp directory: %s", stampDir.c_str());
     bookFailed = true;
     return;
   }
@@ -126,7 +139,7 @@ unsigned Job::progressTotal() const {
   return unsigned(chapterCount) + covers;
 }
 unsigned Job::progressDone() const {
-  return phase == Phase::Complete ? progressTotal() : unsigned(chapter) + thumbnail;
+  return phase == Phase::Complete ? progressTotal() : unsigned(succeededChapters) + thumbnail;
 }
 bool Job::nextFont(const ReaderRenderSpec& nextSpec) {
   if (phase != Phase::AwaitingFont || fontPass + 1 >= fontPasses) return false;
@@ -210,7 +223,11 @@ void Job::scanStep() {
   }
 }
 void Job::finishBook() {
-  if (singleBook && !bookFailed) writeStamp();
+  if (failedChapters > 0 && ((chapterCount > 0 && succeededChapters == 0) || !singleBook)) bookFailed = true;
+  if (!bookFailed && !stampPath.empty()) writeStamp();
+  stampPath.clear();
+  sourceSize = 0;
+  sourceTime = 0;
   imagePage.reset();
   section.reset();
   epub.reset();
@@ -218,13 +235,14 @@ void Job::finishBook() {
   if (bookFailed) ++failed;
   ++processed;
   bookFailed = false;
-  chapter = chapterCount = 0;
-  thumbnail = 0;
   bookStep = BookStep::Open;
   if (singleBook) {
     phase = failed ? Phase::Failed : Phase::Complete;
     return;
   }
+  succeededChapters = failedChapters = 0;
+  chapter = chapterCount = 0;
+  thumbnail = 0;
   if (processed == total) {
     if (fontPass + 1 < fontPasses)
       phase = Phase::AwaitingFont;
@@ -254,6 +272,7 @@ void Job::prepareStep(GfxRenderer& renderer) {
           bookFailed = true;
           return finishBook();
         }
+        resolveStampTarget();
         chapterCount = epub->getSpineItemsCount();
         bookStep = BookStep::Chapters;
       } else {
@@ -264,41 +283,56 @@ void Job::prepareStep(GfxRenderer& renderer) {
           return finishBook();
         }
         xtc->setupCacheDir();
+        resolveStampTarget();
         bookStep = BookStep::Cover;
       }
       return;
     }
     case BookStep::Chapters: {
       if (chapter == chapterCount) {
-        bookStep = BookStep::Cover;
-        return;
-      }
-      if (!section) {
-        section = makeUniqueNoThrow<Section>(epub, chapter, renderer);
-        if (!section) {
-          LOG_ERR("PREP", "OOM: chapter");
+        if (chapterCount > 0 && succeededChapters == 0) {
           bookFailed = true;
           return finishBook();
         }
+        bookStep = BookStep::Cover;
+        return;
+      }
+      const auto skipFailedChapter = [&]() {
+        ++failedChapters;
+        section.reset();
+        ++chapter;
+        bookStep = BookStep::Chapters;
+      };
+      if (!section) {
+        section = makeUniqueNoThrow<Section>(epub, chapter, renderer);
+        if (!section) {
+          LOG_ERR("PREP", "OOM: chapter %d/%d", chapter, chapterCount);
+          skipFailedChapter();
+          return;
+        }
         if (section->loadPreparedSectionFile(spec) && !section->isPartial()) {
+          ++succeededChapters;
           imagePageNumber = 0;
           bookStep = BookStep::Images;
           return;
         }
         GfxRenderer::FrameBufferLoan loan(renderer);
         if (!section->startBuild(spec)) {
-          bookFailed = true;
-          return finishBook();
+          LOG_ERR("PREP", "Could not start chapter %d/%d: %s", chapter, chapterCount, path);
+          skipFailedChapter();
+          return;
         }
         return;
       }
       GfxRenderer::FrameBufferLoan loan(renderer);
       chunkStarted = millis();
       if (!section->buildSomeMore(2, yieldChunk)) {
-        bookFailed = true;
-        return finishBook();
+        LOG_ERR("PREP", "Could not build chapter %d/%d: %s", chapter, chapterCount, path);
+        skipFailedChapter();
+        return;
       }
       if (section->isBuildComplete()) {
+        ++succeededChapters;
         imagePageNumber = 0;
         bookStep = BookStep::Images;
       }
@@ -315,25 +349,30 @@ void Job::prepareStep(GfxRenderer& renderer) {
       }
       if (thumbnail < kMaxThumbnailHeights && thumbnailHeights[thumbnail] > 0) {
         const int height = thumbnailHeights[thumbnail++];
+        const auto writeEmptyPlaceholder = [&](const std::string& target) {
+          if (Storage.exists(target.c_str())) return true;
+          const auto cacheDir = epub ? epub->getCachePath() : xtc->getCachePath();
+          if (!Storage.ensureDirectoryExists(cacheDir.c_str())) return false;
+          HalFile empty;
+          return Storage.openFileForWrite("PREP", target, empty) && empty.close();
+        };
         if (epub && !epub->hasSupportedThumbnailSource()) {
-          const auto placeholder = epub->getThumbBmpPath(height);
-          if (!Storage.exists(placeholder.c_str())) {
-            HalFile empty;
-            if (!Storage.openFileForWrite("PREP", placeholder, empty) || !empty.close()) bookFailed = true;
-          }
+          if (!writeEmptyPlaceholder(epub->getThumbBmpPath(height))) bookFailed = true;
         } else if ((epub && !epub->generateThumbBmp(height)) || (xtc && !xtc->generateThumbBmp(height))) {
-          bookFailed = true;
+          const auto target = epub ? epub->getThumbBmpPath(height) : xtc->getThumbBmpPath(height);
+          LOG_ERR("PREP", "Could not generate thumbnail; writing placeholder: %s", target.c_str());
+          if (!writeEmptyPlaceholder(target)) bookFailed = true;
         }
         if (!bookFailed && !singleBook)
           for (const auto& area : nativeAreas) {
             if (area.height != height) continue;
             const auto source = epub ? epub->getThumbBmpPath(height) : xtc->getThumbBmpPath(height);
-            if (Storage.openFileForRead("PREP", source.c_str(), nativeFile)) {
+            if (Storage.openFileForRead("PREP", source.c_str(), nativeFile) && nativeFile.size() > 0) {
               const auto key = libraryui::PreparedCoverCache::key(renderer, area);
               if (!nativeCache.load(nativeFile, renderer, area, key, false))
                 nativeCache.prepare(renderer, nativeBitmap, area, key, source.c_str());
-              nativeFile.close();
             }
+            if (nativeFile) nativeFile.close();
             break;
           }
         return;
@@ -367,8 +406,8 @@ void Job::prepareImages(GfxRenderer& renderer) {
     if (!image.prepareCache(renderer, epub.get(), [](void* ctx, const char* src, const char* dest) {
           return static_cast<Epub*>(ctx)->extractItemToFile(src, dest);
         })) {
-      LOG_ERR("PREP", "Could not prepare image: %s", image.getImagePath().c_str());
-      bookFailed = true;
+      // Inline image cache failures are non-fatal; ImageBlock::render() falls back cleanly.
+      LOG_ERR("PREP", "Could not prepare image (non-fatal): %s", image.getImagePath().c_str());
     }
     return;
   }

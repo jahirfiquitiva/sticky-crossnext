@@ -7,6 +7,8 @@
 class GfxRenderer;
 class Section {
   std::string key;
+  std::string bookPath;
+  int index = 0;
   bool complete = false;
   int steps = 0;
 
@@ -14,7 +16,8 @@ class Section {
   static uint8_t cacheVersion() { return 76; }
   uint16_t pageCount = 2;
   std::unique_ptr<Page> loadPage(int) { return std::make_unique<Page>(); }
-  Section(const std::shared_ptr<Epub>& e, int n, GfxRenderer&) : key(e->path + std::to_string(n)) {}
+  Section(const std::shared_ptr<Epub>& e, int n, GfxRenderer&)
+      : key(e->path + std::to_string(n)), bookPath(e->path), index(n) {}
   bool loadPreparedSectionFile(const ReaderRenderSpec& spec) {
     key += ":" + std::to_string(spec.fontCacheKey());
     return prepared.count(key);
@@ -22,6 +25,8 @@ class Section {
   bool isPartial() { return false; }
   bool startBuild(const ReaderRenderSpec&) {
     ++builds;
+    if (bookPath.find("all-fail") != std::string::npos) return false;
+    if (bookPath.find("one-bad-ch") != std::string::npos && index == 0) return false;
     return true;
   }
   bool buildSomeMore(int, bool (*)()) {

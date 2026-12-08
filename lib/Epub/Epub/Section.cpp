@@ -308,9 +308,12 @@ bool Section::loadPreparedSectionFile(const ReaderRenderSpec& requested) {
   layoutCacheReady_ = true;
   if (loadLayoutCandidate(spec)) return true;
   if (Storage.exists(prepared.c_str())) {
-    layoutCacheReady_ = false;
-    LOG_ERR("SCT", "Could not use prepared layout: %s", prepared.c_str());
-    return false;
+    clearCache();
+    if (Storage.exists(prepared.c_str())) {
+      layoutCacheReady_ = false;
+      LOG_ERR("SCT", "Could not use prepared layout: %s", prepared.c_str());
+      return false;
+    }
   }
   for (uint8_t slot = 0; slot < LAYOUT_CACHE_SLOTS; ++slot) {
     filePath = layoutSlotPath(slot);

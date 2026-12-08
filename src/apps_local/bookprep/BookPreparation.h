@@ -71,6 +71,8 @@ class Job {
   std::unique_ptr<Page> imagePage;
   uint16_t imagePageNumber = 0;
   size_t imageElement = 0;
+  uint16_t succeededChapters = 0;
+  uint16_t failedChapters = 0;
   bool singleBook = false;
   std::string stampPath;
   libraryui::PreparedCoverCache nativeCache;
@@ -79,6 +81,7 @@ class Job {
   uint64_t sourceSize = 0;
   uint32_t sourceTime = 0;
   bool beginLoadedBook();
+  bool resolveStampTarget();
   bool stampMatches();
   void writeStamp();
   void prepareImages(GfxRenderer& renderer);

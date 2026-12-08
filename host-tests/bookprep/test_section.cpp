@@ -162,5 +162,14 @@ int main() {
   CHECK(s.loadSectionFile(classic));
   CHECK(s.filePath == classicPrimary && s.pageCount == 17);
   CHECK(testStorage.files[primary] == modernBytes);
+  // A corrupted or spec-mismatched prepared file must be cleared instead of
+  // leaving layoutCacheReady_ false and blocking future builds.
+  ReaderRenderSpec corruptSpec = spec;
+  corruptSpec.fontId = 999;
+  const auto corruptPrepared = s.preparedLayoutPath(corruptSpec);
+  writeLayout(s, corruptPrepared, spec, 5);
+  CHECK(!s.loadPreparedSectionFile(corruptSpec));
+  CHECK(s.layoutCacheReady_);
+  CHECK(!testStorage.files.count(corruptPrepared));
   std::printf("prepared layout integration: %u checks, 0 failed\n", checks);
 }

@@ -359,15 +359,14 @@ CssParser::ParseResult Epub::parseCssFiles(const CssParser::CacheStatus existing
       continue;
     }
 
-    // Check CSS file size before decompressing - skip files that are too large
+    // Check CSS file size before decompressing - skip files that are too large.
+    // This limit is structural (the file will not shrink on later opens), so do
+    // not mark the cache Partial and trigger repeated CSS rebuilds on every open.
     size_t cssFileSize = 0;
     if (getItemSize(cssPath, &cssFileSize)) {
       if (cssFileSize > MAX_CSS_FILE_SIZE) {
         LOG_ERR("EBP", "CSS file too large (%zu bytes > %zu max), skipping: %s", cssFileSize, MAX_CSS_FILE_SIZE,
                 cssPath.c_str());
-        if (parseResult == CssParser::ParseResult::Complete) {
-          parseResult = CssParser::ParseResult::Partial;
-        }
         continue;
       }
     }
