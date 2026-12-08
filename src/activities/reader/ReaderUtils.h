@@ -181,6 +181,9 @@ inline void displayBaseWithRefreshCycle(const GfxRenderer& renderer, int& pagesU
 // Kept as a template to avoid std::function overhead; instantiated once per reader type.
 template <typename RenderFn>
 void renderAntiAliased(GfxRenderer& renderer, RenderFn&& renderFn) {
+  if (!renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Overlay).supported()) {
+    return;
+  }
   if (!renderer.storeBwBuffer()) {
     LOG_ERR("READER", "Failed to store BW buffer for anti-aliasing");
     // A combined-base panel may still hold a deferred B/W activation; flush it

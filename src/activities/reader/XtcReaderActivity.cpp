@@ -412,6 +412,24 @@ void XtcReaderActivity::renderPage() {
   };
 
   if (bitDepth == 2) {
+    const bool overlayGray = renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Overlay).supported();
+    const bool absoluteGray =
+        !overlayGray && renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
+    if (!overlayGray && !absoluteGray) {
+      for (int y = 0; y < view.height; ++y) {
+        for (int x = 0; x < view.width; ++x) {
+          if (getPixelValue(x, y) >= 1) {
+            renderer.drawPixel(view.x + x, view.y + y, true);
+          }
+        }
+      }
+      renderContentsReturn();
+      ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh);
+      LOG_DBG("XTR", "Rendered page %lu/%lu (2-bit -> 1-bit fallback)", currentPage + 1, xtc->getPageCount());
+      markPageRendered();
+      return;
+    }
+
     for (int y = 0; y < view.height; ++y) {
       for (int x = 0; x < view.width; ++x) {
         if (getPixelValue(x, y) >= 1) {
@@ -421,7 +439,15 @@ void XtcReaderActivity::renderPage() {
     }
 
     renderContentsReturn();
-    if (pagesUntilFullRefresh <= 1) {
+    if (absoluteGray) {
+      const auto baseMode = (pagesUntilFullRefresh <= 1) ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH;
+      if (!renderer.displayGrayscaleBase(HalDisplay::GrayscaleMode::Absolute, baseMode)) {
+        ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh);
+        markPageRendered();
+        return;
+      }
+      pagesUntilFullRefresh = 1;
+    } else if (pagesUntilFullRefresh <= 1) {
       // Periodic ghost cleanup: scrub via the normal path, then run the
       // settle flavor of the grayscale base pass (DTM planes are equal after
       // the display sync, so only the gentle reinforcement cells fire).
@@ -439,27 +465,28 @@ void XtcReaderActivity::renderPage() {
       pagesUntilFullRefresh--;
     }
 
-    renderer.clearScreen(0x00);
-    for (int y = 0; y < view.height; ++y) {
-      for (int x = 0; x < view.width; ++x) {
-        if (getPixelValue(x, y) == 1) {
-          renderer.drawPixel(view.x + x, view.y + y, false);
-        }
-      }
-    }
-    renderContentsReturn(true);
-    renderer.copyGrayscaleLsbBuffers();
-
-    renderer.clearScreen(0x00);
+    renderer.clearScreen(absoluteGray ? 0xFF : 0x00);
     for (int y = 0; y < view.height; ++y) {
       for (int x = 0; x < view.width; ++x) {
         const uint8_t pv = getPixelValue(x, y);
-        if (pv == 1 || pv == 2) {
-          renderer.drawPixel(view.x + x, view.y + y, false);
+        if (absoluteGray ? (pv == 2 || pv == 3) : (pv == 1)) {
+          renderer.drawPixel(view.x + x, view.y + y, absoluteGray);
         }
       }
     }
-    renderContentsReturn(true);
+    renderContentsReturn(!absoluteGray);
+    renderer.copyGrayscaleLsbBuffers();
+
+    renderer.clearScreen(absoluteGray ? 0xFF : 0x00);
+    for (int y = 0; y < view.height; ++y) {
+      for (int x = 0; x < view.width; ++x) {
+        const uint8_t pv = getPixelValue(x, y);
+        if (absoluteGray ? (pv == 1 || pv == 3) : (pv == 1 || pv == 2)) {
+          renderer.drawPixel(view.x + x, view.y + y, absoluteGray);
+        }
+      }
+    }
+    renderContentsReturn(!absoluteGray);
     renderer.copyGrayscaleMsbBuffers();
 
     renderer.displayGrayBuffer();

@@ -2845,13 +2845,15 @@ void EpubReaderActivity::renderContents(Page& content, const int orientedMarginT
   const bool manualRefreshPending = forcedRefreshPending;
   forcedRefreshPending = false;
   const bool cleanImageBasePending = manualRefreshPending || pagesUntilFullRefresh <= 1;
-  const bool needsTextGrayscale = SETTINGS.textAntiAliasing;
-  const bool needsAnyGrayscale = needsTextGrayscale || (pageHasImages && !ditherImages);
-  const bool absoluteImageGrayscale = pageHasImages && !ditherImages && !gpio.deviceIsX3() &&
-                                      display.getController() == HalDisplay::Controller::UC8279 &&
-                                      renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
+  const bool overlayGrayscaleSupported = renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Overlay).supported();
+  const bool needsTextGrayscale = SETTINGS.textAntiAliasing && overlayGrayscaleSupported;
+  const bool absoluteImageGrayscale =
+      pageHasImages && !ditherImages && !gpio.deviceIsX3() &&
+      (display.getController() == HalDisplay::Controller::UC8279 || !overlayGrayscaleSupported) &&
+      renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
   const auto grayscale = renderer.grayscaleCapabilities(absoluteImageGrayscale ? HalDisplay::GrayscaleMode::Absolute
                                                                                : HalDisplay::GrayscaleMode::Overlay);
+  const bool needsAnyGrayscale = grayscale.supported() && (needsTextGrayscale || (pageHasImages && !ditherImages));
   const bool tiledGrayscale = needsAnyGrayscale && grayscale.stripUploads;
   // Paper Mono only (no other panel combines): defer the B/W base activation so
   // the gray planes join it in a single waveform. Displaying the base
@@ -3041,7 +3043,10 @@ void EpubReaderActivity::renderContents(Page& content, const int orientedMarginT
     if (needsAnyGrayscale) {
       if (!renderer.storeBwBuffer()) {
         LOG_ERR("ERS", "Failed to store BW buffer for grayscale render; skipping grayscale this page");
-        if (absoluteImageGrayscale) renderer.setRenderMode(GfxRenderer::BW);
+        if (absoluteImageGrayscale) {
+          renderer.setRenderMode(GfxRenderer::BW);
+          renderer.displayBuffer(cleanImageBasePending ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+        }
         return;
       }
       const auto tBwStore = millis();
@@ -3372,7 +3377,8 @@ void EpubReaderActivity::pushOverlayRefresh() {
 void EpubReaderActivity::settleOverlayRefresh() {
   if (!overlayRefreshPending) return;
   overlayRefreshPending = false;
-  renderer.cleanupGrayscaleWithFrameBuffer();  // waits, then reseeds the baseline
+  renderer.waitRefreshComplete();
+  renderer.cleanupGrayscaleWithFrameBuffer();  // reseeds the baseline
   if (presentationComplete()) performance::finish(renderedOperation, this);
 }
 
