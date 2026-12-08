@@ -531,7 +531,11 @@ void releaseSdFontCachesForDecode(const GfxRenderer& renderer) {
 void SleepActivity::onEnter() {
   Activity::onEnter();
   if (powerOff) {
-    renderDefaultSleepScreen();
+    // A wallpaper of its own, so powering off never shows one of the sleep images.
+    display.setInverted(false);
+    if (!renderBitmapFile("/poweroff.bmp") && !renderBitmapFile("/.crosspoint/poweroff.bmp")) {
+      renderDefaultSleepScreen();
+    }
     return;
   }
   const bool previewShown = static_cast<bool>(prePreviewFrame);
@@ -783,20 +787,7 @@ void SleepActivity::renderCustomSleepScreen() const {
   // Look for sleep.bmp on the root of the sd card to determine if we should
   // render a custom sleep screen instead of the default.
   // This takes priority over the /sleep folder.
-  HalFile file;
-  if (Storage.openFileForRead("SLP", "/sleep.bmp", file)) {
-    Bitmap bitmap(file, true,
-                  renderer.grayscaleCapabilities(sleepGrayscaleMode(renderer)).supported() &&
-                      display.isSsdController() &&
-                      SETTINGS.sleepScreenCoverFilter == CrossPointSettings::SLEEP_SCREEN_COVER_FILTER::NO_FILTER);
-    if (bitmap.parseHeaders() == BmpReaderError::Ok) {
-      LOG_DBG("SLP", "Loading: /sleep.bmp");
-      renderBitmapSleepScreen(bitmap);
-      file.close();
-      return;
-    }
-    file.close();
-  }
+  if (renderBitmapFile("/sleep.bmp")) return;
 
   const auto& selectedPath = randomSleepFile(false);
   if (!selectedPath.empty()) {
@@ -818,6 +809,21 @@ void SleepActivity::renderCustomSleepScreen() const {
   }
 
   renderDefaultSleepScreen();
+}
+
+bool SleepActivity::renderBitmapFile(const char* path) const {
+  HalFile file;
+  if (!Storage.openFileForRead("SLP", path, file)) return false;
+  Bitmap bitmap(file, true,
+                renderer.grayscaleCapabilities(sleepGrayscaleMode(renderer)).supported() && display.isSsdController() &&
+                    SETTINGS.sleepScreenCoverFilter == CrossPointSettings::SLEEP_SCREEN_COVER_FILTER::NO_FILTER);
+  const bool valid = bitmap.parseHeaders() == BmpReaderError::Ok;
+  if (valid) {
+    LOG_DBG("SLP", "Loading: %s", path);
+    renderBitmapSleepScreen(bitmap);
+  }
+  file.close();
+  return valid;
 }
 
 // Sleep screens paint with a single HALF refresh (stock parity): the OEM X4

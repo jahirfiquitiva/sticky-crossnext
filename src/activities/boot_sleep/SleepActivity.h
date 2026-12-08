@@ -39,6 +39,7 @@ class SleepActivity final : public Activity {
   void renderCustomSleepScreen() const;
   void renderCoverSleepScreen() const;
   void renderBitmapSleepScreen(const Bitmap& bitmap, bool preserveBackground = false) const;
+  bool renderBitmapFile(const char* path) const;
   bool renderSleepOverlayFile(HalFile& file, const char* pathForLog) const;
   bool renderTransparentOverlayPng(const std::string& path) const;
   bool renderSleepOverlayPath(const std::string& path) const;
@@ -64,6 +65,7 @@ class SleepActivity final : public Activity {
   bool prePreviewPaintedHeader = false;
   bool showingBookOrbitPreview = false;
   bool fromTimeout = false;
-  // Powering off shows the default screen saying so, never a sleep image or Quick Resume.
+  // Powering off shows /poweroff.bmp, or the default screen saying so, never a sleep image or
+  // Quick Resume.
   bool powerOff = false;
 };
