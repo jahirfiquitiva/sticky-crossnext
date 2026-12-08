@@ -62,12 +62,14 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 
 - **Trivia, Insider and Forehead**: CrossNext's own party and quiz games, which CrossNext leaves out of its builds, are in **Games**.
 
-### Sticky hardware
+### Fixes
 
 These fixes come from [@loitq07](https://github.com/loitq07)'s build:
 
-- **Newer screens**: Sticky units with an SSD2677 screen controller work, as well as those with an SSD1677. The driver is [@loitq07](https://github.com/loitq07)'s code.
-- **Powering off**: turning the Sticky off shows a Power off screen, and it no longer restarts right after.
+- **Newer screens**: Sticky units with an SSD2677 screen controller work, as well as those with an SSD1677. The driver is [@loitq07](https://github.com/loitq07)'s code, including his fix for ghosting while reading. On those screens, text is drawn without anti-aliasing.
+- **Powering off**: turning the Sticky off shows a Power off screen, and it no longer restarts right after. To show your own image instead, copy it to the root of the microSD card as `poweroff.bmp`. It's separate from the sleep screen images.
+- **Auto-sleep**: the Sticky has no home key, so the touch controller's home key signal can no longer keep it awake.
+- **Book indexing**: a chapter, image or cover that fails no longer fails the whole book, and books with a large CSS file are no longer indexed again every time they open.
 - **USB**: the Sticky stays on when it starts with USB connected.
 - **Downloads**: large downloads no longer freeze the screen and the microSD card.
 
