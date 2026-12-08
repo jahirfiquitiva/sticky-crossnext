@@ -101,7 +101,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/apps_local/tools/QuietHoursActivity.h`, `QuietHoursActivity.cpp` | The quiet hours screen, with on or off and the start and end times |
 | `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the libc and math functions exported to them, the ELF loader, the screen that runs an app, the sorting of apps into `/apps` and `/games` by their type, the rows the shelf lists for them, the App Store screen that lists and deletes them, and the built-in Sticky apps catalog plugin that **Get apps and games** writes to `/plugins/sticky-apps` |
 | `scripts/elf_loader_manifest.py` | Gives the ELF loader the PlatformIO manifest it ships without, so only its Xtensa code is built |
-| `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h`, `Ssd2677Driver.cpp` | The SSD2677 screen driver, from [@loitq07](https://github.com/loitq07), without its `needsControllerIdle` override, because this firmware does not power the screen down when idle |
+| `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd2677Driver.h`, `Ssd2677Driver.cpp` | The SSD2677 screen driver, from [@loitq07](https://github.com/loitq07), without its `needsControllerIdle` override, because this firmware does not power the screen down when idle. It includes his fix for ghosting while reading from v2.1.1: the first refresh and the one after a grayscale page are full refreshes, and gray pages use the 4-gray waveform only. His ambient temperature reading is left out, because this firmware does not read the SHT40 sensor |
 
 ## Contributing changes back
 

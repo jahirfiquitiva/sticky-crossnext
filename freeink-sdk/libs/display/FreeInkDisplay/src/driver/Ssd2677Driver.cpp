@@ -233,6 +233,9 @@ void Ssd2677Driver::streamGray4(EpdBus& bus) {
 void Ssd2677Driver::begin(EpdBus& bus) {
   _refreshPowered = false;
   _pendingTurnOff = false;
+  _needsInitialFull = true;
+  _inGrayscaleMode = false;
+  _absoluteInput = false;
   _gray4Valid = false;
   if (_prevFb) {
     memset(_prevFb, 0xFF, _bufferSize);
@@ -263,8 +266,15 @@ void Ssd2677Driver::display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev,
 }
 
 bool Ssd2677Driver::displayStart(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, RefreshMode mode, bool turnOff) {
+  if ((_needsInitialFull || _inGrayscaleMode) && mode == RefreshMode::Fast) {
+    mode = RefreshMode::Full;
+  }
   _pendingTurnOff = turnOff;
   _lastRefreshMode = mode;
+  if (mode != RefreshMode::Fast) {
+    _needsInitialFull = false;
+    _inGrayscaleMode = false;
+  }
 
   latchWaveform(bus, mode, false);
 
@@ -321,64 +331,122 @@ void Ssd2677Driver::seedPreviousFrame(EpdBus& bus, const uint8_t* buf) {
   }
 }
 
-GrayscaleCapabilities Ssd2677Driver::grayscaleCapabilities(GrayscaleMode mode) const {
-  (void)mode;
-  GrayscaleCapabilities caps;
-  caps.encoding = GrayscaleEncoding::AbsolutePlanes;
-  caps.base = GrayscaleBase::Separate;
-  caps.asyncBase = false;
-  caps.stagingWhileBusy = false;
-  return caps;
-}
-
-void Ssd2677Driver::copyGrayscaleLsb(EpdBus& bus, const uint8_t* lsb) {
-  (void)bus;
-  if (!lsb) return;
+bool Ssd2677Driver::ensureGray4Buffer() {
   if (!_gray4Fb) {
 #if defined(BOARD_HAS_PSRAM)
     _gray4Fb = static_cast<uint8_t*>(heap_caps_malloc(_gray4BufferSize, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
 #else
     _gray4Fb = static_cast<uint8_t*>(malloc(_gray4BufferSize));
 #endif
+    if (_gray4Fb) {
+      memset(_gray4Fb, 0xFF, _gray4BufferSize);
+    }
   }
-  if (!_gray4Fb) return;
+  return _gray4Fb != nullptr;
+}
+
+GrayscaleCapabilities Ssd2677Driver::grayscaleCapabilities(GrayscaleMode mode) const {
+  // SSD2677 only ships a full-screen 4-level OTP waveform (0xFA/0xF1); it has no
+  // non-flashing overlay AA LUT. Advertise Absolute/Direct (Combined: the 4-gray
+  // waveform drives all pixels directly with no separate B/W pre-refresh), and
+  // report Overlay as unsupported so text AA stays crisp 1-bit without flashing.
+  if (mode == GrayscaleMode::Absolute || mode == GrayscaleMode::Direct) {
+    GrayscaleCapabilities caps;
+    caps.encoding = GrayscaleEncoding::AbsolutePlanes;
+    caps.base = GrayscaleBase::Combined;
+    caps.asyncBase = false;
+    caps.stagingWhileBusy = false;
+    return caps;
+  }
+  return {};
+}
+
+void Ssd2677Driver::beginGrayscale(EpdBus& bus, const uint8_t* fb, GrayscaleMode mode, RefreshMode fallback,
+                                   bool turnOff) {
+  _absoluteInput = (mode == GrayscaleMode::Absolute || mode == GrayscaleMode::Direct);
+  // Absolute/Direct planes supply all 4 tone levels; displayGray() drives the
+  // full 4-gray waveform directly without a redundant B/W pre-flash.
+  if (!_absoluteInput) {
+    displayGrayscaleBase(bus, fb, fallback, turnOff);
+  }
+}
+
+void Ssd2677Driver::copyGrayscaleLsb(EpdBus& bus, const uint8_t* lsb) {
+  (void)bus;
+  if (!lsb || !ensureGray4Buffer()) return;
 
   for (size_t i = 0; i < _bufferSize; i++) {
     const uint8_t byteLsb = lsb[i];
     const size_t outIdx = i * 2;
-    for (uint8_t b = 0; b < 4; b++) {
-      const uint8_t bit = (byteLsb >> (7 - b)) & 1;
-      _gray4Fb[outIdx] = (_gray4Fb[outIdx] & ~(1 << (b * 2))) | (bit << (b * 2));
-    }
-    for (uint8_t b = 0; b < 4; b++) {
-      const uint8_t bit = (byteLsb >> (3 - b)) & 1;
-      _gray4Fb[outIdx + 1] = (_gray4Fb[outIdx + 1] & ~(1 << (b * 2))) | (bit << (b * 2));
+    if (_absoluteInput) {
+      // AbsolutePlanes: level 0 (black)=00, 1 (dark: lsb=1,msb=0)->10,
+      // 2 (light: lsb=0,msb=1)->01, 3 (white)=11. Place lsb in the high bit of
+      // each MSB-first 2-bpp pixel pair (shifts 6, 4, 2, 0).
+      for (uint8_t b = 0; b < 4; b++) {
+        const uint8_t shift = static_cast<uint8_t>((3U - b) * 2U);
+        const uint8_t bit = static_cast<uint8_t>((byteLsb >> (7U - b)) & 1U);
+        _gray4Fb[outIdx] = static_cast<uint8_t>((_gray4Fb[outIdx] & ~(2U << shift)) | (bit << (shift + 1U)));
+      }
+      for (uint8_t b = 0; b < 4; b++) {
+        const uint8_t shift = static_cast<uint8_t>((3U - b) * 2U);
+        const uint8_t bit = static_cast<uint8_t>((byteLsb >> (3U - b)) & 1U);
+        _gray4Fb[outIdx + 1] = static_cast<uint8_t>((_gray4Fb[outIdx + 1] & ~(2U << shift)) | (bit << (shift + 1U)));
+      }
+    } else {
+      // Defensive Overlay fallback if a caller bypasses grayscaleCapabilities():
+      // preserve white/black base from _prevFb while marking dark-gray pixels (0x02).
+      const uint8_t baseByte = _prevFb ? _prevFb[i] : 0xFF;
+      for (uint8_t b = 0; b < 4; b++) {
+        const uint8_t shift = static_cast<uint8_t>((3U - b) * 2U);
+        const uint8_t lsbBit = static_cast<uint8_t>((byteLsb >> (7U - b)) & 1U);
+        const uint8_t baseBit = static_cast<uint8_t>((baseByte >> (7U - b)) & 1U);
+        const uint8_t px = lsbBit ? 0x02U : (baseBit ? 0x03U : 0x00U);
+        _gray4Fb[outIdx] = static_cast<uint8_t>((_gray4Fb[outIdx] & ~(0x03U << shift)) | (px << shift));
+      }
+      for (uint8_t b = 0; b < 4; b++) {
+        const uint8_t shift = static_cast<uint8_t>((3U - b) * 2U);
+        const uint8_t lsbBit = static_cast<uint8_t>((byteLsb >> (3U - b)) & 1U);
+        const uint8_t baseBit = static_cast<uint8_t>((baseByte >> (3U - b)) & 1U);
+        const uint8_t px = lsbBit ? 0x02U : (baseBit ? 0x03U : 0x00U);
+        _gray4Fb[outIdx + 1] = static_cast<uint8_t>((_gray4Fb[outIdx + 1] & ~(0x03U << shift)) | (px << shift));
+      }
     }
   }
 }
 
 void Ssd2677Driver::copyGrayscaleMsb(EpdBus& bus, const uint8_t* msb) {
   (void)bus;
-  if (!msb) return;
-  if (!_gray4Fb) {
-#if defined(BOARD_HAS_PSRAM)
-    _gray4Fb = static_cast<uint8_t*>(heap_caps_malloc(_gray4BufferSize, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-#else
-    _gray4Fb = static_cast<uint8_t*>(malloc(_gray4BufferSize));
-#endif
-  }
-  if (!_gray4Fb) return;
+  if (!msb || !ensureGray4Buffer()) return;
 
   for (size_t i = 0; i < _bufferSize; i++) {
     const uint8_t byteMsb = msb[i];
     const size_t outIdx = i * 2;
-    for (uint8_t b = 0; b < 4; b++) {
-      const uint8_t bit = (byteMsb >> (7 - b)) & 1;
-      _gray4Fb[outIdx] = (_gray4Fb[outIdx] & ~(2 << (b * 2))) | (bit << (b * 2 + 1));
-    }
-    for (uint8_t b = 0; b < 4; b++) {
-      const uint8_t bit = (byteMsb >> (3 - b)) & 1;
-      _gray4Fb[outIdx + 1] = (_gray4Fb[outIdx + 1] & ~(2 << (b * 2))) | (bit << (b * 2 + 1));
+    if (_absoluteInput) {
+      for (uint8_t b = 0; b < 4; b++) {
+        const uint8_t shift = static_cast<uint8_t>((3U - b) * 2U);
+        const uint8_t bit = static_cast<uint8_t>((byteMsb >> (7U - b)) & 1U);
+        _gray4Fb[outIdx] = static_cast<uint8_t>((_gray4Fb[outIdx] & ~(1U << shift)) | (bit << shift));
+      }
+      for (uint8_t b = 0; b < 4; b++) {
+        const uint8_t shift = static_cast<uint8_t>((3U - b) * 2U);
+        const uint8_t bit = static_cast<uint8_t>((byteMsb >> (3U - b)) & 1U);
+        _gray4Fb[outIdx + 1] = static_cast<uint8_t>((_gray4Fb[outIdx + 1] & ~(1U << shift)) | (bit << shift));
+      }
+    } else {
+      for (uint8_t b = 0; b < 4; b++) {
+        const uint8_t shift = static_cast<uint8_t>((3U - b) * 2U);
+        const uint8_t msbBit = static_cast<uint8_t>((byteMsb >> (7U - b)) & 1U);
+        if (msbBit && ((_gray4Fb[outIdx] >> shift) & 0x03U) != 0x02U) {
+          _gray4Fb[outIdx] = static_cast<uint8_t>((_gray4Fb[outIdx] & ~(0x03U << shift)) | (0x01U << shift));
+        }
+      }
+      for (uint8_t b = 0; b < 4; b++) {
+        const uint8_t shift = static_cast<uint8_t>((3U - b) * 2U);
+        const uint8_t msbBit = static_cast<uint8_t>((byteMsb >> (3U - b)) & 1U);
+        if (msbBit && ((_gray4Fb[outIdx + 1] >> shift) & 0x03U) != 0x02U) {
+          _gray4Fb[outIdx + 1] = static_cast<uint8_t>((_gray4Fb[outIdx + 1] & ~(0x03U << shift)) | (0x01U << shift));
+        }
+      }
     }
   }
   _gray4Valid = true;
@@ -390,6 +458,7 @@ void Ssd2677Driver::displayGray(EpdBus& bus, const uint8_t* fb, bool turnOff, co
   (void)factoryMode;
   if (!_gray4Fb || !_gray4Valid) {
     display(bus, fb, nullptr, RefreshMode::Full, turnOff);
+    _absoluteInput = false;
     return;
   }
 
@@ -407,17 +476,44 @@ void Ssd2677Driver::displayGray(EpdBus& bus, const uint8_t* fb, bool turnOff, co
   bus.data(zero);
   bus.waitBusy("ssd2677_gray_drf_done");
 
-  if (turnOff) {
-    bus.cmd(0x02);
-    bus.data(zero);
-    bus.waitBusy("ssd2677_gray_pof");
-    _refreshPowered = false;
-  }
+  // Always power off HV/VCOM after a full 4-gray refresh (matches seeed_epaper
+  // ssd2677_power_refresh and displayFinish for Full), preventing idle fade.
+  bus.cmd(0x02);
+  bus.data(zero);
+  bus.waitBusy("ssd2677_gray_pof");
+  _refreshPowered = false;
 
-  if (_prevFb && fb) {
-    memcpy(_prevFb, fb, _bufferSize);
-  }
+  _needsInitialFull = false;
+  _inGrayscaleMode = true;
   _gray4Valid = false;
+  _absoluteInput = false;
+
+  // Reconstruct a 1-bpp baseline from _gray4Fb instead of copying `fb` (which in
+  // dual-plane flows still holds GRAYSCALE_MSB until restoreBwBuffer() runs).
+  if (_prevFb) {
+    for (size_t i = 0; i < _bufferSize; i++) {
+      const uint8_t g0 = _gray4Fb[i * 2];
+      const uint8_t g1 = _gray4Fb[i * 2 + 1];
+      uint8_t mono = 0;
+      for (uint8_t b = 0; b < 4; b++) {
+        const uint8_t p0 = static_cast<uint8_t>((g0 >> ((3U - b) * 2U)) & 0x03U);
+        const uint8_t p1 = static_cast<uint8_t>((g1 >> ((3U - b) * 2U)) & 0x03U);
+        // 00=black, 10=dark -> 0 (black); 01=light, 11=white -> 1 (white)
+        if (p0 == 0x01U || p0 == 0x03U) mono |= static_cast<uint8_t>(1U << (7U - b));
+        if (p1 == 0x01U || p1 == 0x03U) mono |= static_cast<uint8_t>(1U << (3U - b));
+      }
+      _prevFb[i] = mono;
+    }
+  }
+}
+
+void Ssd2677Driver::cleanupGrayscaleBuffers(EpdBus& bus, const uint8_t* bw) {
+  (void)bus;
+  if (bw && _prevFb) {
+    memcpy(_prevFb, bw, _bufferSize);
+  }
+  _inGrayscaleMode = false;
+  _absoluteInput = false;
 }
 
 PanelDriver& ssd2677Driver() {
