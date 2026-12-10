@@ -47,7 +47,8 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 - **Key sounds**, from [@loitq07](https://github.com/loitq07): a click from the buzzer on every key press and tap, including the header's Back arrow. Off by default.
 - **Quiet hours**: key sounds turn off between a start and an end time you choose, such as overnight.
 - **Quick settings**: swipe down from the top edge to open them, as in [@loitq07](https://github.com/loitq07)'s build.
-  - Each tile can be **Home**, **Settings** or **None**, along with CrossNext's own tiles.
+  - Each tile can be **Home**, **Settings**, **Tilt page turn** or **None**, along with CrossNext's own tiles.
+  - The **Tilt page turn** tile turns on or off turning pages by tilting the Sticky. Its icon is from [@loitq07](https://github.com/loitq07)'s build.
   - Light and Warmth are hidden, because the Sticky has no front light, and Home is hidden on the Home screen.
   - If every tile is set to None, swiping down does nothing.
 
@@ -58,6 +59,11 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 
 - **Go Home while reading**, from [@loitq07](https://github.com/loitq07): swipe up from the bottom edge, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
 
+### Reading and display
+
+- **Footnotes in a popup**, from [@loitq07](https://github.com/loitq07): tap a footnote link, and its note opens over the page. **Show in book** jumps to the note in the book.
+- **Clean screen refresh**, from [@loitq07](https://github.com/loitq07): Home, lists, images and sleep screens use cleaner refreshes, so less of the previous screen shows through. The screen flashes more and uses more battery, so it's off by default.
+
 ### Games
 
 - **Trivia, Insider and Forehead**: CrossNext's own party and quiz games, which CrossNext leaves out of its builds, are in **Games**.
@@ -66,7 +72,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 
 These fixes come from [@loitq07](https://github.com/loitq07)'s build:
 
-- **Newer screens**: Sticky units with an SSD2677 screen controller work, as well as those with an SSD1677. The driver is [@loitq07](https://github.com/loitq07)'s code, including his fix for ghosting while reading. On those screens, text is drawn without anti-aliasing.
+- **Newer screens**: Sticky units with an SSD2677 screen controller work, as well as those with an SSD1677. The driver is [@loitq07](https://github.com/loitq07)'s code, including his fixes for ghosting while reading and for the screen freezing after sleep. On those screens, text is drawn without anti-aliasing.
 - **Powering off**: turning the Sticky off shows a Power off screen, and it no longer restarts right after. To show your own image instead, copy it to the root of the microSD card as `poweroff.bmp`. It's separate from the sleep screen images.
 - **Auto-sleep**: the Sticky has no home key, so the touch controller's home key signal can no longer keep it awake.
 - **Book indexing**: a chapter, image or cover that fails no longer fails the whole book, and books with a large CSS file are no longer indexed again every time they open.
@@ -92,6 +98,7 @@ This one is new in Sticky CrossNext:
 | Key sound volume, Off or 10% to 100% | **Settings > Controls > Key Sound** |
 | Key sound quiet hours | **Settings > Controls > Quiet hours** |
 | Quick settings tiles | **Settings > Display > Quick settings** |
+| Clean screen refresh | **Settings > Display > Clean screen refresh** |
 | Home Assistant server and access token | `/homeassistant/config.json` on the microSD card |
 | Home Assistant tiles | The settings icon at the top right of the app |
 | Downloading and deleting apps and games | **Settings > Connectivity > App Store** |
@@ -152,9 +159,12 @@ This firmware is a short list of commits on top of CrossNext. Our own code is in
 Sticky CrossNext exists because of these projects and the people behind them:
 
 - **[CrossNext](https://github.com/manuelx900/CrossNext)** by [manuelx900](https://github.com/manuelx900): the firmware this one is built from, with its reader, apps, games and study tools.
-- **[CrossNext for Sticky](https://github.com/loitq07/CrossNext-for-Sticky)** by [@loitq07](https://github.com/loitq07): the first CrossNext build for the Sticky, and the reference for how it should behave on this device. The SSD2677 screen driver is his code. Key sounds, Go Home while reading, quick settings on the Sticky, the power, USB and download fixes, and sorting downloaded apps by type were rebuilt after his firmware, and [STICKY.md](../STICKY.md) marks each of those changes.
+- **[CrossNext for Sticky](https://github.com/loitq07/CrossNext-for-Sticky)** by [@loitq07](https://github.com/loitq07): the first CrossNext build for the Sticky, and the reference for how it should behave on this device. The SSD2677 screen driver and the footnote popup are his code. Key sounds, Go Home while reading, quick settings on the Sticky, clean screen refresh, the power, USB and download fixes, and sorting downloaded apps by type were rebuilt after his firmware, and [STICKY.md](../STICKY.md) marks each of those changes.
 - **[CrossPlay](https://github.com/ma-r-s/crossplay)** by [ma-r-s](https://github.com/ma-r-s): the apps and games foundation, and the Sticky build environment that CrossNext inherits.
 - **[CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)**: the open-source e-reader firmware underneath all of them.
+- **[CrossInk](https://github.com/uxjulia/CrossInk)** by [uxjulia](https://github.com/uxjulia): the design reference for CrossNext's interface, and the source of its optional Bitter and Lexend Deca fonts.
+- **[CrossDiTo](https://github.com/dito94/CrossDiTo)** by [dito94](https://github.com/dito94): a reference for CrossNext's firmware optimizations, and help with them.
+- **[VCodex](https://github.com/franssjz/cpr-vcodex)** by [franssjz](https://github.com/franssjz): the reference for CrossNext's reading statistics and vocabulary.
 - **[Seeed Studio](https://www.seeedstudio.com)**: the reTerminal Sticky hardware and the FreeInk SDK, included in [`freeink-sdk/`](../freeink-sdk).
 - **[Home Assistant](https://www.home-assistant.io)**: the home automation platform the Home Assistant app connects to.
 - **[ESP-IDF ELF Loader](https://components.espressif.com/components/espressif/elf_loader)** by [Espressif](https://www.espressif.com): loads the downloaded apps from the SD card.
