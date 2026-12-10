@@ -4,7 +4,6 @@
 #include <BoardConfig.h>
 #include <Wire.h>
 #include <driver/gpio.h>
-
 #include <string.h>
 
 #include "nvs.h"
@@ -240,7 +239,7 @@ DisplayControllerVerdict probeX3DisplayController(const EpdProbePins& p, uint8_t
   releaseDisplayPins(p);
 
   const uint8_t id = g_probeDiag.ver[2];
-  const auto verdict = id == 0x66 ? DisplayControllerVerdict::Uc81xxConfirmed
+  const auto verdict = id == 0x66   ? DisplayControllerVerdict::Uc81xxConfirmed
                        : id == 0xFF ? DisplayControllerVerdict::PrimaryAssumed
                                     : DisplayControllerVerdict::Inconclusive;
   g_probeDiag.verdict = static_cast<uint8_t>(verdict);
@@ -332,8 +331,10 @@ DisplayControllerVerdict probeDisplayController(const EpdProbePins& p, uint8_t v
   if (verBytes) memcpy(verBytes, g_probeDiag.ver, 5);
   if (flg) *flg = flg1;
   DisplayControllerVerdict v = DisplayControllerVerdict::Inconclusive;
-  if (confirmed) v = DisplayControllerVerdict::Uc81xxConfirmed;
-  else if (!pass1 && !pass2) v = DisplayControllerVerdict::PrimaryAssumed;
+  if (confirmed)
+    v = DisplayControllerVerdict::Uc81xxConfirmed;
+  else if (!pass1 && !pass2)
+    v = DisplayControllerVerdict::PrimaryAssumed;
   g_probeDiag.verdict = static_cast<uint8_t>(v);
   return v;
 }
@@ -396,9 +397,9 @@ bool probeSaysUltraChip(uint8_t verOut[5]) {
   memcpy(verOut, ver, 5);
   if (Serial) {
     if (g_probeDiag.verBytesRead == 3) {
-      Serial.printf("[%lu] [XTDET] X3 stock probe VER=%02X %02X %02X BUSY-timeout=%u -> %s\n", millis(),
-                    ver[0], ver[1], ver[2], g_probeDiag.busyTimedOut,
-                    v == DisplayControllerVerdict::Uc81xxConfirmed ? "UC8279"
+      Serial.printf("[%lu] [XTDET] X3 stock probe VER=%02X %02X %02X BUSY-timeout=%u -> %s\n", millis(), ver[0], ver[1],
+                    ver[2], g_probeDiag.busyTimedOut,
+                    v == DisplayControllerVerdict::Uc81xxConfirmed  ? "UC8279"
                     : v == DisplayControllerVerdict::PrimaryAssumed ? "UC8253"
                                                                     : "unknown ID (UC8253 default)");
     } else {
@@ -421,6 +422,9 @@ bool probeSaysUltraChip(uint8_t verOut[5]) {
 }
 
 #if FREEINK_DEVICE_STICKY
+// RTC memory keeps it through deep sleep, and a full power loss clears it.
+RTC_DATA_ATTR bool s_stickyHadSsd2677 = false;
+
 // Newer Sticky units carry an SSD2677, which answers 0x07 to command 0x70. Anything else
 // keeps the SSD1677 the Sticky profile assumes.
 bool stickyHasSsd2677() {
@@ -428,8 +432,10 @@ bool stickyHasSsd2677() {
   const EpdProbePins p{d.sclk, d.mosi, d.cs, d.dc, d.rst, d.busy};
   if (p.sclk < 0 || p.mosi < 0 || p.cs < 0 || p.dc < 0) return false;
 
-  // The controller only answers once its power rail is up.
+  // The controller only answers once its power rail is up. We release the hold deep sleep left
+  // on the rail first, or the HIGH write has no effect and the screen never answers.
   if (d.powerEnable >= 0) {
+    gpio_hold_dis(static_cast<gpio_num_t>(d.powerEnable));
     pinMode(d.powerEnable, OUTPUT);
     digitalWrite(d.powerEnable, HIGH);
     delay(10);
@@ -455,7 +461,11 @@ bool stickyHasSsd2677() {
   epdCmdRead(p, 0x70, &chipId, 1);
   releaseDisplayPins(p);
   if (Serial) Serial.printf("[%lu] [XTDET] Sticky chip id 0x%02X\n", millis(), chipId);
-  return chipId == 0x07;
+  // An id of 0x00 or 0xFF means the screen did not answer. After a wake, we keep the SSD2677
+  // found before sleep, because the SSD1677 driver hangs on that screen.
+  if ((chipId == 0x00 || chipId == 0xFF) && s_stickyHadSsd2677) return true;
+  s_stickyHadSsd2677 = chipId == 0x07;
+  return s_stickyHadSsd2677;
 }
 #endif
 
@@ -519,8 +529,8 @@ bool applyXteinkDisplayController() {
       epdCmdRead(p, UC81XX_CMD_RMTP, raw, sizeof(raw));
       memcpy(g_probeDiag.mtp, raw + 1, sizeof(g_probeDiag.mtp));
       g_probeDiag.mtpValid = true;
-      Serial.printf("[%lu] [XTDET] X4C: VER=%02X %02X %02X unrecognized, MTP[0x000..0x02F]:", millis(), ver[0],
-                    ver[1], ver[2]);
+      Serial.printf("[%lu] [XTDET] X4C: VER=%02X %02X %02X unrecognized, MTP[0x000..0x02F]:", millis(), ver[0], ver[1],
+                    ver[2]);
       for (size_t i = 0; i < sizeof(g_probeDiag.mtp); i++) Serial.printf(" %02X", g_probeDiag.mtp[i]);
       Serial.printf("\n");
     }
@@ -724,9 +734,12 @@ X3DisplayVerdict detectX3DisplayController(uint8_t verBytes[5], uint8_t* flg) {
   const EpdProbePins p{d.sclk, d.mosi, d.cs, d.dc, d.rst, d.busy};
   const DisplayControllerVerdict v = probeX3DisplayController(p, verBytes, flg);
   switch (v) {
-    case DisplayControllerVerdict::Uc81xxConfirmed: return X3DisplayVerdict::Uc8279Confirmed;
-    case DisplayControllerVerdict::PrimaryAssumed: return X3DisplayVerdict::Uc8253Assumed;
-    default: return X3DisplayVerdict::Inconclusive;
+    case DisplayControllerVerdict::Uc81xxConfirmed:
+      return X3DisplayVerdict::Uc8279Confirmed;
+    case DisplayControllerVerdict::PrimaryAssumed:
+      return X3DisplayVerdict::Uc8253Assumed;
+    default:
+      return X3DisplayVerdict::Inconclusive;
   }
 }
 
