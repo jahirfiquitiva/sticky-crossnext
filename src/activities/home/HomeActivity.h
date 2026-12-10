@@ -68,6 +68,9 @@ class HomeActivity final : public Activity {
   bool firstRenderDone = false;
   bool dashboardDirty = true;
   uint32_t lastHomePaint = 0;
+  // Set by a shelf page or a carousel book change while the clean screen refresh setting is on.
+  bool cleanNextRefresh = false;
+  bool cleanRefreshDue();
   bool hasOpdsServers = false;
   bool hasPlugins = false;
   // The optional services row opens installed Plugins, otherwise configured OPDS.

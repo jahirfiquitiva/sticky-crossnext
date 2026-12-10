@@ -646,6 +646,7 @@ void HomeActivity::loop() {
         coverGridUi->setPage(shelfPage, shelfPages);
         recentsLoaded = recentsLoading = false;
         gridPreparationIndex = shelfNativeIndex = 0;
+        cleanNextRefresh = SETTINGS.cleanUiRefresh;
         requestUpdate();
         return;
       }
@@ -679,6 +680,7 @@ void HomeActivity::loop() {
       freeCoverBuffer();
       recentsLoaded = false;
       dashboardDirty = true;
+      cleanNextRefresh = SETTINGS.cleanUiRefresh;
       requestUpdate();
     }
     return;
@@ -829,6 +831,15 @@ void HomeActivity::runIdleWork() {
   if (!libraryWarmup.writing()) advance();
 }
 
+bool HomeActivity::cleanRefreshDue() {
+  // With the clean screen refresh setting, we also clean after an overlay, such as quick
+  // settings, painted over Home.
+  const bool overlaid = SETTINGS.cleanUiRefresh && firstRenderDone && lastHomePaint != paintclock::counter();
+  const bool due = (cleanInitialRefresh && !firstRenderDone) || cleanNextRefresh || overlaid;
+  cleanNextRefresh = false;
+  return due;
+}
+
 void HomeActivity::render(RenderLock&&) {
   if (entryPhase == EntryPhase::Blocking) return;
   if (entryPhase == EntryPhase::Shell || entryPhase == EntryPhase::Preparing) {
@@ -885,9 +896,9 @@ void HomeActivity::render(RenderLock&&) {
     const auto labels = mappedInput.mapLabels(hasContinueReading ? tr(STR_RESUME) : "", tr(STR_SELECT),
                                               tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT));
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
-    renderer.displayBuffer(cleanInitialRefresh && !firstRenderDone ? HalDisplay::HALF_REFRESH
-                                                                   : HalDisplay::FAST_REFRESH);
+    renderer.displayBuffer(cleanRefreshDue() ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
     firstRenderDone = true;
+    lastHomePaint = paintclock::counter();
     entryPhase = EntryPhase::Ready;
     return;
   }
@@ -948,7 +959,7 @@ void HomeActivity::render(RenderLock&&) {
     coverBufferStored = storeCoverBuffer();
   }
   dashboard.finishCover();
-  renderer.displayBuffer(cleanInitialRefresh && !firstRenderDone ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+  renderer.displayBuffer(cleanRefreshDue() ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
   firstRenderDone = true;
   dashboardDirty = false;
   lastHomePaint = paintclock::counter();

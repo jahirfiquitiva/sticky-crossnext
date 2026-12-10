@@ -3,9 +3,11 @@
 #include <GfxRenderer.h>
 #include <I18n.h>
 #include <Logging.h>
+#include <PaintClock.h>
 
 #include <algorithm>
 
+#include "CrossPointSettings.h"
 #include "MappedInputManager.h"
 #include "apps_local/ui/PixelMenuTheme.h"
 #include "apps_local/ui/SettingsMenuStyle.h"
@@ -189,6 +191,10 @@ void UiListActivity::render(RenderLock&&) {
   if (rebuilds) LOG_DBG("LIST", "%s layout correction passes=%d", name.c_str(), rebuilds);
   drawFooter();
   const auto prepared = millis();
-  renderer.displayBuffer();
+  // With the clean screen refresh setting, the first paint and the one after an overlay clean the
+  // screen.
+  const bool clean = SETTINGS.cleanUiRefresh && lastListPaint != paintclock::counter();
+  renderer.displayBuffer(clean ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+  lastListPaint = paintclock::counter();
   LOG_DBG("LIST", "%s prepare=%lu ms display=%lu ms", name.c_str(), prepared - started, millis() - prepared);
 }
