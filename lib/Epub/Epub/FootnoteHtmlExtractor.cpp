@@ -418,3 +418,89 @@ void XMLCALL FootnoteHtmlExtractor::onEndElement(void* userData, const XML_Char*
       } else if (self->sawFollowingBlock_ && curDepth == self->followingBlockDepth_) {
         self->finishCapture();
       } else if (curDepth <= self->captureParentDepth_) {
+        self->finishCapture();
+      }
+    } else if (self->mode_ == CaptureMode::FollowingSibling) {
+      if (self->followingBlockDepth_ >= 0 && curDepth == self->followingBlockDepth_) {
+        if (self->capturedTextChars_ > 0) {
+          self->finishCapture();
+        } else {
+          self->followingBlockDepth_ = -1;
+        }
+      } else if (curDepth <= self->captureParentDepth_) {
+        self->finishCapture();
+      }
+    }
+    return;
+  }
+
+  if (self->leafBlockDepth_ >= 0) {
+    if (curDepth == self->leafBlockDepth_) {
+      self->leafBuffer_.clear();
+      self->leafOpenTags_.clear();
+      self->leafBlockDepth_ = -1;
+      self->leafBufferOverflowed_ = false;
+    } else if (!self->leafBufferOverflowed_ && !isVoid && !self->leafOpenTags_.empty() &&
+               self->leafOpenTags_.back().depth == curDepth) {
+      const auto open = std::move(self->leafOpenTags_.back());
+      self->leafOpenTags_.pop_back();
+      if (!open.emittedTag.empty()) {
+        self->leafBuffer_.append("</");
+        self->leafBuffer_.append(open.emittedTag);
+        self->leafBuffer_.push_back('>');
+      }
+    }
+  }
+}
+
+void XMLCALL FootnoteHtmlExtractor::onCharacterData(void* userData, const XML_Char* s, const int len) {
+  auto* self = static_cast<FootnoteHtmlExtractor*>(userData);
+  if (self->done_ || self->inSkipped_ || len <= 0) return;
+
+  const size_t n = static_cast<size_t>(len);
+  if (self->pendingDdAfterDt_) {
+    if (hasVisibleChar(s, n)) {
+      self->finishCapture();
+    }
+    return;
+  }
+
+  if (self->capturing_) {
+    self->appendEscapedText(self->capturedHtml_, s, n, self->capturedTextChars_, true, MAX_CAPTURE_BYTES);
+    if (self->capturedHtml_.size() >= MAX_CAPTURE_BYTES && self->capturedTextChars_ > 0) {
+      self->finishCapture();
+    }
+    return;
+  }
+
+  if (self->leafBlockDepth_ >= 0 && !self->leafBufferOverflowed_) {
+    if (self->leafBuffer_.size() + n >= MAX_LEAF_BUFFER_BYTES) {
+      self->leafBufferOverflowed_ = true;
+      self->leafBuffer_.clear();
+      self->leafTextChars_ = 0;
+      self->leafOpenTags_.clear();
+    } else {
+      self->appendEscapedText(self->leafBuffer_, s, n, self->leafTextChars_, false, MAX_LEAF_BUFFER_BYTES);
+    }
+  }
+}
+
+void XMLCALL FootnoteHtmlExtractor::onDefault(void* userData, const XML_Char* s, const int len) {
+  auto* self = static_cast<FootnoteHtmlExtractor*>(userData);
+  if (len >= 3 && s[0] == '&' && s[len - 1] == ';') {
+    self->handleEntity(s, static_cast<size_t>(len));
+  }
+}
+
+void XMLCALL FootnoteHtmlExtractor::onSkippedEntity(void* userData, const XML_Char* entityName, int) {
+  auto* self = static_cast<FootnoteHtmlExtractor*>(userData);
+  if (!entityName || entityName[0] == '\0') return;
+  const size_t nameLen = strlen(entityName);
+  if (nameLen > 30) return;
+  char buf[34];
+  buf[0] = '&';
+  memcpy(buf + 1, entityName, nameLen);
+  buf[1 + nameLen] = ';';
+  buf[2 + nameLen] = '\0';
+  self->handleEntity(buf, nameLen + 2);
+}
