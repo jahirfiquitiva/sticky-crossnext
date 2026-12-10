@@ -19,6 +19,9 @@ ConfirmationActivity::ConfirmationActivity(GfxRenderer& renderer, MappedInputMan
       cancelLabel(cancel),
       confirmLabel(confirm) {}
 
+// Instructions wrap to more lines than the light theme's default of 3.
+constexpr int kMessageLines = 6;
+
 void ConfirmationActivity::onEnter() {
   Activity::onEnter();
 
@@ -36,7 +39,8 @@ void ConfirmationActivity::onEnter() {
     finish();
   };
   if (messageBody)
-    confirmPopup.showMessage(heading.c_str(), body.c_str(), options, acknowledgeOnly ? 1 : 2, 0, std::move(onSelect));
+    confirmPopup.showMessage(heading.c_str(), body.c_str(), options, acknowledgeOnly ? 1 : 2, 0, std::move(onSelect),
+                             kMessageLines);
   else
     confirmPopup.show(heading.c_str(), body.c_str(), options, acknowledgeOnly ? 1 : 2, 0, std::move(onSelect));
 
