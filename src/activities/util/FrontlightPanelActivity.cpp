@@ -271,6 +271,13 @@ void FrontlightPanelActivity::runTile(const int idx) {
     case quickui::Shortcut::Settings:
       activityManager.goToSettings();
       return;
+    // Turns tilt page turn on in its Normal direction. Inverted stays in Settings > Controls.
+    case quickui::Shortcut::Tilt:
+      SETTINGS.tiltPageTurn = SETTINGS.tiltPageTurn == CrossPointSettings::TILT_OFF ? CrossPointSettings::TILT_NORMAL
+                                                                                    : CrossPointSettings::TILT_OFF;
+      SETTINGS.saveToFile();
+      requestUpdate();
+      break;
     case quickui::Shortcut::None:
     case quickui::Shortcut::Count:
       break;
@@ -505,6 +512,7 @@ void FrontlightPanelActivity::preparePanelModel() {
   model.brightness = lightOn ? brightness : 0;
   model.warmth = lightOn ? warmth : 0;
   model.rotateRight = SETTINGS.rotationDirection != 0;
+  model.tiltOn = SETTINGS.tiltPageTurn != CrossPointSettings::TILT_OFF;
   model.battery = status.status.battery.percent;
   model.charging = status.status.battery.charging;
   model.light = Frontlight.present();

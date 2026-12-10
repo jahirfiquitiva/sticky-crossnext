@@ -1,4 +1,6 @@
 #pragma once
+#include <HalTiltSensor.h>
+
 #include <cstdint>
 namespace quickui {
 enum class Shortcut : uint8_t {
@@ -16,6 +18,8 @@ enum class Shortcut : uint8_t {
   Home,
   Settings,
   None,
+  // Tiles are saved as numbers, so a new one goes after None to keep saved slots the same.
+  Tilt,
   Count
 };
 inline constexpr int kSlots = 4;
@@ -23,6 +27,7 @@ inline constexpr int kSlots = 4;
 inline bool offered(Shortcut shortcut, bool light, bool temperature) {
   if (shortcut == Shortcut::Light) return light;
   if (shortcut == Shortcut::Warm) return light && temperature;
+  if (shortcut == Shortcut::Tilt) return halTiltSensor.isAvailable();
   return shortcut < Shortcut::Count;
 }
 // Whether the panel draws this tile. Home is left out on the Home screen itself.

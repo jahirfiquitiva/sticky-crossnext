@@ -59,6 +59,8 @@ inline const char* label(Shortcut shortcut, bool lightOn = true, bool warmOn = t
       return tr(STR_HOME_SHORTCUT);
     case Shortcut::Settings:
       return tr(STR_SETTINGS_TITLE);
+    case Shortcut::Tilt:
+      return tr(STR_TILT_PAGE_TURN);
     case Shortcut::None:
       return tr(STR_NONE_OPT);
     case Shortcut::Count:
@@ -81,6 +83,7 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
   static constexpr freeink::Icon power{64, 64, 32, settingsicons::QuickPowerBits};
   static constexpr freeink::Icon home{64, 64, 32, settingsicons::HomeBits};
   static constexpr freeink::Icon gear{64, 64, 32, settingsrowart::GearBits};
+  static constexpr freeink::Icon tilt{64, 64, 32, settingsicons::QuickTiltBits};
   switch (shortcut) {
     case Shortcut::Dark:
     case Shortcut::Sleep:
@@ -106,6 +109,8 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
       return home;
     case Shortcut::Settings:
       return gear;
+    case Shortcut::Tilt:
+      return tilt;
     case Shortcut::None:
     case Shortcut::Count:
       break;
@@ -129,7 +134,7 @@ struct Model {
   uint8_t shortcuts[4] = {0, 1, 2, 3};
   bluetoothui::State bluetooth = bluetoothui::State::Off;
   bool wifiConnected = false, charging = false, shadeBackdrop = true;
-  bool rotateRight = false;
+  bool rotateRight = false, tiltOn = false;
   bool light = true, temperature = true, night = false, touch = true, touchOn = true, lightOn = true;
   // The Home tile is left out on the Home screen itself.
   bool atHome = false;
@@ -348,7 +353,8 @@ void build(Screen& screen, const Model& model, Work& work) {
       work.button.state =
           (shortcut == Shortcut::Dark && model.night) || (shortcut == Shortcut::Wifi && model.wifiConnected) ||
                   (shortcut == Shortcut::Bluetooth && model.bluetooth == bluetoothui::State::Connected) ||
-                  (shortcut == Shortcut::Light && model.lightOn) || (shortcut == Shortcut::Warm && model.warmth > 0)
+                  (shortcut == Shortcut::Light && model.lightOn) || (shortcut == Shortcut::Warm && model.warmth > 0) ||
+                  (shortcut == Shortcut::Tilt && model.tiltOn)
               ? fui::StateChecked
               : fui::StateNormal;
       work.button.action = Tile;

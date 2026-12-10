@@ -22,8 +22,11 @@ void QuickSettingsConfigActivity::onBackButton() {
 void QuickSettingsConfigActivity::collectOptions() {
   optionCount = 0;
   for (int n = 0; n < int(quickui::Shortcut::Count); ++n)
-    if (quickui::offered(quickui::Shortcut(n), Frontlight.present(), Frontlight.hasColorTemperature()))
+    if (n != int(quickui::Shortcut::None) &&
+        quickui::offered(quickui::Shortcut(n), Frontlight.present(), Frontlight.hasColorTemperature()))
       options[optionCount++] = uint8_t(n);
+  // None is listed last, although Tilt is saved after it.
+  options[optionCount++] = uint8_t(quickui::Shortcut::None);
 }
 quickui::Shortcut QuickSettingsConfigActivity::shownAs(const int slot) const {
   const auto shortcut = quickui::Shortcut(SETTINGS.quickActions[slot]);
