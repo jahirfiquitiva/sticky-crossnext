@@ -58,3 +58,58 @@ TEST(FootnoteExtractorTest, ExtractsInlineAnchorInsideParagraph) {
   EXPECT_EQ(out, "<p><span></span><span>[1]</span> Nội dung chú thích tiếng Việt.</p>");
 }
 
+TEST(FootnoteExtractorTest, ExtractsFollowingBlockAfterStandaloneAnchor) {
+  const std::string xhtml = R"(<html><body>
+<div class="footnotes">
+  <a id="fn1"></a>
+  <p>Standalone anchor note body.</p>
+  <a id="fn2"></a>
+  <p>Second note body.</p>
+</div>
+</body></html>)";
+
+  const std::string out = extractHtml(xhtml, "fn1");
+  EXPECT_EQ(out, "<span></span>\n  <p>Standalone anchor note body.</p>");
+}
+
+TEST(FootnoteExtractorTest, ExtractsInlineTextUntilNextAnchor) {
+  const std::string xhtml = R"(<html><body>
+<div class="footnotes">
+  <a id="fn1"></a> 1. First inline footnote.<br/>
+  <a id="fn2"></a> 2. Second inline footnote.
+</div>
+</body></html>)";
+
+  const std::string out = extractHtml(xhtml, "fn1");
+  EXPECT_EQ(out, "<span></span> 1. First inline footnote.<br/>\n  ");
+}
+
+TEST(FootnoteExtractorTest, ExtractsDefinitionTermAndDescription) {
+  const std::string xhtml = R"(<html><body>
+<dl>
+  <dt id="n1">Note 1</dt>
+  <dd>Definition list footnote explanation.</dd>
+  <dt id="n2">Note 2</dt>
+  <dd>Another explanation.</dd>
+</dl>
+</body></html>)";
+
+  const std::string out = extractHtml(xhtml, "n1");
+  EXPECT_EQ(out, "<p>Note 1</p><p>Definition list footnote explanation.</p>");
+}
+
+TEST(FootnoteExtractorTest, ExpandsHtmlEntitiesAndEscapesText) {
+  const std::string xhtml = R"(<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html><body>
+<p id="fn1">Tom &amp; Jerry &mdash; 1 &lt; 2&nbsp;ok.</p>
+</body></html>)";
+
+  const std::string out = extractHtml(xhtml, "fn1");
+  EXPECT_EQ(out, "<p>Tom &amp; Jerry \xE2\x80\x94 1 &lt; 2\xC2\xA0ok.</p>");
+}
+
+TEST(FootnoteExtractorTest, ReturnsEmptyWhenAnchorMissingOrEmptyText) {
+  const std::string xhtml = R"(<html><body><p id="empty">   </p></body></html>)";
+  EXPECT_TRUE(extractHtml(xhtml, "missing").empty());
+  EXPECT_TRUE(extractHtml(xhtml, "empty").empty());
+}
