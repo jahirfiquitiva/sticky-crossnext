@@ -48,3 +48,28 @@ class FootnotePopupActivity final : public Activity, protected UiAppHost {
   int measureSpan(int fontId, const char* text, size_t len) const;
   void drawBody(int fontId, int x, int startY) const;
   void turnPage(int delta);
+  void dismiss();
+  void activateShowInBook();
+
+  static void buildScreen(UiScreen& screen, void* context);
+
+  std::string title;
+  std::string html;
+  std::string plainText;
+  bool canShowInBook = false;
+
+  std::unique_ptr<Page> readingPage;
+  int readingFont = 0;
+  int readingX = 0;
+  int readingY = 0;
+  GfxRenderer::Orientation readingOrientation{};
+  freeink::ui::Rect anchorRect{};
+
+  std::vector<std::unique_ptr<Page>> pages;
+  std::vector<Line> lines;
+  int currentPage = 0;
+  int totalPages = 1;
+  int linesPerPage = 1;
+  int bodyFontId = 0;
+  ButtonNavigator buttonNavigator;
+};
