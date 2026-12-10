@@ -88,3 +88,36 @@ bool resolveEpubLink(const Epub& epub, const int currentSpineIndex, const std::s
 }
 
 ExtractedFootnote extractEpubFootnote(const Epub& epub, const int currentSpineIndex, const std::string& href) {
+  ExtractedFootnote result;
+  if (!resolveEpubLink(epub, currentSpineIndex, href, result.targetSpineIndex, result.targetItemPath, result.anchor)) {
+    return result;
+  }
+
+  // Anchorless links to large chapters (e.g. inline HTML TOC links) should jump
+  // directly rather than previewing a whole chapter in a footnote popup.
+  if (result.anchor.empty()) {
+    size_t itemSize = 0;
+    if (!epub.getItemSize(result.targetItemPath, &itemSize) || itemSize == 0 || itemSize > MAX_ANCHORLESS_NOTE_BYTES) {
+      return result;
+    }
+  }
+
+  FootnoteHtmlExtractor extractor(result.anchor);
+  FootnoteExtractorSink sink(extractor);
+  const bool streamed = epub.readItemContentsToStream(result.targetItemPath, sink, STREAM_CHUNK_SIZE,
+                                                      /*allowEarlyStop=*/true);
+  if (!streamed && !extractor.isDone()) {
+    LOG_DBG("FNT", "Stream failed for %s", result.targetItemPath.c_str());
+    return result;
+  }
+
+  if (!extractor.isDone() && !sink.failed()) {
+    extractor.feed("", 0, true);
+  }
+
+  if (extractor.hasResult()) {
+    result.found = true;
+    result.html = extractor.takeHtml();
+  }
+  return result;
+}
