@@ -22,6 +22,7 @@
 #include "apps_local/readerbars/ReaderBarsJson.h"
 #include "apps_local/readertext/BookTextPreferences.h"
 #include "apps_local/reading/ReadingGoal.h"
+#include "apps_local/ui/TouchLock.h"
 #include "fontIds.h"
 #include "util/InterfaceThemeStyle.h"
 #include "util/ParagraphIndentMigration.h"
@@ -479,6 +480,13 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
     if (!code.is<const char*>()) continue;
     for (uint8_t n = 0; n < getLanguageCount(); ++n)
       if (strcmp(code.as<const char*>(), LANGUAGE_CODES[n]) == 0) keyboardLanguageLayouts |= uint64_t{1} << n;
+  }
+
+  // On the Sticky, only holding both side keys unlocks touch, so a restart unlocks it too, for
+  // users who forget how.
+  if (touchlock::usesSideCombo() && touchScreenLocked) {
+    touchScreenLocked = 0;
+    needsResave = true;
   }
 
   if (needsResave) {

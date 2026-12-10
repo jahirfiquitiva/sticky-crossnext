@@ -29,12 +29,16 @@ void ConfirmationActivity::onEnter() {
                            : cancelLabel.empty() ? tr(STR_CANCEL)
                                                  : cancelLabel.c_str(),
                            confirmLabel.empty() ? tr(STR_CONFIRM) : confirmLabel.c_str()};
-  confirmPopup.show(heading.c_str(), body.c_str(), options, acknowledgeOnly ? 1 : 2, 0, [this](int idx) {
+  auto onSelect = [this](int idx) {
     ActivityResult res;
     res.isCancelled = (idx != 1);
     setResult(std::move(res));
     finish();
-  });
+  };
+  if (messageBody)
+    confirmPopup.showMessage(heading.c_str(), body.c_str(), options, acknowledgeOnly ? 1 : 2, 0, std::move(onSelect));
+  else
+    confirmPopup.show(heading.c_str(), body.c_str(), options, acknowledgeOnly ? 1 : 2, 0, std::move(onSelect));
 
   requestUpdate(true);
 }

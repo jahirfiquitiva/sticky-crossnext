@@ -69,6 +69,14 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
     if (readerSides & 2u) suppressedNavigationReleases |= uint8_t(1u << HalGPIO::BTN_DOWN);
     homeAction = HomeButtonAction::ReaderMenu;
   }
+  touchLockComboFired = false;
+  if (touchlock::usesSideCombo()) {
+    const bool bothHeld = gpio.isPressed(HalGPIO::BTN_UP) && gpio.isPressed(HalGPIO::BTN_DOWN);
+    // Both side keys down is the lock combo, so neither opens the reader menu or turns a page.
+    if (bothHeld) readerMenuButtons.cancel();
+    touchLockComboFired = touchLockCombo.update(bothHeld, millis());
+    if (touchLockComboFired) swallowNextReleaseOfHeldButtons();
+  }
   if (gpio.hasTouch() && homeAction == HomeButtonAction::Ignore) {
     sideEvent =
         sideReleasedEvent(SETTINGS.sideLeftAction, SETTINGS.sideRightAction,
@@ -251,7 +259,7 @@ constexpr unsigned long TOUCH_HELD_OVERRIDE_WINDOW_MS = 250;
 
 bool MappedInputManager::hasTouch() const { return gpio.hasTouch(); }
 
-bool MappedInputManager::isTouchscreenLocked() const { return gpio.hasHomeKey() && SETTINGS.touchScreenLocked; }
+bool MappedInputManager::isTouchscreenLocked() const { return touchlock::supported() && SETTINGS.touchScreenLocked; }
 
 void MappedInputManager::rememberTouchHeldTime() const {
   touchHeldOverrideValid = true;

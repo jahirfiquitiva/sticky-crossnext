@@ -57,6 +57,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
     <img src="images/quick-settings.jpeg" alt="Quick settings open over Home, with Night Mode, Settings and Lock screen tiles" width="200">
   </p>
 
+- **Touchscreen lock**, from [@loitq07](https://github.com/loitq07): touch is ignored and the buttons keep working. Lock it with the **Lock screen** quick settings tile or **Settings > Controls > Lock touchscreen**. To unlock it, hold both side buttons for 1 second, or restart the Sticky.
 - **Go Home while reading**, from [@loitq07](https://github.com/loitq07): swipe up from the bottom edge, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
 
 ### Reading and display

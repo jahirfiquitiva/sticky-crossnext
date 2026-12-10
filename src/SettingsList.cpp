@@ -3,6 +3,8 @@
 #include <array>
 #include <utility>
 
+#include "apps_local/ui/TouchLock.h"
+
 void forEachBaseSetting(SettingVisitor visit, void* context) {
   const auto emit = [visit, context](SettingInfo info) {
     if (!BoardConfig::isX4Pro() && info.nameId == StrId::STR_DBL_CLICK_PWR_LIGHT) return;
@@ -13,9 +15,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
          info.nameId == StrId::STR_RIGHT_EDGE_LIGHT || info.nameId == StrId::STR_NEXT_PAGE_GESTURE ||
          info.nameId == StrId::STR_PREV_PAGE_GESTURE))
       return;
-    if (!BoardConfig::hasHomeKey() &&
-        (info.nameId == StrId::STR_TOUCHSCREEN_LOCK || info.nameId == StrId::STR_SHOW_READER_MENU))
-      return;
+    if (!touchlock::supported() && info.nameId == StrId::STR_TOUCHSCREEN_LOCK) return;
+    if (!BoardConfig::hasHomeKey() && info.nameId == StrId::STR_SHOW_READER_MENU) return;
     if (!BoardConfig::isSticky() && info.nameId == StrId::STR_CLEAN_UI_REFRESH) return;
     if (BoardConfig::hasTouch() &&
         (info.nameId == StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION || info.nameId == StrId::STR_SUNLIGHT_FADING_FIX ||

@@ -6,6 +6,7 @@
 #include <FontDecompressor.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
+#include <HalBuzzer.h>
 #include <HalClock.h>
 #include <HalDisplay.h>
 #include <HalFrontlight.h>
@@ -103,6 +104,7 @@ static constexpr uint64_t kTimerWakeMicros = static_cast<uint64_t>(CROSSPLAY_TIM
 #include "platform/UsbSerialJtagHandoff.h"
 #include "util/ButtonNavigator.h"
 #include "util/FileTimestamps.h"
+#include "util/KeySound.h"
 #include "util/LoopDeadline.h"
 #include "util/PluginEvents.h"
 #include "util/ScreenshotUtil.h"
@@ -1677,11 +1679,17 @@ void loop() {
   if (shortcutTitle) {
     openShelfShortcut(shortcutTitle);
   }
-  if (mappedInputManager.homeButtonAction() == HomeButtonAction::ToggleTouchscreen && gpio.hasHomeKey()) {
+  const bool touchLockCombo = mappedInputManager.wasTouchLockCombo();
+  if ((mappedInputManager.homeButtonAction() == HomeButtonAction::ToggleTouchscreen && gpio.hasHomeKey()) ||
+      touchLockCombo) {
     SETTINGS.touchScreenLocked = SETTINGS.touchScreenLocked ? 0 : 1;
     mappedInputManager.swallowCurrentTouch();
     mappedInputManager.resetHomeButtonInput();
     SETTINGS.saveToFile();
+    // The screen does not change, so the key sound tells users the lock changed: a long tone
+    // when touch turns off, and a click when it turns back on.
+    if (touchLockCombo && SETTINGS.touchScreenLocked) HalBuzzer::longPress(keysound::volume());
+    if (touchLockCombo && !SETTINGS.touchScreenLocked) HalBuzzer::click(keysound::volume());
     activityManager.requestUpdate();
   }
   const bool lightPanelOpen = std::strcmp(activityManager.currentActivityName(), "FrontlightPanel") == 0;

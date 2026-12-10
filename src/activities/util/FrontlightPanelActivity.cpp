@@ -21,6 +21,7 @@
 #include "../reader/ReaderUtils.h"
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
+#include "TouchLockHint.h"
 #include "activities/settings/BleSettingsActivity.h"
 #include "apps_local/power/FrontlightSchedule.h"
 #include "apps_local/power/PowerMenuActivity.h"
@@ -242,7 +243,11 @@ void FrontlightPanelActivity::runTile(const int idx) {
       openWifiSettings();
       break;
     case quickui::Shortcut::Lock:
-      if (!BoardConfig::hasHomeKey()) return;
+      if (!touchlock::supported()) return;
+      if (touchlockhint::needed()) {
+        promptTouchLockHint();
+        return;
+      }
       SETTINGS.touchScreenLocked = SETTINGS.touchScreenLocked ? 0 : 1;
       mappedInput.swallowCurrentTouch();
       mappedInput.resetHomeButtonInput();
@@ -282,6 +287,26 @@ void FrontlightPanelActivity::runTile(const int idx) {
     case quickui::Shortcut::Count:
       break;
   }
+}
+
+void FrontlightPanelActivity::promptTouchLockHint() {
+  persistLightSettings();
+  auto hint = touchlockhint::make(renderer, mappedInput);
+  if (!hint) return;
+  startActivityForResult(std::move(hint), [this](const ActivityResult& result) {
+    if (!result.isCancelled) {
+      touchlockhint::confirmLock(mappedInput);
+      close();
+      return;
+    }
+    RenderLock lock;
+    syncLightState(true);
+    renderer.clearScreen();
+    panelBottom = 0;
+    backdropPainted = false;
+    resetUi();
+    requestUpdate();
+  });
 }
 
 void FrontlightPanelActivity::adjustBrightness(const int delta) {
