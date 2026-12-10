@@ -262,6 +262,8 @@ class EpubReaderActivity final : public ReaderActivity {
   void writeMoreRowValue(int row, char* out, size_t size) const;
   void activateMoreRow(int row);
   void openFootnoteSelect(bool reopenMenuOnCancel);
+  void openLinkPopup(const std::string& href, const PageLink* link = nullptr, const char* label = nullptr);
+  void jumpToHrefWithReturn(const std::string& href);
   void openDictionaryWordSelect();
   void startClipSelection(int initialX = -1, int initialY = -1,
                           ClipSelectionActivity::Mode mode = ClipSelectionActivity::Mode::Clip);

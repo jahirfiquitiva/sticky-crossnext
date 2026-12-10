@@ -1,6 +1,7 @@
 #include "EpubReaderActivity.h"
 
 #include <BlePageTurner.h>
+#include <Epub/FootnoteExtractor.h>
 #include <Epub/Page.h>
 #include <Epub/WordWidthCache.h>
 #include <Epub/blocks/TextBlock.h>
@@ -45,6 +46,7 @@
 #include "EpubReaderFootnoteSelectActivity.h"
 #include "EpubReaderPercentSelectionActivity.h"
 #include "EpubReaderUtils.h"
+#include "FootnotePopupActivity.h"
 #include "KOReaderCredentialStore.h"
 #include "KOReaderDocumentId.h"
 #include "KOReaderSyncActivity.h"
@@ -601,13 +603,97 @@ void EpubReaderActivity::startClipSelection(const int initialX, const int initia
   });
 }
 
+void EpubReaderActivity::jumpToHrefWithReturn(const std::string& href) {
+  if (epub) {
+    RenderLock lock;
+    rememberContentsPosition({currentSpineIndex, static_cast<uint32_t>(chapterPosition().pageIndex),
+                              currentPageVisibleOffset.value_or(UINT32_MAX)});
+  }
+  navigateToHref(href, true);
+}
+
+void EpubReaderActivity::openLinkPopup(const std::string& href, const PageLink* link, const char* label) {
+  std::optional<RenderLock> lock;
+  if (!RenderLock::heldByCurrentTask()) lock.emplace();
+  releasePageReuse();
+
+  if (!epub || !section || section->currentPage < 0 || section->currentPage >= section->pageCount) {
+    jumpToHrefWithReturn(href);
+    return;
+  }
+
+  ExtractedFootnote extracted = extractEpubFootnote(*epub, currentSpineIndex, href);
+  if (!extracted.found) {
+    jumpToHrefWithReturn(href);
+    return;
+  }
+
+  const PageLink* resolvedLink = link;
+  if (!resolvedLink) {
+    for (const auto& candidate : currentPageLinks) {
+      if (strcmp(candidate.href, href.c_str()) == 0) {
+        resolvedLink = &candidate;
+        break;
+      }
+    }
+  }
+
+  const char* resolvedLabel = label;
+  if (!resolvedLabel || resolvedLabel[0] == '\0') {
+    for (const auto& fn : currentPageFootnotes) {
+      if (strcmp(fn.href, href.c_str()) == 0 && fn.number[0] != '\0') {
+        resolvedLabel = fn.number;
+        break;
+      }
+    }
+  }
+
+  std::string title = tr(STR_FOOTNOTE_TITLE);
+  if (resolvedLabel && resolvedLabel[0] != '\0') {
+    title.push_back(' ');
+    title.append(resolvedLabel);
+  }
+
+  auto page = section->loadPage(section->currentPage);
+  if (!page) {
+    jumpToHrefWithReturn(href);
+    return;
+  }
+
+  freeink::ui::Rect anchorRect{};
+  if (resolvedLink) {
+    anchorRect = {static_cast<int16_t>(resolvedLink->x + currentPageLinkMarginLeft),
+                  static_cast<int16_t>(resolvedLink->y + currentPageLinkMarginTop), resolvedLink->width,
+                  resolvedLink->height};
+  }
+
+  const bool canShowInBook = extracted.targetSpineIndex >= 0;
+  auto popup = makeUniqueNoThrow<FootnotePopupActivity>(renderer, mappedInput, std::move(title),
+                                                        std::move(extracted.html), canShowInBook);
+  if (!popup) {
+    LOG_ERR("ERA", "OOM: FootnotePopupActivity");
+    jumpToHrefWithReturn(href);
+    return;
+  }
+
+  popup->showOverPage(std::move(page), SETTINGS.getReaderFontId(), currentPageLinkMarginLeft, currentPageLinkMarginTop,
+                      anchorRect);
+  startActivityForResult(std::move(popup), [this, href](const ActivityResult& result) {
+    if (!result.isCancelled) {
+      jumpToHrefWithReturn(href);
+    } else {
+      requestUpdate();
+    }
+  });
+}
+
 void EpubReaderActivity::openFootnoteSelect(const bool reopenMenuOnCancel) {
   std::optional<RenderLock> lock;
   if (!RenderLock::heldByCurrentTask()) lock.emplace();
   releasePageReuse();
   if (!section || currentPageFootnotes.empty()) return;
   if (currentPageFootnotes.size() == 1) {
-    navigateToHref(currentPageFootnotes[0].href, true);
+    openLinkPopup(currentPageFootnotes[0].href, nullptr, currentPageFootnotes[0].number);
     return;
   }
 
@@ -635,8 +721,7 @@ void EpubReaderActivity::openFootnoteSelect(const bool reopenMenuOnCancel) {
       return;
     }
     const auto& footnoteResult = std::get<FootnoteResult>(result.data);
-    navigateToHref(footnoteResult.href, true);
-    requestUpdate();
+    openLinkPopup(footnoteResult.href);
   });
 }
 
@@ -963,7 +1048,7 @@ void EpubReaderActivity::loop() {
       const auto* link = EpubReaderUtils::linkAtPoint(currentPageLinks, touchX, touchY, currentPageLinkMarginLeft,
                                                       currentPageLinkMarginTop);
       if (link) {
-        navigateToHref(link->href, true);
+        openLinkPopup(link->href, link);
         haptic_feedback::touchAction();
         return;
       }
@@ -3286,6 +3371,12 @@ void EpubReaderActivity::renderStatusBar() {
   if (overlay == Overlay::None) renderContentsReturn();
 }
 void EpubReaderActivity::restoreContentsPosition(ContentsPosition position) {
+  if (footnoteDepth > 0) {
+    const auto& top = savedPositions[footnoteDepth - 1];
+    if (top.spineIndex == position.spine && top.pageNumber == static_cast<int>(position.page)) {
+      footnoteDepth--;
+    }
+  }
   clearDeferredReposition();
   pendingAnchor.clear();
   pendingPageJump.reset();
@@ -4522,16 +4613,11 @@ void EpubReaderActivity::navigateToHref(const std::string& hrefStr, const bool s
   if (!RenderLock::heldByCurrentTask()) lock.emplace();
   if (!epub) return;
 
+  int targetSpineIndex = -1;
+  std::string targetItemPath;
   std::string anchor;
-  const auto hashPos = hrefStr.find('#');
-  if (hashPos != std::string::npos && hashPos + 1 < hrefStr.size()) {
-    anchor = hrefStr.substr(hashPos + 1);
-  }
-
-  bool sameFile = !hrefStr.empty() && hrefStr[0] == '#';
-  int targetSpineIndex = sameFile ? currentSpineIndex : epub->resolveHrefToSpineIndex(hrefStr);
-
-  if (targetSpineIndex < 0) {
+  if (!resolveEpubLink(*epub, currentSpineIndex, hrefStr, targetSpineIndex, targetItemPath, anchor) ||
+      targetSpineIndex < 0) {
     LOG_DBG("ERS", "Could not resolve href: %s", hrefStr.c_str());
     return;
   }
@@ -4606,6 +4692,7 @@ void EpubReaderActivity::loadLinkStack() {
 }
 
 void EpubReaderActivity::restoreSavedPosition() {
+  clearContentsReturn();
   if (footnoteDepth <= 0) return;
   footnoteDepth--;
   const auto& pos = savedPositions[footnoteDepth];

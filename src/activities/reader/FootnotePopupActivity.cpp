@@ -313,3 +313,28 @@ void FootnotePopupActivity::turnPage(const int delta) {
   requestUpdate();
 }
 
+void FootnotePopupActivity::dismiss() {
+  ActivityResult result;
+  result.isCancelled = true;
+  setResult(std::move(result));
+  finish();
+}
+
+void FootnotePopupActivity::activateShowInBook() {
+  ActivityResult result;
+  result.isCancelled = false;
+  setResult(std::move(result));
+  finish();
+}
+
+void FootnotePopupActivity::buildScreen(UiScreen& screen, void* context) {
+  auto& self = *static_cast<FootnotePopupActivity*>(context);
+  pixelui::FontScope fonts(self.uiTarget, self.renderer, I18N.getLanguage() != Language::EN);
+  footnoteui::Model model;
+  model.title = self.title.c_str();
+  model.page = self.currentPage + 1;
+  model.pages = self.totalPages;
+  model.canShowInBook = self.canShowInBook;
+  model.rounded = ::chrome::lightHeader;
+  footnoteui::buildOverlay(screen, self.screenLayout(), model);
+}
