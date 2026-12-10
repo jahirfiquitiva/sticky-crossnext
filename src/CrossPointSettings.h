@@ -399,6 +399,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t menuFontItemOverrides[menufont::kItemCount]{};
   // Sunlight fading compensation
   uint8_t fadingFix = 0;
+  // Cleaner refreshes on Home, lists, images and sleep screens (Sticky only, 0 = off)
+  uint8_t cleanUiRefresh = 0;
   // Power button return from footnotes (1 = enabled, 0 = disabled)
   uint8_t pwrBtnFootnoteBack = 1;
   // Use book's embedded CSS styles for EPUB rendering (1 = enabled, 0 = disabled)

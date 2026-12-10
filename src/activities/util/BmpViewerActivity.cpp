@@ -39,6 +39,16 @@ RenderConfig fitImage(const ImageDimensions& dimensions, const GfxRenderer& rend
   config.useExactDimensions = true;
   return config;
 }
+
+// The clean screen refresh setting trades a flash for less of the previous screen showing through.
+HalDisplay::RefreshMode imageRefresh() {
+  return SETTINGS.cleanUiRefresh ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH;
+}
+
+// The absolute gray paint has no base pass of its own, so we clean with a full refresh first.
+void cleanBeforeAbsoluteGray(GfxRenderer& renderer) {
+  if (SETTINGS.cleanUiRefresh) renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+}
 }  // namespace
 
 BmpViewerActivity::BmpViewerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string path)
@@ -126,11 +136,12 @@ bool BmpViewerActivity::renderImage() {
 
   if (!drawImage()) return false;
   if (!jpeg) {
-    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    renderer.displayBuffer(imageRefresh());
     return true;
   }
 
   const bool absolute = renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
+  if (absolute) cleanBeforeAbsoluteGray(renderer);
   if (absolute && !renderer.displayGrayscaleBase(HalDisplay::GrayscaleMode::Absolute)) return false;
   if (!absolute) renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);
   bool ready = true;
@@ -186,9 +197,9 @@ void BmpViewerActivity::onEnter() {
   HalFile file;
   // 1. Open the BMP file
   if (Storage.openFileForRead("BMP", filePath, file)) {
-    Bitmap bitmap(file, true,
-                  renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported() &&
-                      display.isSsdController());
+    Bitmap bitmap(
+        file, true,
+        renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported() && display.isSsdController());
 
     // 2. Parse headers to get dimensions
     if (bitmap.parseHeaders() == BmpReaderError::Ok) {
@@ -236,6 +247,7 @@ void BmpViewerActivity::onEnter() {
       GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       if (bitmap.hasGreyscale()) {
         const bool absolute = renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
+        if (absolute) cleanBeforeAbsoluteGray(renderer);
         if (absolute && !renderer.displayGrayscaleBase(HalDisplay::GrayscaleMode::Absolute)) return;
         if (!absolute) renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);
         bool planesReady = true;
@@ -273,7 +285,7 @@ void BmpViewerActivity::onEnter() {
         renderer.cleanupGrayscaleWithFrameBuffer();
         if (!planesReady) renderer.displayBuffer(HalDisplay::HALF_REFRESH);
       } else {
-        renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+        renderer.displayBuffer(imageRefresh());
       }
 
     } else {

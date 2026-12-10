@@ -48,6 +48,7 @@ inline freeink::ui::BitmapRef rowIcon(StrId name) {
     case StrId::STR_HIDE_BATTERY:
       return BatteryOff;
     case StrId::STR_REFRESH_FREQ:
+    case StrId::STR_CLEAN_UI_REFRESH:
       return Refresh;
     case StrId::STR_RESTORE_LIGHT_ON_WAKE:
       return Sun;

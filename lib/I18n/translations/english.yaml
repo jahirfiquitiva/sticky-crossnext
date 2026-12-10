@@ -9224,3 +9224,5 @@ STR_STICKY_APP_DELETE_CONFIRM: "Delete %s from the card? You can download it aga
 STR_KEY_SOUND_QUIET_HOURS: "Quiet hours"
 STR_KEY_SOUND_QUIET_START: "Start"
 STR_KEY_SOUND_QUIET_END: "End"
+STR_CLEAN_UI_REFRESH: "Clean screen refresh"
+STR_CLEAN_UI_REFRESH_HELP: "Cleaner refreshes on Home, menus, images and sleep screens to reduce ghosting. The screen flashes more and uses more battery"

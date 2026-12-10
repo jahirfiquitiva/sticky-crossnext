@@ -9166,3 +9166,5 @@ STR_STICKY_APP_DELETE_CONFIRM: "¿Eliminar %s de la tarjeta? Puedes descargarla 
 STR_KEY_SOUND_QUIET_HOURS: "Horas de silencio"
 STR_KEY_SOUND_QUIET_START: "Inicio"
 STR_KEY_SOUND_QUIET_END: "Fin"
+STR_CLEAN_UI_REFRESH: "Refresco limpio de pantalla"
+STR_CLEAN_UI_REFRESH_HELP: "Refrescos más limpios en Inicio, menús, imágenes y pantallas de reposo para reducir el efecto fantasma. La pantalla parpadea más y usa más batería"

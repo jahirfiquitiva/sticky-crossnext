@@ -16,6 +16,7 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
     if (!BoardConfig::hasHomeKey() &&
         (info.nameId == StrId::STR_TOUCHSCREEN_LOCK || info.nameId == StrId::STR_SHOW_READER_MENU))
       return;
+    if (!BoardConfig::isSticky() && info.nameId == StrId::STR_CLEAN_UI_REFRESH) return;
     if (BoardConfig::hasTouch() &&
         (info.nameId == StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION || info.nameId == StrId::STR_SUNLIGHT_FADING_FIX ||
          info.nameId == StrId::STR_BACK_SHORT_TO_FILE_BROWSER))
@@ -69,6 +70,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                          {StrId::STR_PAGES_1, StrId::STR_PAGES_5, StrId::STR_PAGES_10, StrId::STR_PAGES_15,
                           StrId::STR_PAGES_30, StrId::STR_NEVER},
                          "refreshFrequency", StrId::STR_CAT_DISPLAY));
+  emit(SettingInfo::Toggle(StrId::STR_CLEAN_UI_REFRESH, &CrossPointSettings::cleanUiRefresh, "cleanUiRefresh",
+                           StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Enum(
       StrId::STR_HOME_LAYOUT, &CrossPointSettings::homeLayout,
       {StrId::STR_HOME_FRAMED, StrId::STR_HOME_FOCUS_CAROUSEL, StrId::STR_HOME_BOOX, StrId::STR_HOME_LICORICE},
