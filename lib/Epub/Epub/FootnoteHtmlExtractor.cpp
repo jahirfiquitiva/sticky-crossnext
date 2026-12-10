@@ -248,3 +248,173 @@ void XMLCALL FootnoteHtmlExtractor::onStartElement(void* userData, const XML_Cha
         return;
       }
     }
+
+    bool insideList = false;
+    for (const auto& open : self->capturedOpenTags_) {
+      if (open.rawTag == "ul" || open.rawTag == "ol") {
+        insideList = true;
+        break;
+      }
+    }
+    const bool atRoot = self->capturedOpenTags_.empty();
+    const char* emitted = mapEmittedTag(tag, atRoot, insideList);
+    self->appendOpeningTag(self->capturedHtml_, emitted, isVoid, dirAttr);
+    if (!isVoid) {
+      self->capturedOpenTags_.push_back({tag, emitted, curDepth});
+    }
+    return;
+  }
+
+  // Not yet capturing: check if this element matches the target anchor.
+  bool matched = false;
+  if (self->targetAnchor_.empty()) {
+    matched = (tag == "body");
+  } else {
+    matched = (idAttr && self->targetAnchor_ == idAttr) ||
+              (tag == "a" && nameAttr && self->targetAnchor_ == nameAttr);
+  }
+
+  if (matched) {
+    self->capturing_ = true;
+    self->capturedHtml_.clear();
+    self->capturedOpenTags_.clear();
+    self->capturedTextChars_ = 0;
+    self->sawFollowingContent_ = false;
+    self->followingBlockDepth_ = -1;
+    self->headingClosed_ = false;
+    self->sawFollowingBlock_ = false;
+    self->captureDt_ = false;
+    self->pendingDdAfterDt_ = false;
+
+    if (self->targetAnchor_.empty()) {
+      // Capture inner contents of <body>.
+      self->mode_ = CaptureMode::UntilDepthClose;
+      self->captureDepth_ = curDepth;
+      self->leafBuffer_.clear();
+      self->leafOpenTags_.clear();
+      self->leafBlockDepth_ = -1;
+      return;
+    }
+
+    if (leafBlock) {
+      self->mode_ = CaptureMode::UntilDepthClose;
+      self->captureDepth_ = curDepth;
+      self->captureDt_ = (tag == "dt");
+      const char* emitted = mapEmittedTag(tag, true, false);
+      self->appendOpeningTag(self->capturedHtml_, emitted, isVoid, dirAttr);
+      if (!isVoid) self->capturedOpenTags_.push_back({tag, emitted, curDepth});
+    } else if (heading) {
+      self->mode_ = CaptureMode::HeadingThenBlock;
+      self->captureDepth_ = curDepth;
+      self->captureParentDepth_ = curDepth - 1;
+      const char* emitted = mapEmittedTag(tag, true, false);
+      self->appendOpeningTag(self->capturedHtml_, emitted, isVoid, dirAttr);
+      if (!isVoid) self->capturedOpenTags_.push_back({tag, emitted, curDepth});
+    } else if (container) {
+      self->mode_ = CaptureMode::UntilDepthClose;
+      self->captureDepth_ = curDepth;
+      const char* emitted = mapEmittedTag(tag, true, false);
+      self->appendOpeningTag(self->capturedHtml_, emitted, isVoid, dirAttr);
+      if (!isVoid) self->capturedOpenTags_.push_back({tag, emitted, curDepth});
+    } else if (self->leafBlockDepth_ >= 0 && !self->leafBufferOverflowed_) {
+      // Inline anchor inside a buffered leaf block (e.g. <p><a id="fn1"/>Text</p>):
+      // promote capture to the enclosing leaf block.
+      self->mode_ = CaptureMode::UntilDepthClose;
+      self->captureDepth_ = self->leafBlockDepth_;
+      self->capturedHtml_ = std::move(self->leafBuffer_);
+      self->capturedOpenTags_ = std::move(self->leafOpenTags_);
+      self->capturedTextChars_ = self->leafTextChars_;
+      const bool insideList = std::any_of(self->capturedOpenTags_.begin(), self->capturedOpenTags_.end(),
+                                          [](const OpenTag& t) { return t.rawTag == "ul" || t.rawTag == "ol"; });
+      const char* emitted = mapEmittedTag(tag, self->capturedOpenTags_.empty(), insideList);
+      self->appendOpeningTag(self->capturedHtml_, emitted, isVoid, dirAttr);
+      if (!isVoid) self->capturedOpenTags_.push_back({tag, emitted, curDepth});
+    } else {
+      // Inline anchor directly inside a container or body.
+      self->mode_ = CaptureMode::FollowingSibling;
+      self->captureParentDepth_ = curDepth - 1;
+      const char* emitted = mapEmittedTag(tag, true, false);
+      self->appendOpeningTag(self->capturedHtml_, emitted, isVoid, dirAttr);
+      if (!isVoid) self->capturedOpenTags_.push_back({tag, emitted, curDepth});
+    }
+
+    self->leafBuffer_.clear();
+    self->leafTextChars_ = 0;
+    self->leafOpenTags_.clear();
+    self->leafBlockDepth_ = -1;
+    self->leafBufferOverflowed_ = false;
+    return;
+  }
+
+  // Update leaf-block rollback buffer while searching for targetAnchor_.
+  if (leafBlock) {
+    self->leafBlockDepth_ = curDepth;
+    self->leafBufferOverflowed_ = false;
+    self->leafBuffer_.clear();
+    self->leafTextChars_ = 0;
+    self->leafOpenTags_.clear();
+    const char* emitted = mapEmittedTag(tag, true, false);
+    self->appendOpeningTag(self->leafBuffer_, emitted, isVoid, dirAttr);
+    if (!isVoid) self->leafOpenTags_.push_back({tag, emitted, curDepth});
+  } else if (self->leafBlockDepth_ >= 0 && !self->leafBufferOverflowed_) {
+    if (self->leafBuffer_.size() >= MAX_LEAF_BUFFER_BYTES) {
+      self->leafBufferOverflowed_ = true;
+      self->leafBuffer_.clear();
+      self->leafOpenTags_.clear();
+    } else {
+      const char* emitted = mapEmittedTag(tag, self->leafOpenTags_.empty(), false);
+      self->appendOpeningTag(self->leafBuffer_, emitted, isVoid, dirAttr);
+      if (!isVoid) self->leafOpenTags_.push_back({tag, emitted, curDepth});
+    }
+  }
+}
+
+void XMLCALL FootnoteHtmlExtractor::onEndElement(void* userData, const XML_Char* name) {
+  auto* self = static_cast<FootnoteHtmlExtractor*>(userData);
+  if (self->done_) return;
+
+  const int curDepth = --self->depth_;
+  if (self->inSkipped_) {
+    if (curDepth == self->skipDepth_) {
+      self->inSkipped_ = false;
+    }
+    return;
+  }
+
+  const std::string tag = toLowerAscii(name);
+  const bool isVoid = isVoidHtmlTag(tag);
+
+  if (self->pendingDdAfterDt_) {
+    if (curDepth <= self->captureParentDepth_) {
+      self->finishCapture();
+    }
+    return;
+  }
+
+  if (self->capturing_) {
+    if (!isVoid && !self->capturedOpenTags_.empty() && self->capturedOpenTags_.back().depth == curDepth) {
+      const auto open = std::move(self->capturedOpenTags_.back());
+      self->capturedOpenTags_.pop_back();
+      if (!open.emittedTag.empty() && self->capturedHtml_.size() < MAX_CAPTURE_BYTES + 128) {
+        self->capturedHtml_.append("</");
+        self->capturedHtml_.append(open.emittedTag);
+        self->capturedHtml_.push_back('>');
+      }
+    }
+
+    if (self->mode_ == CaptureMode::UntilDepthClose) {
+      if (curDepth == self->captureDepth_) {
+        if (self->captureDt_) {
+          self->pendingDdAfterDt_ = true;
+          self->captureParentDepth_ = curDepth - 1;
+          self->captureDt_ = false;
+        } else {
+          self->finishCapture();
+        }
+      }
+    } else if (self->mode_ == CaptureMode::HeadingThenBlock) {
+      if (curDepth == self->captureDepth_) {
+        self->headingClosed_ = true;
+      } else if (self->sawFollowingBlock_ && curDepth == self->followingBlockDepth_) {
+        self->finishCapture();
+      } else if (curDepth <= self->captureParentDepth_) {
