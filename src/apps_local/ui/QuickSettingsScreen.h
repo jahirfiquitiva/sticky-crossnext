@@ -61,6 +61,8 @@ inline const char* label(Shortcut shortcut, bool lightOn = true, bool warmOn = t
       return tr(STR_SETTINGS_TITLE);
     case Shortcut::Tilt:
       return tr(STR_QUICK_TILT);
+    case Shortcut::PowerMenu:
+      return tr(STR_QUICK_POWER_MENU);
     case Shortcut::None:
       return tr(STR_NONE_OPT);
     case Shortcut::Count:
@@ -81,6 +83,7 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
   static constexpr freeink::Icon bluetooth{64, 64, 32, settingsicons::QuickBluetoothBits};
   static constexpr freeink::Icon touch{64, 64, 32, settingsicons::TouchBits};
   static constexpr freeink::Icon touchOff{64, 64, 32, settingsicons::QuickTouchOffBits};
+  static constexpr freeink::Icon powerMenu{64, 64, 32, settingsicons::PowerLongBits};
   static constexpr freeink::Icon power{64, 64, 32, settingsicons::QuickPowerBits};
   static constexpr freeink::Icon home{64, 64, 32, settingsicons::HomeBits};
   static constexpr freeink::Icon gear{64, 64, 32, settingsrowart::GearBits};
@@ -113,6 +116,8 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
       return gear;
     case Shortcut::Tilt:
       return on ? tilt : tiltOff;
+    case Shortcut::PowerMenu:
+      return powerMenu;
     case Shortcut::None:
     case Shortcut::Count:
       break;

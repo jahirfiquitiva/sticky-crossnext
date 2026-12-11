@@ -47,7 +47,8 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 - **Key sounds**, from [@loitq07](https://github.com/loitq07): a click from the buzzer on every key press and tap, including the header's Back arrow. Off by default.
 - **Quiet hours**: key sounds turn off between a start and an end time you choose, such as overnight.
 - **Quick settings**: swipe down from the top edge to open them, as in [@loitq07](https://github.com/loitq07)'s build.
-  - Each tile can be **Home**, **Settings**, **Tilt page turn** or **None**, along with CrossNext's own tiles.
+  - Each tile can be **Home**, **Settings**, **Tilt page turn**, **Power menu** or **None**, along with CrossNext's own tiles.
+  - The **Power menu** tile opens the same menu as a long press on the power button: Sleep, Power off and Restart.
   - The **Tilt page turn** tile turns on or off turning pages by tilting the Sticky. Its icon is from [@loitq07](https://github.com/loitq07)'s build.
   - Light and Warmth are hidden, because the Sticky has no front light, and Home is hidden on the Home screen.
   - If every tile is set to None, swiping down does nothing.

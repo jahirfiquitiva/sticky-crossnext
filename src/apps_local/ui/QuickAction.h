@@ -20,6 +20,7 @@ enum class Shortcut : uint8_t {
   None,
   // Tiles are saved as numbers, so a new one goes after None to keep saved slots the same.
   Tilt,
+  PowerMenu,
   Count
 };
 inline constexpr int kSlots = 4;

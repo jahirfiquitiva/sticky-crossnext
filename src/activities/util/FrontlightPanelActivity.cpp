@@ -283,6 +283,9 @@ void FrontlightPanelActivity::runTile(const int idx) {
       SETTINGS.saveToFile();
       requestUpdate();
       break;
+    case quickui::Shortcut::PowerMenu:
+      openPowerMenu();
+      return;
     case quickui::Shortcut::None:
     case quickui::Shortcut::Count:
       break;
@@ -383,6 +386,17 @@ void FrontlightPanelActivity::openBluetoothSettings() {
   auto next = makeUniqueNoThrow<BleSettingsActivity>(renderer, mappedInput);
   if (!next) {
     LOG_ERR("QUICK", "OOM: Bluetooth settings");
+    return;
+  }
+  startActivityForResult(std::move(next), [this](const ActivityResult&) { close(); });
+}
+
+// The same menu as a long press on the power button. Its choice runs after the panel closes.
+void FrontlightPanelActivity::openPowerMenu() {
+  persistLightSettings();
+  auto next = makeUniqueNoThrow<PowerMenuActivity>(renderer, mappedInput);
+  if (!next) {
+    LOG_ERR("QUICK", "OOM: power menu");
     return;
   }
   startActivityForResult(std::move(next), [this](const ActivityResult&) { close(); });

@@ -70,6 +70,7 @@ class FrontlightPanelActivity final : public Activity, private UiAppHost {
   void toggleWarmth();
   void runTile(int idx);
   void openBluetoothSettings();
+  void openPowerMenu();
   void openWifiSettings();
   // Explains how to unlock on the Sticky before touch stops working.
   void promptTouchLockHint();

@@ -9232,3 +9232,4 @@ STR_TOUCH_LOCK_HINT_BODY: "The screen will ignore touch, and the buttons keep wo
 STR_TOUCH_LOCK_CONFIRM: "Continue"
 STR_QUICK_NIGHT_MODE: "Night mode"
 STR_QUICK_TILT: "Tilt page turn"
+STR_QUICK_POWER_MENU: "Power menu"
