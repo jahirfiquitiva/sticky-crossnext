@@ -1,0 +1,121 @@
+name: Sticky CrossNext release
+
+# Pushing a tag such as v2.1.0-sticky.2 builds the Sticky and X4 Pro firmware and creates a draft
+# release with both, to review and publish by hand. The update files keep the names the firmware's
+# updater asks for: firmware-sticky.bin and firmware-x4pro.bin.
+on:
+  push:
+    tags: ['v*-sticky.*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'jahirfiquitiva/sticky-crossnext'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - pio_env: gh_release_sticky
+            board: sticky
+            factory_suffix: factory
+          - pio_env: gh_release_x4pro
+            board: x4pro
+            factory_suffix: x4pro-factory
+    steps:
+      - uses: actions/checkout@v6
+
+      # A tag that does not match the version would publish firmware that reports another version,
+      # and the updater would keep offering it.
+      - name: Check the tag matches the firmware version
+        run: |
+          python3 - <<'EOF'
+          import configparser, os, sys
+          ini = configparser.ConfigParser(interpolation=None, strict=False, inline_comment_prefixes=(";",))
+          ini.read("platformio.ini")
+          expected = f"v{ini['crossplay']['version']}-sticky.{ini['sticky']['revision']}"
+          if os.environ["GITHUB_REF_NAME"] != expected:
+              sys.exit(f"The tag is {os.environ['GITHUB_REF_NAME']}, but platformio.ini builds {expected}")
+          EOF
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "latest"
+          enable-cache: false
+
+      # The same PlatformIO setup as CrossNext's release.yml.
+      - name: Install PlatformIO Core
+        run: |
+          uv pip install --system -U https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
+          uv pip install --system -U "littlefs-python>=0.16.0" "fatfs-ng>=0.1.14" "pyyaml>=6.0.2" \
+            "rich-click>=1.8.6" "zopfli>=0.2.2" "intelhex>=2.3.0" "rich>=14.0.0" "urllib3<2" \
+            "cryptography>=45.0.3" "certifi>=2025.8.3" "ecdsa>=0.19.1" "bitstring>=4.3.1" \
+            "reedsolo>=1.5.3,<1.8" "esp-idf-size>=2.0.0" "esp-coredump>=1.14.0"
+          uv pip install --system -r requirements.txt
+
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-${{ runner.os }}-
+
+      - name: Pin pioarduino core inside the platform penv
+        env:
+          PIO_ENV: ${{ matrix.pio_env }}
+        run: |
+          set -euo pipefail
+          pio pkg install -e "$PIO_ENV"
+          uv pip install --python ~/.platformio/penv/bin/python "pioarduino==6.1.19"
+
+      - name: Build
+        run: pio run -e ${{ matrix.pio_env }} -j1
+
+      - name: Name the release files
+        run: |
+          mkdir dist
+          cp ".pio/build/${{ matrix.pio_env }}/firmware.factory.bin" \
+            "dist/sticky-crossnext-${GITHUB_REF_NAME#v}-${{ matrix.factory_suffix }}.bin"
+          cp ".pio/build/${{ matrix.pio_env }}/firmware.bin" "dist/firmware-${{ matrix.board }}.bin"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.board }}
+          path: dist/*.bin
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > notes.md <<EOF
+          > [!WARNING]
+          > The X4 Pro firmware has never been tested on an X4 Pro. Back up your X4 Pro's flash and microSD card before you install it, so you can restore them if it does not work.
+
+          ## Files
+
+          | Device | First install over USB | Update from the microSD card or online |
+          | --- | --- | --- |
+          | reTerminal Sticky | \`sticky-crossnext-${TAG#v}-factory.bin\` | \`firmware-sticky.bin\` |
+          | X4 Pro | \`sticky-crossnext-${TAG#v}-x4pro-factory.bin\` | \`firmware-x4pro.bin\` |
+          EOF
+          gh release create "$TAG" dist/*.bin --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Sticky CrossNext ${TAG#v}" --notes-file notes.md

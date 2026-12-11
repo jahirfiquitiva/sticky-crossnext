@@ -45,7 +45,7 @@ After the rebase:
 
 ## Versioning
 
-The firmware version is CrossNext's version followed by our release number, such as `2.1.0-sticky.1`. Our number is `revision` in the `[sticky]` section of `platformio.ini`. Raise it by 1 for each release of ours. The Sticky and X4 Pro builds both use it, and the updater offers a release with a higher revision.
+The firmware version is CrossNext's version followed by our release number, such as `2.1.0-sticky.1`. Our number is `revision` in the `[sticky]` section of `platformio.ini`. Raise it by 1 for each release of ours, then push a tag with the same version, such as `v2.1.0-sticky.2`, to create the draft release. The Sticky and X4 Pro builds both use it, and the updater offers a release with a higher revision.
 
 ## Changes to upstream files
 
@@ -94,6 +94,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | --- | --- |
 | `STICKY.md` | This file |
 | `src/network/StickyVersion.h` | Compares the revision in versions such as `2.1.0-sticky.2`, so the updater offers our next release |
+| `.github/workflows/sticky-release.yml` | Pushing a tag such as `v2.1.0-sticky.2` builds the Sticky and X4 Pro firmware and creates a draft release with both, after checking the tag matches the version in `platformio.ini` |
 | `.github/README.md`, `.github/images/` | The README GitHub shows for this repository, its screenshots, and the logo at its top. It is in `.github/` so CrossNext's own `README.md` stays untouched and never conflicts on a rebase |
 | `docs/flashing-sticky.md` | Backing up, flashing and restoring the Sticky |
 | `docs/apps/homeassistant.md` | Setting up the Home Assistant app |

@@ -112,12 +112,14 @@ Everything else comes from CrossNext as it is, so CrossNext's [documentation](..
 Read [Flashing the Sticky](../docs/flashing-sticky.md) before you start. It has each step with the exact commands:
 
 1. Back up the microSD card and the whole flash, so you can always go back to the firmware you have now.
-2. Download the `-factory.bin` file from the [latest release](https://github.com/jahirfiquitiva/sticky-crossnext/releases/latest), or build the firmware yourself.
+2. Download `sticky-crossnext-<version>-factory.bin` from the [latest release](https://github.com/jahirfiquitiva/sticky-crossnext/releases/latest), or build the firmware yourself.
 3. Flash it over USB.
 4. Go through the hardware checklist.
 5. Install the [game and app resources](../docs/flashing-sticky.md#game-and-app-resources) if you want Reading Adventure, PET or The Intercept.
 
-Once this firmware is installed, later releases can be installed from the microSD card with **Settings > System > Update firmware**, using the release's other `.bin` file, or `firmware.bin` from your own build.
+Once this firmware is installed, later releases can be installed over Wi-Fi with **Settings > System > Check for Updates**, or from the microSD card with **Settings > System > Update firmware**, using the release's `firmware-sticky.bin` or `firmware.bin` from your own build.
+
+Each release also has an X4 Pro build, `sticky-crossnext-<version>-x4pro-factory.bin` and `firmware-x4pro.bin`. It has never been tested on an X4 Pro, so please back up its flash and microSD card first.
 
 ## Build from source
 
