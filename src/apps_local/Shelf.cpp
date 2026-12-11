@@ -490,6 +490,8 @@ const char* label(const char* stableTitle) {
   if (std::strcmp(stableTitle, "NOTES") == 0) return tr(STR_UI_NOTES_E69FC1);
   if (std::strcmp(stableTitle, "HABITS") == 0) return tr(STR_UI_HABITS_630758);
   if (std::strcmp(stableTitle, "HOME ASSISTANT") == 0) return tr(STR_HA_TITLE);
+  // PocketPlay's Secret Keeper is this game under another name, so both names help people find it.
+  if (std::strcmp(stableTitle, "INSIDER") == 0) return tr(STR_INSIDER_SHELF);
   if (std::strcmp(stableTitle, "Games") == 0) return tr(STR_SHORT_GAMES);
   if (std::strcmp(stableTitle, "Apps") == 0) return tr(STR_HOME_APPS);
 #ifdef CONFIG_ELF_LOADER
