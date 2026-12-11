@@ -2963,7 +2963,7 @@ STR_QUICK_LIGHT_OFF: "Apagar luz"
 
 STR_QUICK_LIGHT_ON: "Encender luz"
 
-STR_QUICK_LOCK: "Bloquear pantalla"
+STR_QUICK_LOCK: "Ignorar toques"
 
 STR_READER_RETURN: "Listo"
 STR_READER_RETURN_POSITION: "Regresar"
@@ -4175,7 +4175,7 @@ STR_CAR_TIER_HINT3: "1–2 culpables y pistas enlazadas."
 
 STR_READER_BOTTOM_SHEET: "Desplegable de lectura"
 STR_TOGGLE_TOUCHSCREEN: "Bloquear/desbloquear touch"
-STR_TOUCHSCREEN_LOCK: "Bloquear pantalla táctil"
+STR_TOUCHSCREEN_LOCK: "Ignorar toques"
 
 STR_HOME_OPEN_SHORTCUT: "Abrir juego o app"
 STR_HOME_SHORTCUT_TARGET: "Destino del atajo"
@@ -9170,5 +9170,5 @@ STR_CLEAN_UI_REFRESH: "Refresco limpio de pantalla"
 STR_CLEAN_UI_REFRESH_HELP: "Refrescos más limpios en Inicio, menús, imágenes y pantallas de reposo para reducir el efecto fantasma. La pantalla parpadea más y usa más batería"
 STR_FOOTNOTE_TITLE: "Nota al pie"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Ver en el libro"
-STR_TOUCH_LOCK_HINT_BODY: "La pantalla ignorará el tacto, y los botones seguirán funcionando. Para desbloquearla, mantén presionados ambos botones laterales durante 1 segundo. Reiniciar también la desbloquea."
-STR_TOUCH_LOCK_CONFIRM: "Bloquear"
+STR_TOUCH_LOCK_HINT_BODY: "La pantalla ignorará los toques, y los botones seguirán funcionando. Para volver a usar la pantalla táctil, mantén presionados ambos botones laterales durante 1 segundo. Reiniciar también la reactiva."
+STR_TOUCH_LOCK_CONFIRM: "Ignorar"

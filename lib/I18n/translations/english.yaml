@@ -2979,7 +2979,7 @@ STR_QUICK_LIGHT_OFF: "Light off"
 
 STR_QUICK_LIGHT_ON: "Light on"
 
-STR_QUICK_LOCK: "Lock screen"
+STR_QUICK_LOCK: "Ignore touch"
 
 STR_READER_RETURN: "Back to reading"
 STR_READER_RETURN_POSITION: "Return"
@@ -4209,7 +4209,7 @@ STR_CAR_TIER_HINT3: "1–2 culprits; linked statements."
 
 STR_READER_BOTTOM_SHEET: "Reader bottom sheet"
 STR_TOGGLE_TOUCHSCREEN: "Lock/unlock touchscreen"
-STR_TOUCHSCREEN_LOCK: "Lock touchscreen"
+STR_TOUCHSCREEN_LOCK: "Ignore touch"
 
 STR_HOME_OPEN_SHORTCUT: "Open game or app"
 STR_HOME_SHORTCUT_TARGET: "Shortcut destination"
@@ -9228,5 +9228,5 @@ STR_CLEAN_UI_REFRESH: "Clean screen refresh"
 STR_CLEAN_UI_REFRESH_HELP: "Cleaner refreshes on Home, menus, images and sleep screens to reduce ghosting. The screen flashes more and uses more battery"
 STR_FOOTNOTE_TITLE: "Footnote"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Show in book"
-STR_TOUCH_LOCK_HINT_BODY: "Touch will be ignored, and the buttons keep working. To unlock it, hold both side buttons together for about 1 second. Restarting also unlocks it."
-STR_TOUCH_LOCK_CONFIRM: "Lock"
+STR_TOUCH_LOCK_HINT_BODY: "The screen will ignore touch, and the buttons keep working. To use touch again, hold both side buttons together for about 1 second. Restarting also turns touch back on."
+STR_TOUCH_LOCK_CONFIRM: "Ignore"
