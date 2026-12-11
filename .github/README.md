@@ -57,7 +57,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
     <img src="images/quick-settings.jpeg" alt="Quick settings open over Home, with Night Mode, Settings and Lock screen tiles" width="200">
   </p>
 
-- **Ignore touch**, from [@loitq07](https://github.com/loitq07): the screen ignores touch and the buttons keep working. Turn it on with the **Ignore touch** quick settings tile or **Settings > Controls > Ignore touch**. To use touch again, hold both side buttons for 1 second, or restart the Sticky.
+- **Ignore touch**, from [@loitq07](https://github.com/loitq07): the screen ignores touch and the buttons keep working. Turn it on with the **Ignore touch** quick settings tile, which always shows while reading, or **Settings > Controls > Ignore touch**. To use touch again, hold both side buttons for 1 second, or restart the Sticky.
 - **Go Home while reading**, from [@loitq07](https://github.com/loitq07): swipe up from the bottom edge, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
 
 ### Reading and display
