@@ -19,9 +19,11 @@
 #include "../apps_local/Shelf.h"
 #include "../apps_local/ui/BackButton.h"
 #include "../apps_local/ui/Dashboard.h"
+#include "../apps_local/ui/ExtraIcons.h"
 #include "../apps_local/ui/FitText.h"
 #include "../apps_local/ui/PixelMenuTheme.h"
 #include "../apps_local/ui/ToyboxFonts.h"
+#include "../apps_local/ui/ToyboxIcons.h"
 #include "../components/SideButtonNavigation.h"
 #include "../util/KeySound.h"
 #include "StickyAppFiles.h"
@@ -78,14 +80,20 @@ bool filePath(const char* name, char* out, const size_t size) {
 
 StickyRect hostContent() { return content; }
 
-void hostHeader(const char* title) {
+void hostHeaderIcon(const char* title, const int icon, const int action) {
   if (!screen) return;
   pixelui::Header header;
   header.title = title;
   header.back = screen->device().hasTouch;
+  if (action > 0) {
+    header.mark = fui::bitmapFromIcon(icon == STICKY_ICON_SETTINGS ? icon_go_settings_32 : extra_information_32);
+    header.markAction = static_cast<fui::ActionId>(action);
+  }
   pixelui::header(*screen, header);
   backui::publish(header.back, pixelui::geometry(screen->device()).back);
 }
+
+void hostHeader(const char* title) { hostHeaderIcon(title, STICKY_ICON_INFO, 0); }
 
 void hostText(const StickyRect rect, const char* text, const int font, const int align) {
   if (screen) dashboard::text(*screen, rectOf(rect), text, std::clamp(font, 0, 2), alignOf(align));
@@ -220,6 +228,7 @@ const StickyHost kHost{
     hostKeepAwake,
     hostSound,
     hostBitmap,
+    hostHeaderIcon,
 };
 
 }  // namespace
