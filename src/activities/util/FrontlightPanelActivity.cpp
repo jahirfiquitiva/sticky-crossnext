@@ -538,6 +538,7 @@ void FrontlightPanelActivity::preparePanelModel() {
   model.warmth = lightOn ? warmth : 0;
   model.rotateRight = SETTINGS.rotationDirection != 0;
   model.tiltOn = SETTINGS.tiltPageTurn != CrossPointSettings::TILT_OFF;
+  model.touchIgnored = SETTINGS.touchScreenLocked;
   model.battery = status.status.battery.percent;
   model.charging = status.status.battery.charging;
   model.light = Frontlight.present();

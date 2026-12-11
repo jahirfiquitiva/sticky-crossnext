@@ -79,7 +79,8 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
   static constexpr freeink::Icon warmOff{64, 64, 32, settingsicons::QuickWarmOffBits};
   static constexpr freeink::Icon wifi{64, 64, 32, settingsicons::QuickWifiBits};
   static constexpr freeink::Icon bluetooth{64, 64, 32, settingsicons::QuickBluetoothBits};
-  static constexpr freeink::Icon lock{64, 64, 32, settingsicons::QuickLockBits};
+  static constexpr freeink::Icon touch{64, 64, 32, settingsicons::TouchBits};
+  static constexpr freeink::Icon touchOff{64, 64, 32, settingsicons::QuickTouchOffBits};
   static constexpr freeink::Icon power{64, 64, 32, settingsicons::QuickPowerBits};
   static constexpr freeink::Icon home{64, 64, 32, settingsicons::HomeBits};
   static constexpr freeink::Icon gear{64, 64, 32, settingsrowart::GearBits};
@@ -103,7 +104,7 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
     case Shortcut::Bluetooth:
       return bluetooth;
     case Shortcut::Lock:
-      return lock;
+      return on ? touch : touchOff;
     case Shortcut::Off:
       return power;
     case Shortcut::Home:
@@ -135,7 +136,7 @@ struct Model {
   uint8_t shortcuts[4] = {0, 1, 2, 3};
   bluetoothui::State bluetooth = bluetoothui::State::Off;
   bool wifiConnected = false, charging = false, shadeBackdrop = true;
-  bool rotateRight = false, tiltOn = false;
+  bool rotateRight = false, tiltOn = false, touchIgnored = false;
   bool light = true, temperature = true, night = false, touch = true, touchOn = true, lightOn = true;
   // The Home tile is left out on the Home screen itself.
   bool atHome = false;
@@ -343,6 +344,7 @@ void build(Screen& screen, const Model& model, Work& work) {
       work.button.styles = pixelui::buttonStyles();
       const bool on = shortcut == Shortcut::Warm   ? model.warmth > 0
                       : shortcut == Shortcut::Tilt ? model.tiltOn
+                      : shortcut == Shortcut::Lock ? !model.touchIgnored
                                                    : model.lightOn;
       work.button.icon = fui::bitmapFromIcon(icon(shortcut, on, model.rotateRight));
       work.button.iconSize = chrome::lightHeader ? 30 : 48;
@@ -357,7 +359,7 @@ void build(Screen& screen, const Model& model, Work& work) {
           (shortcut == Shortcut::Dark && model.night) || (shortcut == Shortcut::Wifi && model.wifiConnected) ||
                   (shortcut == Shortcut::Bluetooth && model.bluetooth == bluetoothui::State::Connected) ||
                   (shortcut == Shortcut::Light && model.lightOn) || (shortcut == Shortcut::Warm && model.warmth > 0) ||
-                  (shortcut == Shortcut::Tilt && model.tiltOn)
+                  (shortcut == Shortcut::Tilt && model.tiltOn) || (shortcut == Shortcut::Lock && model.touchIgnored)
               ? fui::StateChecked
               : fui::StateNormal;
       work.button.action = Tile;
