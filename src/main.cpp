@@ -17,6 +17,7 @@
 #include <HalSystem.h>
 #include <HalTiltSensor.h>
 #include <I18n.h>
+#include <KOReaderSyncClient.h>
 #include <Logging.h>
 #include <SPI.h>
 #include <TrustedTime.h>
@@ -103,6 +104,7 @@ static constexpr uint64_t kTimerWakeMicros = static_cast<uint64_t>(CROSSPLAY_TIM
 #include "nvs.h"
 #include "platform/UsbSerialJtagHandoff.h"
 #include "util/ButtonNavigator.h"
+#include "util/DeviceHostname.h"
 #include "util/FileTimestamps.h"
 #include "util/KeySound.h"
 #include "util/LoopDeadline.h"
@@ -973,6 +975,7 @@ void setup() {
   halTiltSensor.begin();
   halClock.begin();
   filetimestamps::begin();
+  KOReaderSyncClient::setDeviceId(devicehost::mdnsName());
 
 #if FREEINK_DEVICE_X4 || FREEINK_DEVICE_X3
   LOG_INF("MAIN", "Hardware detect: %s", gpio.deviceIsX3() ? "X3" : "X4");

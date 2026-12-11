@@ -15,11 +15,10 @@ int KOReaderSyncClient::lastHttpCode = 0;
 
 namespace {
 // How this device labels itself to a sync server. DEVICE_NAME is what KOReader
-// shows in its own UI; DEVICE_ID distinguishes devices server-side. Both were
-// upstream's until the fork took its own name. Nothing here reads deviceId back
-// off a download, so the change is one-way and costs an existing user nothing.
-constexpr char DEVICE_NAME[] = "CrossNext";
-constexpr char DEVICE_ID[] = "crossplay-reader";
+// shows in its own UI; the device id distinguishes devices server-side. Nothing
+// here reads deviceId back off a download, so changing either is one-way.
+constexpr char DEVICE_NAME[] = "Sticky CrossNext";
+const char* deviceIdValue = "crossplay-reader";
 
 // wolfSSL uses the default allocator, which can use PSRAM on supported builds.
 // Keep a free-space floor and room for a full TLS record when the server does
@@ -289,8 +288,8 @@ KOReaderSyncClient::Error KOReaderSyncClient::updateProgress(const KOReaderProgr
   }
   doc["progress"] = progress.progress;
   doc["percentage"] = progress.percentage;
-  doc["device"] = DEVICE_NAME;
-  doc["device_id"] = endpoint ? endpoint->deviceId : DEVICE_ID;
+  doc["device"] = deviceName();
+  doc["device_id"] = endpoint ? endpoint->deviceId : deviceId();
   if (!endpoint && progress.position.has_value() && KOREADER_STORE.supportsRichProgress()) {
     // Enhanced position is opt-in by server type; strict KOSync never receives it.
     const auto& p = *progress.position;
@@ -339,6 +338,15 @@ KOReaderSyncClient::Error KOReaderSyncClient::updateProgress(const KOReaderProgr
   }
   return SERVER_ERROR;
 }
+
+const char* KOReaderSyncClient::deviceName() {
+  const auto& name = KOREADER_STORE.getDeviceName();
+  return name.empty() ? DEVICE_NAME : name.c_str();
+}
+
+const char* KOReaderSyncClient::deviceId() { return deviceIdValue; }
+
+void KOReaderSyncClient::setDeviceId(const char* id) { deviceIdValue = id; }
 
 const char* KOReaderSyncClient::errorString(Error error) {
   switch (error) {

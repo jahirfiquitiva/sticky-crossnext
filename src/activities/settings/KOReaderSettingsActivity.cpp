@@ -9,6 +9,7 @@
 
 #include "KOReaderAuthActivity.h"
 #include "KOReaderCredentialStore.h"
+#include "KOReaderSyncClient.h"
 #include "MappedInputManager.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "apps_local/ui/PixelMenuTheme.h"
@@ -20,7 +21,7 @@ namespace {
 constexpr StrId menuNames[KOReaderSettingsActivity::MENU_ITEMS] = {
     StrId::STR_USERNAME,          StrId::STR_PASSWORD,      StrId::STR_SYNC_SERVER_URL, StrId::STR_SERVER_TYPE,
     StrId::STR_DOCUMENT_MATCHING, StrId::STR_SEND_METADATA, StrId::STR_SYNC_BEHAVIOR,   StrId::STR_SYNC_CLIPPINGS,
-    StrId::STR_SIGN_UP,           StrId::STR_AUTHENTICATE};
+    StrId::STR_SIGN_UP,           StrId::STR_AUTHENTICATE,  StrId::STR_DEVICE_NAME};
 
 constexpr int SERVER_TYPE_ITEMS = 3;
 constexpr StrId serverTypeNames[SERVER_TYPE_ITEMS] = {StrId::STR_CROSSPOINT, StrId::STR_KOSYNC_SERVER,
@@ -123,6 +124,15 @@ void KOReaderSettingsActivity::activateIndex(const int index) {
   } else if (index == 9) {
     if (!KOREADER_STORE.hasCredentials()) return;
     startActivityForResult(std::make_unique<KOReaderAuthActivity>(renderer, mappedInput), [](const ActivityResult&) {});
+  } else if (index == 10) {
+    startActivityForResult(std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_DEVICE_NAME),
+                                                                   KOREADER_STORE.getDeviceName(), 64, InputType::Text),
+                           [this](const ActivityResult& result) {
+                             if (!result.isCancelled) {
+                               KOREADER_STORE.setDeviceName(std::get<KeyboardResult>(result.data).text);
+                               KOREADER_STORE.saveToFile();
+                             }
+                           });
   }
 }
 
@@ -164,6 +174,8 @@ void KOReaderSettingsActivity::buildScreen(UiScreen& screen) {
     } else if (i == 6) {
       rowValues_[i] =
           KOREADER_STORE.getSyncBehavior() == KOReaderSyncBehavior::SMART ? tr(STR_SMART_SYNC) : tr(STR_ASK_EVERY_TIME);
+    } else if (i == 10) {
+      rowValues_[i] = KOReaderSyncClient::deviceName();
     } else {
       rowValues_[i] = KOREADER_STORE.hasCredentials() ? "" : std::string("[") + tr(STR_SET_CREDENTIALS_FIRST) + "]";
     }

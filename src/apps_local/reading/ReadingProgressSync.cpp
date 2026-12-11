@@ -96,8 +96,8 @@ Result ProgressSync::upload() {
   json["document"] = book.local.document;
   json["progress"] = book.local.progress;
   json["percentage"] = book.local.percentage;
-  json["device"] = "CrossNext";
-  json["device_id"] = "crossplay-reader";
+  json["device"] = KOReaderSyncClient::deviceName();
+  json["device_id"] = KOReaderSyncClient::deviceId();
   if (book.local.position) {
     const auto& rich = *book.local.position;
     auto position = json["position"].to<JsonObject>();

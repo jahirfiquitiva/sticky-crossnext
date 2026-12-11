@@ -131,6 +131,12 @@ class KOReaderSyncClient {
    */
   static const char* errorString(Error error);
 
+  // The name set in KOReader sync settings, or our default when it is empty.
+  static const char* deviceName();
+  static const char* deviceId();
+  // Set once at boot, because the per-device id is calculated outside this library.
+  static void setDeviceId(const char* id);
+
   /** HTTP status code from the last request (for diagnostics). */
   static int lastHttpCode;
 };

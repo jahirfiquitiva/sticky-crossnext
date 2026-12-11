@@ -383,6 +383,13 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
         KOREADER_STORE.saveToFile();
       },
       "koServerUrl", StrId::STR_KOREADER_SYNC));
+  emit(SettingInfo::DynamicString(
+      StrId::STR_DEVICE_NAME, [] { return KOREADER_STORE.getDeviceName(); },
+      [](const std::string& v) {
+        KOREADER_STORE.setDeviceName(v);
+        KOREADER_STORE.saveToFile();
+      },
+      "koDeviceName", StrId::STR_KOREADER_SYNC));
   emit(SettingInfo::DynamicEnum(
       StrId::STR_SERVER_TYPE, {StrId::STR_CROSSPOINT, StrId::STR_KOSYNC_SERVER, StrId::STR_OTHER},
       [] { return static_cast<uint8_t>(KOREADER_STORE.getServerType()); },
