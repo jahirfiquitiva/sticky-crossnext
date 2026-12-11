@@ -24,6 +24,20 @@ class HalBuzzer {
   }
 #endif
 
+  static void chime(bool rising, uint8_t volumePercent) {
+#if FREEINK_CAP_BUZZER && !CROSSPOINT_EMULATED
+    // C7, E7 and G7, close to the buzzer's loudest range.
+    constexpr uint32_t kNotes[] = {2093, 2637, 3136};
+    for (int i = 0; i < 3; i++) {
+      play(kNotes[rising ? i : 2 - i], i == 2 ? 90 : 50, volumePercent);
+      if (i < 2) delay(20);
+    }
+#else
+    (void)rising;
+    (void)volumePercent;
+#endif
+  }
+
  public:
   static void click(uint8_t volumePercent) {
 #if FREEINK_CAP_BUZZER && !CROSSPOINT_EMULATED
@@ -41,6 +55,11 @@ class HalBuzzer {
     (void)volumePercent;
 #endif
   }
+
+  // Three rising notes for the touchscreen lock and three falling ones for the unlock, so neither
+  // sounds like a key press. About 200 ms, which is short enough to block on.
+  static void touchLocked(uint8_t volumePercent) { chime(true, volumePercent); }
+  static void touchUnlocked(uint8_t volumePercent) { chime(false, volumePercent); }
 
   // A floating buzzer pin can tick during deep sleep, so we release it and hold it low.
   static void prepareForDeepSleep() {

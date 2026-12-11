@@ -1686,10 +1686,10 @@ void loop() {
     mappedInputManager.swallowCurrentTouch();
     mappedInputManager.resetHomeButtonInput();
     SETTINGS.saveToFile();
-    // The screen does not change, so the key sound tells users the lock changed: a long tone
-    // when touch turns off, and a click when it turns back on.
-    if (touchLockCombo && SETTINGS.touchScreenLocked) HalBuzzer::longPress(keysound::volume());
-    if (touchLockCombo && !SETTINGS.touchScreenLocked) HalBuzzer::click(keysound::volume());
+    // The screen does not change, so a chime tells users the lock changed, rising when touch
+    // turns off and falling when it turns back on.
+    if (touchLockCombo && SETTINGS.touchScreenLocked) HalBuzzer::touchLocked(keysound::volume());
+    if (touchLockCombo && !SETTINGS.touchScreenLocked) HalBuzzer::touchUnlocked(keysound::volume());
     activityManager.requestUpdate();
   }
   const bool lightPanelOpen = std::strcmp(activityManager.currentActivityName(), "FrontlightPanel") == 0;
