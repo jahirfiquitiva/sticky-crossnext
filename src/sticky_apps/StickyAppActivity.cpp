@@ -24,6 +24,7 @@
 #include "../apps_local/ui/ToyboxFonts.h"
 #include "../components/SideButtonNavigation.h"
 #include "../util/KeySound.h"
+#include "StickyAppFiles.h"
 
 namespace fui = freeink::ui;
 
@@ -120,29 +121,14 @@ void hostRefresh() { refreshRequested = true; }
 uint32_t hostMillis() { return millis(); }
 void hostClose() { closeRequested = true; }
 
-// Apps live in PSRAM, and the card driver reads or writes 512 bytes or more straight into the
-// app's buffer, which can crash the Sticky. So we copy through this buffer in internal memory.
-constexpr size_t kFileChunk = 512;
-
 bool hostLoad(const char* name, void* buffer, const uint32_t capacity, uint32_t* length) {
   char path[96];
   HalFile file;
   if (!buffer || !filePath(name, path, sizeof(path)) || !Storage.openFileForRead(kTag, path, file)) return false;
-  uint8_t chunk[kFileChunk];
-  uint32_t total = 0;
-  while (total < capacity) {
-    const size_t wanted = std::min<size_t>(kFileChunk, capacity - total);
-    const int read = file.read(chunk, wanted);
-    if (read < 0) {
-      file.close();
-      return false;
-    }
-    std::memcpy(static_cast<uint8_t*>(buffer) + total, chunk, static_cast<size_t>(read));
-    total += static_cast<uint32_t>(read);
-    if (static_cast<size_t>(read) < wanted) break;
-  }
+  const int read = stickyapps::readThrough(file, buffer, capacity);
   file.close();
-  if (length) *length = total;
+  if (read < 0) return false;
+  if (length) *length = static_cast<uint32_t>(read);
   return true;
 }
 
@@ -153,13 +139,7 @@ bool hostSave(const char* name, const void* buffer, const uint32_t length) {
   std::snprintf(folder, sizeof(folder), "%s/%s", kAppsRoot, running->id);
   HalFile file;
   if (!Storage.mkdir(folder) || !Storage.openFileForWrite(kTag, path, file)) return false;
-  uint8_t chunk[kFileChunk];
-  bool written = true;
-  for (uint32_t done = 0; written && done < length; done += kFileChunk) {
-    const size_t size = std::min<size_t>(kFileChunk, length - done);
-    std::memcpy(chunk, static_cast<const uint8_t*>(buffer) + done, size);
-    written = file.write(chunk, size) == size;
-  }
+  const bool written = stickyapps::writeThrough(file, buffer, length);
   file.close();
   return written;
 }

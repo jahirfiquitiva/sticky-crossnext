@@ -68,7 +68,32 @@ std::string titleOf(const std::string& file) {
   return title;
 }
 
+// The main loop is the only caller, so one buffer serves every read and write.
+uint8_t chunk[512];
+
 }  // namespace
+
+int readThrough(HalFile& file, void* buffer, const size_t length) {
+  size_t total = 0;
+  while (total < length) {
+    const size_t wanted = std::min(sizeof(chunk), length - total);
+    const int read = file.read(chunk, wanted);
+    if (read < 0) return -1;
+    std::memcpy(static_cast<uint8_t*>(buffer) + total, chunk, static_cast<size_t>(read));
+    total += static_cast<size_t>(read);
+    if (static_cast<size_t>(read) < wanted) break;
+  }
+  return static_cast<int>(total);
+}
+
+bool writeThrough(HalFile& file, const void* buffer, const size_t length) {
+  for (size_t done = 0; done < length; done += sizeof(chunk)) {
+    const size_t size = std::min(sizeof(chunk), length - done);
+    std::memcpy(chunk, static_cast<const uint8_t*>(buffer) + done, size);
+    if (file.write(chunk, size) != size) return false;
+  }
+  return true;
+}
 
 void sortByType() {
   moveApps(kAppsFolder, kGamesFolder, "game");

@@ -14,6 +14,8 @@
 #include <cstring>
 #include <new>
 
+#include "StickyAppFiles.h"
+
 // StickyAppSymbols.c
 extern "C" const struct esp_elfsym sticky_app_symbols[];
 
@@ -33,7 +35,7 @@ size_t sourceSize(void* ctx) { return static_cast<FileSource*>(ctx)->size; }
 int sourceRead(void* ctx, const size_t offset, void* buffer, const size_t length) {
   auto* source = static_cast<FileSource*>(ctx);
   if (!source->file.seek(offset)) return -1;
-  return source->file.read(buffer, length) == static_cast<int>(length) ? 0 : -1;
+  return readThrough(source->file, buffer, length) == static_cast<int>(length) ? 0 : -1;
 }
 
 void sourceClose(void* ctx) { static_cast<FileSource*>(ctx)->file.close(); }
