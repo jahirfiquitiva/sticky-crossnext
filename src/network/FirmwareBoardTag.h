@@ -50,10 +50,12 @@
 #endif
 
 // Stable application-only alias uploaded with each CrossNext X4 Pro release.
+#ifndef CROSSPOINT_RELEASE_ASSET
 #if FREEINK_DEVICE_X4PRO
 #define CROSSPOINT_RELEASE_ASSET "CrossNext-X4PRO-OTA.bin"
 #else
 #define CROSSPOINT_RELEASE_ASSET "firmware-" CROSSPOINT_BOARD_NAME ".bin"
+#endif
 #endif
 
 namespace board_tag {

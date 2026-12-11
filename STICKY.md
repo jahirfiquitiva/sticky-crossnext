@@ -45,7 +45,7 @@ After the rebase:
 
 ## Versioning
 
-The firmware version is CrossNext's version followed by our release number, such as `2.1.0-sticky.1`. Our number is `revision` in the `[sticky]` section of `platformio.ini`. Raise it by 1 for each release of ours.
+The firmware version is CrossNext's version followed by our release number, such as `2.1.0-sticky.1`. Our number is `revision` in the `[sticky]` section of `platformio.ini`. Raise it by 1 for each release of ours. The Sticky and X4 Pro builds both use it, and the updater offers a release with a higher revision.
 
 ## Changes to upstream files
 
@@ -86,12 +86,14 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/apps_local/ui/QuickAction.h`, `src/apps_local/ui/QuickSettingsScreen.h`, `src/apps_local/ui/SettingsOptionIcons.h`, `src/apps_local/tools/QuickSettingsConfigActivity.cpp`, `src/activities/util/FrontlightPanelActivity.cpp` | Adds a **Tilt page turn** quick settings tile, shown when the tilt sensor is found, that turns tilt page turn on in its Normal direction or off. Its icon is from [@loitq07](https://github.com/loitq07), with a slash over it while tilt page turn is off. The Ignore touch tile shows CrossNext's Touch icon instead of the padlock, with the same slash and checked while the screen ignores touch. The tile is saved after None, and the tile picker lists None last | A few lines each, and the icon |
 | `src/activities/reader/EpubReaderActivity.h/.cpp`, `test/CMakeLists.txt`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | A footnote link, or the Links and footnotes entry with one footnote on the page, opens the note in a popup over the page, with **Show in book** to jump to it, as [@loitq07](https://github.com/loitq07) does in v2.1.2. A link the popup cannot show still jumps into the book | About 100 lines |
 | `src/MappedInputManager.h/.cpp`, `src/main.cpp`, `src/SettingsList.cpp`, `src/CrossPointSettings.cpp`, `src/activities/settings/SettingsActivity.cpp`, `src/activities/util/FrontlightPanelActivity.h/.cpp`, `src/activities/util/ConfirmationActivity.h/.cpp`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | The touchscreen lock works on the Sticky, as [@loitq07](https://github.com/loitq07) does in v2.1.6. Holding both side keys for 1 second locks or unlocks it, with a rising or falling chime, and neither key repeats while both are held. We call it **Ignore touch**, so the English and Spanish texts of upstream's Lock screen tile and touchscreen lock row are renamed. Turning it on from Settings or the tile first explains how to use touch again, and a restart also turns touch back on | A few lines each |
+| `src/network/ReleaseSources.h`, `src/network/FirmwareBoardTag.h`, `src/network/OtaUpdater.cpp`, `platformio.ini` | The release builds for the Sticky and the X4 Pro check our releases for updates, through `STICKY_RELEASE_SOURCE` and an overridable `CROSSPOINT_RELEASE_ASSET`, so CrossNext's defaults and their host test stay as they are. The X4 Pro asks for `firmware-x4pro.bin` and uses our version, and the updater also compares our revision | A guard each, 1 line in `OtaUpdater.cpp`, a few flags |
 
 ## Our own files
 
 | Path | What it is |
 | --- | --- |
 | `STICKY.md` | This file |
+| `src/network/StickyVersion.h` | Compares the revision in versions such as `2.1.0-sticky.2`, so the updater offers our next release |
 | `.github/README.md`, `.github/images/` | The README GitHub shows for this repository, its screenshots, and the logo at its top. It is in `.github/` so CrossNext's own `README.md` stays untouched and never conflicts on a rebase |
 | `docs/flashing-sticky.md` | Backing up, flashing and restoring the Sticky |
 | `docs/apps/homeassistant.md` | Setting up the Home Assistant app |
