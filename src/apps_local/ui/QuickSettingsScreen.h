@@ -84,6 +84,7 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
   static constexpr freeink::Icon home{64, 64, 32, settingsicons::HomeBits};
   static constexpr freeink::Icon gear{64, 64, 32, settingsrowart::GearBits};
   static constexpr freeink::Icon tilt{64, 64, 32, settingsicons::QuickTiltBits};
+  static constexpr freeink::Icon tiltOff{64, 64, 32, settingsicons::QuickTiltOffBits};
   switch (shortcut) {
     case Shortcut::Dark:
     case Shortcut::Sleep:
@@ -110,7 +111,7 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
     case Shortcut::Settings:
       return gear;
     case Shortcut::Tilt:
-      return tilt;
+      return on ? tilt : tiltOff;
     case Shortcut::None:
     case Shortcut::Count:
       break;
@@ -340,8 +341,10 @@ void build(Screen& screen, const Model& model, Work& work) {
       const auto box = fui::makeRect(left + width * n + (width - size) / 2, g.tiles.y, size, size);
       work.button = {};
       work.button.styles = pixelui::buttonStyles();
-      work.button.icon = fui::bitmapFromIcon(
-          icon(shortcut, shortcut == Shortcut::Warm ? model.warmth > 0 : model.lightOn, model.rotateRight));
+      const bool on = shortcut == Shortcut::Warm   ? model.warmth > 0
+                      : shortcut == Shortcut::Tilt ? model.tiltOn
+                                                   : model.lightOn;
+      work.button.icon = fui::bitmapFromIcon(icon(shortcut, on, model.rotateRight));
       work.button.iconSize = chrome::lightHeader ? 30 : 48;
       if (chrome::lightHeader) {
         work.button.styles = lightui::controlStyles(true);
