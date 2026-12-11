@@ -273,6 +273,7 @@ class MappedInputManager {
   mutable readertext::MenuButtonInput readerMenuButtons;
   mutable touchlock::SideCombo touchLockCombo;
   mutable bool touchLockComboFired = false;
+  mutable bool sideComboHeld = false;
   mutable edgelight::Event edgeLight;
   mutable HomeButtonAction deferredHomeAction = HomeButtonAction::Ignore;
   mutable bool touchHeldOverrideValid = false;

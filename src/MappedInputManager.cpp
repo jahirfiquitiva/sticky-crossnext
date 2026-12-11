@@ -71,7 +71,11 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
   }
   touchLockComboFired = false;
   if (touchlock::usesSideCombo()) {
-    const bool bothHeld = gpio.isPressed(HalGPIO::BTN_UP) && gpio.isPressed(HalGPIO::BTN_DOWN);
+    const bool upHeld = gpio.isPressed(HalGPIO::BTN_UP);
+    const bool downHeld = gpio.isPressed(HalGPIO::BTN_DOWN);
+    const bool bothHeld = upHeld && downHeld;
+    if (bothHeld) sideComboHeld = true;
+    if (!upHeld && !downHeld) sideComboHeld = false;
     // Both side keys down is the lock combo, so neither opens the reader menu or turns a page.
     if (bothHeld) readerMenuButtons.cancel();
     touchLockComboFired = touchLockCombo.update(bothHeld, millis());
@@ -160,6 +164,11 @@ bool MappedInputManager::readButton(const uint8_t buttonIndex, bool (HalGPIO::*f
   // Reassigned side keys have one owner: no page turn, menu step or held repeat.
   if (gpio.hasTouch() && ((buttonIndex == HalGPIO::BTN_UP && !sideNavigates(SETTINGS.sideLeftAction)) ||
                           (buttonIndex == HalGPIO::BTN_DOWN && !sideNavigates(SETTINGS.sideRightAction))))
+    return false;
+  // Holding a side key repeats, such as stepping through Settings tabs, so we ignore the hold
+  // while it is part of the lock combo, until both keys are released.
+  if (sideComboHeld && fn == &HalGPIO::isPressed &&
+      (buttonIndex == HalGPIO::BTN_UP || buttonIndex == HalGPIO::BTN_DOWN))
     return false;
   const bool readerHold =
       readerTextContext && (buttonIndex == HalGPIO::BTN_UP || buttonIndex == HalGPIO::BTN_DOWN) &&
