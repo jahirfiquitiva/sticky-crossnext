@@ -39,6 +39,10 @@ const StickyApp* running = nullptr;
 bool refreshRequested = false;
 bool closeRequested = false;
 bool keepAwake = false;
+// Where the finger was at the last touch event sent to the app, while it is down.
+bool touchDown = false;
+int touchX = 0;
+int touchY = 0;
 // Measured once on enter, so apps can lay out outside build too.
 StickyRect content{};
 
@@ -162,6 +166,30 @@ void hostAskText(const char* title, const char* initial, const uint32_t maxLengt
 
 void hostKeepAwake(const bool on) { keepAwake = on; }
 
+void hostBitmap(const StickyRect rect, const uint8_t* bits) {
+  if (!screen || !bits) return;
+  const fui::BitmapRef image{bits, static_cast<uint16_t>(rect.w), static_cast<uint16_t>(rect.h), fui::BitmapFormat::BW1,
+                             false};
+  screen->target().bitmap(rectOf(rect), image, fui::BitmapMode::Center);
+}
+
+// A version 1 or 2 app's struct ends before touch, so it is only read for version 3 apps.
+void followTouch(const MappedInputManager& input) {
+  if (!running || running->api_version < 3 || !running->touch) return;
+  int x = 0, y = 0;
+  if (input.isScreenTouchHeld(x, y)) {
+    if (touchDown && x == touchX && y == touchY) return;
+    const int phase = touchDown ? STICKY_TOUCH_MOVE : STICKY_TOUCH_DOWN;
+    touchDown = true;
+    touchX = x;
+    touchY = y;
+    running->touch(phase, static_cast<int16_t>(x), static_cast<int16_t>(y));
+  } else if (touchDown) {
+    touchDown = false;
+    running->touch(STICKY_TOUCH_UP, static_cast<int16_t>(touchX), static_cast<int16_t>(touchY));
+  }
+}
+
 void hostSound(const int sound) {
   if (sound == STICKY_SOUND_ALARM)
     HalBuzzer::alarm(keysound::alarmVolume());
@@ -190,6 +218,7 @@ const StickyHost kHost{
     hostAskText,
     hostKeepAwake,
     hostSound,
+    hostBitmap,
 };
 
 }  // namespace
@@ -204,6 +233,7 @@ void StickyAppActivity::onEnter() {
   refreshRequested = false;
   closeRequested = false;
   keepAwake = false;
+  touchDown = false;
   textRequest = {};
   switch (loaded_.load(path_.c_str())) {
     case stickyapps::LoadError::None:
@@ -270,6 +300,7 @@ void StickyAppActivity::loop() {
   RenderLock lock(RenderLock::Mode::Try);
   if (!lock.ownsLock()) return;
   if (running && running->tick) running->tick(millis());
+  followTouch(mappedInput);
   if (refreshRequested) {
     refreshRequested = false;
     interactionsReady_ = false;
