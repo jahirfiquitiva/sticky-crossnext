@@ -53,6 +53,7 @@
 #include "MappedInputManager.h"
 #include "ProgressComparison.h"
 #include "ProgressMapper.h"
+#include "ProgressUploadDetails.h"
 #include "QrDisplayActivity.h"
 #include "ReaderActivity.h"
 #include "ReaderFontSizes.h"
@@ -61,6 +62,7 @@
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "SilentRestart.h"
+#include "SleepProgressUpload.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/settings/TextSettingsActivity.h"
 #include "apps_local/bookorbit/BookOrbit.h"
@@ -2012,7 +2014,34 @@ void EpubReaderActivity::acknowledgeBookOrbitPosition(uint32_t revision) {
 
 bool EpubReaderActivity::syncBookOrbitBeforeSleep(const bookorbit::SyncCallbacks& callbacks) {
   syncBookOrbit(callbacks, bookorbit::SyncTrigger::Sleep);
+  uploadProgressBeforeSleep(callbacks);
   return true;
+}
+
+void EpubReaderActivity::uploadProgressBeforeSleep(const bookorbit::SyncCallbacks& callbacks) {
+  if (!KOREADER_STORE.getSyncOnSleep() || !KOREADER_STORE.hasCredentials() || callbacks.cancelled()) return;
+  KOReaderProgress progress;
+  {
+    RenderLock lock;
+    if (!epub || !section || section->isBuilding() || currentSpineIndex < 0 ||
+        currentSpineIndex >= epub->getSpineItemsCount() || !flushFormatProgress())
+      return;
+    const auto position = getCurrentPosition();
+    const auto& path = epub->getPath();
+    progress.document = KOREADER_STORE.getMatchMethod() == DocumentMatchMethod::FILENAME
+                            ? KOReaderDocumentId::calculateFromFilename(path)
+                            : KOReaderDocumentId::calculate(path);
+    if (progress.document.empty()) return;
+    // Same release as the BookOrbit sync, so the TLS handshake has enough free heap.
+    ImageBlock::releaseRenderCache();
+    clearPrefetchedPage();
+    if (auto* cache = renderer.getFontCacheManager()) cache->releaseSdFontCaches();
+    auto saved = ProgressMapper::toSavedProgress(epub, position);
+    progress.progress = std::move(saved.xpath);
+    progress.percentage = saved.percentage;
+    progresssync::addUploadDetails(progress, position, path, epub.get());
+  }
+  progresssync::uploadBeforeSleep(callbacks, *epub, progress);
 }
 
 void EpubReaderActivity::syncBookOrbit(const bookorbit::SyncCallbacks& callbacks,

@@ -742,9 +742,10 @@ void enterDeepSleep(bool fromTimeout = false, bool unattended = false, bool powe
   // floor now so a later cold boot resumes from it.
   trustedtime::note();
 
+  const bool orbitOnSleep = bookorbit::Store::get().syncOnSleep && bookorbit::Store::get().configured();
+  const bool koreaderOnSleep = KOREADER_STORE.getSyncOnSleep() && KOREADER_STORE.hasCredentials();
   const bool maySyncBook = !unattended && !poweringOff && activityManager.isReaderActivity() &&
-                           bookorbit::Store::get().syncOnSleep && bookorbit::Store::get().configured() &&
-                           powerManager.getBatteryPercentage() >= 10;
+                           (orbitOnSleep || koreaderOnSleep) && powerManager.getBatteryPercentage() >= 10;
   BookOrbitSleepPreview preview{fromTimeout, nullptr};
   const auto bluetoothBeforeSleep = maySyncBook ? bleturner::status() : bleturner::Status{};
   const bool reconnectBluetooth =

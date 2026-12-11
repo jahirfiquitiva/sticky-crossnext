@@ -49,6 +49,7 @@ class EpubReaderActivity final : public ReaderActivity {
   void acknowledgeBookOrbitPosition(uint32_t revision);
   bool runBookOrbitWakeSync(bool readerInput);
   void syncBookOrbit(const bookorbit::SyncCallbacks& callbacks, bookorbit::SyncTrigger trigger);
+  void uploadProgressBeforeSleep(const bookorbit::SyncCallbacks& callbacks);
   int textLayoutPage = 0;
   bookdictionary::Settings bookDictionaries;
   std::vector<std::string> bookDictionaryFolders;

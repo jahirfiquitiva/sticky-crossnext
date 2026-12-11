@@ -19,9 +19,10 @@ namespace fui = freeink::ui;
 
 namespace {
 constexpr StrId menuNames[KOReaderSettingsActivity::MENU_ITEMS] = {
-    StrId::STR_USERNAME,          StrId::STR_PASSWORD,      StrId::STR_SYNC_SERVER_URL, StrId::STR_SERVER_TYPE,
-    StrId::STR_DOCUMENT_MATCHING, StrId::STR_SEND_METADATA, StrId::STR_SYNC_BEHAVIOR,   StrId::STR_SYNC_CLIPPINGS,
-    StrId::STR_SIGN_UP,           StrId::STR_AUTHENTICATE,  StrId::STR_DEVICE_NAME};
+    StrId::STR_USERNAME,      StrId::STR_PASSWORD,          StrId::STR_SYNC_SERVER_URL,
+    StrId::STR_SERVER_TYPE,   StrId::STR_DOCUMENT_MATCHING, StrId::STR_SEND_METADATA,
+    StrId::STR_SYNC_BEHAVIOR, StrId::STR_SYNC_CLIPPINGS,    StrId::STR_SIGN_UP,
+    StrId::STR_AUTHENTICATE,  StrId::STR_DEVICE_NAME,       StrId::STR_BOOKORBIT_SYNC_SLEEP};
 
 constexpr int SERVER_TYPE_ITEMS = 3;
 constexpr StrId serverTypeNames[SERVER_TYPE_ITEMS] = {StrId::STR_CROSSPOINT, StrId::STR_KOSYNC_SERVER,
@@ -133,6 +134,10 @@ void KOReaderSettingsActivity::activateIndex(const int index) {
                                KOREADER_STORE.saveToFile();
                              }
                            });
+  } else if (index == 11) {
+    KOREADER_STORE.setSyncOnSleep(!KOREADER_STORE.getSyncOnSleep());
+    KOREADER_STORE.saveToFile();
+    requestUpdate();
   }
 }
 
@@ -169,7 +174,7 @@ void KOReaderSettingsActivity::buildScreen(UiScreen& screen) {
     } else if (i == 4) {
       rowValues_[i] =
           KOREADER_STORE.getMatchMethod() == DocumentMatchMethod::FILENAME ? tr(STR_FILENAME) : tr(STR_BINARY);
-    } else if (i == 5 || i == 7) {
+    } else if (i == 5 || i == 7 || i == 11) {
       rowValues_[i].clear();
     } else if (i == 6) {
       rowValues_[i] =
@@ -183,6 +188,7 @@ void KOReaderSettingsActivity::buildScreen(UiScreen& screen) {
   }
   GUI.setCheckboxRow(rowItems_[5], KOREADER_STORE.getSendMetadata());
   GUI.setCheckboxRow(rowItems_[7], KOREADER_STORE.getSyncClippings());
+  GUI.setCheckboxRow(rowItems_[11], KOREADER_STORE.getSyncOnSleep());
 
   fui::ListProps props;
   props.items = rowItems_;

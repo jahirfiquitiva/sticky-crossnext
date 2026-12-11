@@ -89,6 +89,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/network/ReleaseSources.h`, `src/network/FirmwareBoardTag.h`, `src/network/OtaUpdater.cpp`, `platformio.ini` | The release builds for the Sticky and the X4 Pro check our releases for updates, through `STICKY_RELEASE_SOURCE` and an overridable `CROSSPOINT_RELEASE_ASSET`, so CrossNext's defaults and their host test stay as they are. The X4 Pro asks for `firmware-x4pro.bin` and uses our version, and the updater also compares our revision | A guard each, 1 line in `OtaUpdater.cpp`, a few flags |
 | `lib/KOReaderSync/KOReaderSyncClient.h/.cpp`, `lib/KOReaderSync/KOReaderCredentialStore.h/.cpp`, `src/activities/settings/KOReaderSettingsActivity.h/.cpp`, `src/SettingsList.cpp`, `src/apps_local/reading/ReadingProgressSync.cpp`, `src/main.cpp`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | Progress uploads name the device "Sticky CrossNext", or the **Device Name** set in KOReader sync settings, and send `sticky-` plus `mdnsName()` (for example `sticky-crossnext-a1b2c3`) as the device id, so the sync server, and Hardcover through it, can tell each unit apart | A few lines each |
 | `src/activities/reader/KOReaderSyncActivity.cpp` | The rich position and book metadata of an upload are added by `progresssync::addUploadDetails()`, so the upload on sleep sends the same details | 1 call instead of about 45 lines |
+| `src/main.cpp`, `src/activities/reader/EpubReaderActivity.h/.cpp`, `lib/KOReaderSync/KOReaderCredentialStore.h/.cpp`, `src/activities/settings/KOReaderSettingsActivity.h/.cpp`, `src/SettingsList.cpp`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | **Sync on sleep** in KOReader sync settings, off by default, uploads the reading position before the Sticky sleeps, only when the server has none or the Sticky is further ahead. It uses the same sleep popup, Wi-Fi connection and battery check as BookOrbit's sync on sleep, and the popup now says "Syncing progress…" for both | A few lines each |
 
 ## Our own files
 
@@ -115,6 +116,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `lib/Epub/Epub/FootnoteExtractor.h/.cpp`, `FootnoteHtmlExtractor.h/.cpp`, `src/activities/reader/FootnotePopupActivity.h/.cpp`, `FootnotePopupScreen.h`, `test/footnote_extractor/` | The footnote popup, from [@loitq07](https://github.com/loitq07): finds a link's note in the book, reads it as a short piece of HTML, and shows it over the page, with its test |
 | `src/apps_local/ui/TouchLock.h`, `src/activities/util/TouchLockHint.h` | The Sticky's touchscreen lock, from [@loitq07](https://github.com/loitq07): the boards that offer it, the hold of both side keys that toggles it, and the dialog that explains how to unlock before locking |
 | `src/activities/reader/ProgressUploadDetails.h/.cpp` | Adds the rich position and book metadata to a KOReader sync upload, for Sync Progress and the upload on sleep |
+| `src/activities/reader/SleepProgressUpload.h/.cpp` | The upload to the KOReader sync server before the Sticky sleeps |
 
 ## Contributing changes back
 

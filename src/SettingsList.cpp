@@ -415,6 +415,14 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
       },
       "koSendMetadata", StrId::STR_KOREADER_SYNC));
   emit(SettingInfo::DynamicEnum(
+      StrId::STR_BOOKORBIT_SYNC_SLEEP, {StrId::STR_STATE_OFF, StrId::STR_STATE_ON},
+      [] { return static_cast<uint8_t>(KOREADER_STORE.getSyncOnSleep()); },
+      [](uint8_t v) {
+        KOREADER_STORE.setSyncOnSleep(v != 0);
+        KOREADER_STORE.saveToFile();
+      },
+      "koSyncOnSleep", StrId::STR_KOREADER_SYNC));
+  emit(SettingInfo::DynamicEnum(
       StrId::STR_SYNC_BEHAVIOR, {StrId::STR_ASK_EVERY_TIME, StrId::STR_SMART_SYNC},
       [] { return static_cast<uint8_t>(KOREADER_STORE.getSyncBehavior()); },
       [](uint8_t v) {
