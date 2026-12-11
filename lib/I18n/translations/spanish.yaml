@@ -9171,4 +9171,4 @@ STR_CLEAN_UI_REFRESH_HELP: "Refrescos más limpios en Inicio, menús, imágenes 
 STR_FOOTNOTE_TITLE: "Nota al pie"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Ver en el libro"
 STR_TOUCH_LOCK_HINT_BODY: "La pantalla ignorará los toques, y los botones seguirán funcionando. Para volver a usar la pantalla táctil, mantén presionados ambos botones laterales durante 1 segundo. Reiniciar también la reactiva."
-STR_TOUCH_LOCK_CONFIRM: "Ignorar"
+STR_TOUCH_LOCK_CONFIRM: "Continuar"
