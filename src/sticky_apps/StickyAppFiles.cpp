@@ -81,7 +81,8 @@ std::vector<InstalledApp> list(const char* folder) {
     std::string path = std::string(folder) + "/" + name;
     // We hide files without a version, such as loitq07's games, because they can't run here.
     if (filemarker::read(path, STICKY_APP_VERSION_MARKER).empty()) continue;
-    apps.push_back({titleOf(name), std::move(path)});
+    std::string label = filemarker::read(path, STICKY_APP_TITLE_MARKER);
+    apps.push_back({titleOf(name), std::move(label), std::move(path)});
   }
   return apps;
 }

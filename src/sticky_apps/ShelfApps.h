@@ -29,6 +29,12 @@ void reload();
 const std::vector<InstalledApp>& installed(const char* folder);
 
 /**
+ * The name the app titled `title` sets with STICKY_APP_TITLE, or null when it sets none. It stays
+ * valid until the next reload.
+ */
+const char* label(const char* title);
+
+/**
  * Makes the next openSelected() open the app titled `title`.
  */
 void select(const char* title);

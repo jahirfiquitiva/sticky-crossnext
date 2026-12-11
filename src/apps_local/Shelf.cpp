@@ -492,6 +492,9 @@ const char* label(const char* stableTitle) {
   if (std::strcmp(stableTitle, "HOME ASSISTANT") == 0) return tr(STR_HA_TITLE);
   if (std::strcmp(stableTitle, "Games") == 0) return tr(STR_SHORT_GAMES);
   if (std::strcmp(stableTitle, "Apps") == 0) return tr(STR_HOME_APPS);
+#ifdef CONFIG_ELF_LOADER
+  if (const char* downloaded = stickyapps::label(stableTitle)) return downloaded;
+#endif
   return stableTitle;
 }
 

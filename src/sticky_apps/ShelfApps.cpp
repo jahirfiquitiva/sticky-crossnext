@@ -42,6 +42,13 @@ const std::vector<InstalledApp>& installed(const char* folder) {
   return std::strcmp(folder, kGamesFolder) == 0 ? games : apps;
 }
 
+const char* label(const char* title) {
+  for (const auto* list : {&games, &apps})
+    for (const auto& app : *list)
+      if (!app.label.empty() && std::strcmp(app.title.c_str(), title) == 0) return app.label.c_str();
+  return nullptr;
+}
+
 void select(const char* title) {
   selectedPath.clear();
   for (const auto* list : {&games, &apps})

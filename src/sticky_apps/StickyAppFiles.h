@@ -18,6 +18,8 @@ constexpr char kGamesFolder[] = "/games";
 struct InstalledApp {
   // "tower-of-hanoi.elf" becomes "TOWER OF HANOI", the way the shelf names its items.
   std::string title;
+  // From STICKY_APP_TITLE, or empty when the app does not set one.
+  std::string label;
   std::string path;
 };
 
