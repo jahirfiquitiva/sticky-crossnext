@@ -14,6 +14,12 @@ namespace keysound {
 uint8_t volume();
 
 /**
+ * The volume for an alarm, such as a timer ending: 0 during quiet hours, otherwise the volume in
+ * Settings, or 50% when key sounds are off, so users still hear it.
+ */
+uint8_t alarmVolume();
+
+/**
  * Writes a quiet hours time as the clock setting shows times, such as "22:15" or "10:15 PM".
  *
  * @param buffer Where the text goes, at least 9 bytes.

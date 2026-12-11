@@ -56,6 +56,18 @@ class HalBuzzer {
 #endif
   }
 
+  // Two pairs of beeps, about 0.7 s, for an alarm such as a timer ending.
+  static void alarm(uint8_t volumePercent) {
+#if FREEINK_CAP_BUZZER && !CROSSPOINT_EMULATED
+    for (int i = 0; i < 4; i++) {
+      play(2700, 120, volumePercent);
+      delay(i == 1 ? 220 : 60);
+    }
+#else
+    (void)volumePercent;
+#endif
+  }
+
   // Three rising notes for the touchscreen lock and three falling ones for the unlock, so neither
   // sounds like a key press. About 200 ms, which is short enough to block on.
   static void touchLocked(uint8_t volumePercent) { chime(true, volumePercent); }

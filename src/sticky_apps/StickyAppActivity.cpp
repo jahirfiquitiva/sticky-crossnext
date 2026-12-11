@@ -6,6 +6,7 @@
 // Only the Sticky build carries the ELF loader.
 #ifdef CONFIG_ELF_LOADER
 
+#include <HalBuzzer.h>
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
@@ -22,6 +23,7 @@
 #include "../apps_local/ui/PixelMenuTheme.h"
 #include "../apps_local/ui/ToyboxFonts.h"
 #include "../components/SideButtonNavigation.h"
+#include "../util/KeySound.h"
 
 namespace fui = freeink::ui;
 
@@ -36,6 +38,7 @@ toybox::Screen* screen = nullptr;
 const StickyApp* running = nullptr;
 bool refreshRequested = false;
 bool closeRequested = false;
+bool keepAwake = false;
 // Measured once on enter, so apps can lay out outside build too.
 StickyRect content{};
 
@@ -157,6 +160,15 @@ void hostAskText(const char* title, const char* initial, const uint32_t maxLengt
   textRequest.action = action;
 }
 
+void hostKeepAwake(const bool on) { keepAwake = on; }
+
+void hostSound(const int sound) {
+  if (sound == STICKY_SOUND_ALARM)
+    HalBuzzer::alarm(keysound::alarmVolume());
+  else
+    HalBuzzer::click(keysound::volume());
+}
+
 const StickyHost kHost{
     STICKY_APP_API_VERSION,
     hostContent,
@@ -176,6 +188,8 @@ const StickyHost kHost{
     hostLog,
     hostParagraph,
     hostAskText,
+    hostKeepAwake,
+    hostSound,
 };
 
 }  // namespace
@@ -189,6 +203,7 @@ void StickyAppActivity::onEnter() {
   content = StickyRect{band.x, band.y, band.width, band.height};
   refreshRequested = false;
   closeRequested = false;
+  keepAwake = false;
   textRequest = {};
   switch (loaded_.load(path_.c_str())) {
     case stickyapps::LoadError::None:
@@ -208,10 +223,13 @@ void StickyAppActivity::onEnter() {
 void StickyAppActivity::onExit() {
   if (running && running->stop) running->stop();
   running = nullptr;
+  keepAwake = false;
   loaded_.unload();
   backui::publish(false, {});
   Activity::onExit();
 }
+
+bool StickyAppActivity::preventAutoSleep() { return keepAwake; }
 
 void StickyAppActivity::back() {
   if (running && running->back && running->back()) return;

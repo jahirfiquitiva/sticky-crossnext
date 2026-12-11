@@ -103,8 +103,8 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/images/sticky-logo.svg`, `src/images/StickyLogo128.h`, `scripts/generate_sticky_logo.py` | The Sticky CrossNext logo, and the script that turns it into the 128×128 bitmap the boot and sleep screens draw |
 | `src/util/FileTimestamps.h`, `FileTimestamps.cpp` | Dates files on the card with the device's clock |
 | `src/util/FileMarker.h`, `FileMarker.cpp` | Reads the text after a marker in a file, such as an app's version or type, without loading the file whole |
-| `lib/hal/HalBuzzer.h` | Plays key sounds and the touchscreen lock chimes through the buzzer at a volume percentage |
-| `src/util/KeySound.h`, `KeySound.cpp` | Silences key sounds during quiet hours |
+| `lib/hal/HalBuzzer.h` | Plays key sounds, the touchscreen lock chimes and the app alarm through the buzzer at a volume percentage |
+| `src/util/KeySound.h`, `KeySound.cpp` | Silences key sounds during quiet hours, and picks the alarm volume, which plays even when key sounds are off |
 | `src/images/lucide-volume-2.svg`, `src/images/StickyRowIcons.h`, `scripts/generate_sticky_row_icons.py` | The Lucide speaker icon for the Key Sound row, and the script that makes the header from it (it needs `resvg-py` in `.venv`) |
 | `src/apps_local/tools/QuietHoursActivity.h`, `QuietHoursActivity.cpp` | The quiet hours screen, with on or off and the start and end times |
 | `src/sticky_apps/` | Downloaded apps: the C interface apps are built against, the libc and math functions exported to them, the ELF loader, the screen that runs an app, the sorting of apps into `/apps` and `/games` by their type, the rows the shelf lists for them, named by their optional `STICKY_APP_TITLE` or else their file name, the App Store screen that lists and deletes them, and the built-in Sticky apps catalog plugin that **Get apps and games** writes to `/plugins/sticky-apps` |
