@@ -532,6 +532,8 @@ void FrontlightPanelActivity::preparePanelModel() {
     shownMinute = -1;
   }
   std::copy(std::begin(SETTINGS.quickActions), std::end(SETTINGS.quickActions), model.shortcuts);
+  if (activityManager.isReaderActivity() && touchlock::supported())
+    quickui::includeLock(model.shortcuts, Frontlight.present(), Frontlight.hasColorTemperature());
   model.bluetooth = bluetoothState;
   model.wifiConnected = wifiConnected;
   model.brightness = lightOn ? brightness : 0;

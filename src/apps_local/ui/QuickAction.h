@@ -41,4 +41,14 @@ inline bool hasContent(const uint8_t (&shortcuts)[kSlots], bool light, bool temp
     if (shows(Shortcut(value), light, temperature, atHome)) return true;
   return false;
 }
+// Over a book a stray palm matters most, so the Lock tile always shows there, as loitq07 does. It
+// takes the first slot that shows nothing, or else the last tile's place.
+inline void includeLock(uint8_t (&shortcuts)[kSlots], bool light, bool temperature) {
+  int slot = kSlots - 1;
+  for (int n = kSlots - 1; n >= 0; --n) {
+    if (Shortcut(shortcuts[n]) == Shortcut::Lock) return;
+    if (!shows(Shortcut(shortcuts[n]), light, temperature, false)) slot = n;
+  }
+  shortcuts[slot] = uint8_t(Shortcut::Lock);
+}
 }  // namespace quickui

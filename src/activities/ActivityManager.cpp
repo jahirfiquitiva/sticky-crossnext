@@ -17,6 +17,7 @@
 #include "HapticFeedback.h"
 #include "OpdsServerStore.h"
 #include "apps_local/Shelf.h"
+#include "apps_local/ui/TouchLock.h"
 #include "apps_local/ui/ToyboxFonts.h"
 #include "boot_sleep/BootActivity.h"
 #include "boot_sleep/SleepActivity.h"
@@ -253,8 +254,9 @@ void ActivityManager::loop() {
     // Pushed, so it returns to whatever was underneath -- including mid-book.
     // A panel with every tile set to None and no front light would open empty, so the swipe does nothing.
     if (currentActivity->name != "FrontlightPanel" && mappedInput.wasLightPanelGesture() &&
-        quickui::hasContent(SETTINGS.quickActions, Frontlight.present(), Frontlight.hasColorTemperature(),
-                            currentActivity->isHomeActivity())) {
+        (quickui::hasContent(SETTINGS.quickActions, Frontlight.present(), Frontlight.hasColorTemperature(),
+                             currentActivity->isHomeActivity()) ||
+         (isReaderActivity() && touchlock::supported()))) {
       haptic_feedback::touchAction();
       pushActivity(std::make_unique<FrontlightPanelActivity>(renderer, mappedInput));
       return;
