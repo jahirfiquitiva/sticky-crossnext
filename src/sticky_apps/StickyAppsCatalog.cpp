@@ -39,7 +39,7 @@ constexpr char kDevice[] = R"({
       "description": "description",
       "repository": "repository"
     },
-    "page_size": 8
+    "page_size": 5
   },
   "download": {
     "url": "{url}",

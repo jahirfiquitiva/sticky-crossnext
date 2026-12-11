@@ -945,6 +945,7 @@ bool PluginCatalogActivity::parseBrowseResponse() {
   // so incompatible plugins cannot create empty or misleading pages.
   std::vector<int> compatibleRows;
   bool rawHasMore = false;
+  size_t countedRows = 0;
   if (manifest.filtersCompatibility() || manifest.tracksInstalls()) {
     compatibleRows.reserve(manifest.pageSize);
     int rowIndex = 0;
@@ -976,6 +977,7 @@ bool PluginCatalogActivity::parseBrowseResponse() {
       return false;
     }
     rawHasMore = compatibleWindow.hasMore(paging);
+    countedRows = compatibleWindow.seen();
   }
 
   releaseRows();
@@ -1016,6 +1018,15 @@ bool PluginCatalogActivity::parseBrowseResponse() {
     return false;
   }
   hasMore = manifest.filtersCompatibility() || manifest.tracksInstalls() ? rawHasMore : visibleWindow.hasMore(paging);
+  // FORK CHANGE: a static catalog streams every row, so the windows counted its pages.
+  if (!manifest.filtersCompatibility() && !manifest.tracksInstalls()) countedRows = visibleWindow.seen();
+  pageCount = localPaging ? static_cast<int>((countedRows + manifest.pageSize - 1) / manifest.pageSize) : 0;
+  pageLabel.clear();
+  if (pageCount > 1) {
+    char label[32];
+    snprintf(label, sizeof(label), tr(STR_CATALOG_PAGE_OF), page, pageCount);
+    pageLabel = label;
+  }
   computeInstallStatus();
   return true;
 }
@@ -1878,11 +1889,12 @@ void PluginCatalogActivity::rebuildRowItems() {
   } else if (state == State::LIST_PICKER) {
     for (const auto& list : manifest.browseLists) addRow(list.title.c_str());
   } else {
-    if (prevRowVisible()) addRow(tr(STR_PREV_PAGE), nullptr, ">");
+    const char* pageText = pageLabel.empty() ? nullptr : pageLabel.c_str();
+    if (prevRowVisible()) addRow(tr(STR_PREV_PAGE), pageText, ">");
     for (const auto& entry : items) {
       addRow(entry.title.c_str(), entry.author.c_str(), entry.isDir ? ">" : entry.status.c_str());
     }
-    if (nextRowVisible()) addRow(tr(STR_NEXT_PAGE), nullptr, ">");
+    if (nextRowVisible()) addRow(tr(STR_NEXT_PAGE), pageText, ">");
   }
 }
 

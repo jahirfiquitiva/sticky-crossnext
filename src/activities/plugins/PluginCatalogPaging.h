@@ -76,6 +76,9 @@ class PageWindow {
 
   // Next Page is shown after a lookahead row, or, for sized pages, after a full
   // page: such a server cannot send the extra row.
+  // FORK CHANGE: every row offered to take(), so a full pass counts the catalog's pages.
+  size_t seen() const { return seen_; }
+
   bool hasMore(const Paging paging) const {
     return hasMore_ || (paging == Paging::SizedPages && seen_ >= start_ + limit_);
   }

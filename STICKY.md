@@ -91,6 +91,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/activities/reader/KOReaderSyncActivity.cpp` | The rich position and book metadata of an upload are added by `progresssync::addUploadDetails()`, so the upload on sleep sends the same details | 1 call instead of about 45 lines |
 | `src/main.cpp`, `src/activities/reader/EpubReaderActivity.h/.cpp`, `lib/KOReaderSync/KOReaderCredentialStore.h/.cpp`, `src/activities/settings/KOReaderSettingsActivity.h/.cpp`, `src/SettingsList.cpp`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | **Sync on sleep** in KOReader sync settings, off by default, uploads the reading position before the Sticky sleeps, only when the server has none or the Sticky is further ahead. It uses the same sleep popup, Wi-Fi connection and battery check as BookOrbit's sync on sleep, and the popup now says "Syncing progress…" for both | A few lines each |
 | `src/main.cpp` | The timezone is applied right after the settings load, and `crash_report.txt` is written after it, so the report's file date is in local time instead of UTC | 2 calls moved |
+| `src/activities/plugins/PluginCatalogActivity.h/.cpp`, `src/activities/plugins/PluginCatalogPaging.h`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | A catalog paged on the device, such as the App Store's, shows "Page 2 of 4" under its Previous and Next Page rows. `PageWindow::seen()` gives the row count its two passes already make | A few lines each |
 
 ## Our own files
 

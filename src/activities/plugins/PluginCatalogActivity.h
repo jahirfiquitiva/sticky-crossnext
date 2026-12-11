@@ -166,6 +166,10 @@ class PluginCatalogActivity final : public CatalogActivity {
   pluginhttp::Headers config;  // {cfg.KEY} values
   int page = 1;
   bool hasMore = false;
+  // FORK CHANGE: pages of a static catalog, 0 when the server pages it, and the label under the
+  // page rows, such as "Page 2 of 4".
+  int pageCount = 0;
+  std::string pageLabel;
   int currentList = -1;  // index into manifest.browseLists; -1 = none/default
   // browseListsUrl was fetched, or failed while fixed lists remain to show.
   bool listIndexLoaded = false;
