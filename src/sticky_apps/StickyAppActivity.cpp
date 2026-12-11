@@ -26,7 +26,6 @@
 #include "../apps_local/ui/ToyboxIcons.h"
 #include "../components/SideButtonNavigation.h"
 #include "../util/KeySound.h"
-#include "StickyAppFiles.h"
 
 namespace fui = freeink::ui;
 
@@ -133,7 +132,7 @@ bool hostLoad(const char* name, void* buffer, const uint32_t capacity, uint32_t*
   char path[96];
   HalFile file;
   if (!buffer || !filePath(name, path, sizeof(path)) || !Storage.openFileForRead(kTag, path, file)) return false;
-  const int read = stickyapps::readThrough(file, buffer, capacity);
+  const int read = file.read(buffer, capacity);
   file.close();
   if (read < 0) return false;
   if (length) *length = static_cast<uint32_t>(read);
@@ -147,7 +146,7 @@ bool hostSave(const char* name, const void* buffer, const uint32_t length) {
   std::snprintf(folder, sizeof(folder), "%s/%s", kAppsRoot, running->id);
   HalFile file;
   if (!Storage.mkdir(folder) || !Storage.openFileForWrite(kTag, path, file)) return false;
-  const bool written = stickyapps::writeThrough(file, buffer, length);
+  const bool written = file.write(static_cast<const uint8_t*>(buffer), length) == length;
   file.close();
   return written;
 }
