@@ -52,7 +52,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | File | Change | Size |
 | --- | --- | --- |
 | `LICENSE` | Adds a copyright line for Sticky CrossNext's own code, under the same MIT license | 1 line |
-| `src/apps_local/Shelf.h/.cpp`, `platformio.ini` | Adds Home Assistant to the Apps folder, and CrossNext's Trivia, Insider and Forehead to the Games folder. Trivia and Insider are no longer left out of the build. Downloaded apps are listed after the built-in rows of Games and Apps, so the folders are built at runtime from the fixed table, and `shelf::refresh()` lists them again after an install or delete | 4 rows + a registry block |
+| `src/apps_local/Shelf.h/.cpp`, `platformio.ini` | Adds Home Assistant to the Apps folder, labeled with its translated title, and CrossNext's Trivia, Insider and Forehead to the Games folder. Trivia and Insider are no longer left out of the build. Downloaded apps are listed after the built-in rows of Games and Apps, so the folders are built at runtime from the fixed table, and `shelf::refresh()` lists them again after an install or delete | 5 rows + a registry block |
 | `src/activities/settings/SettingsActivity.h/.cpp` | The Sticky build adds an App Store row after Plugins in Connectivity | A few lines |
 | `src/apps_local/ui/SettingsRowIcon.h` | Key Sound gets the speaker icon, and Quiet hours CrossNext's moon, instead of Controls' hand | 1 include + 2 cases |
 | `src/apps_local/ui/SettingsHome.h`, `src/activities/settings/SettingsActivity.cpp` | Appearance is the first row on the Settings screen instead of the last | 3 lists + 2 lines |
