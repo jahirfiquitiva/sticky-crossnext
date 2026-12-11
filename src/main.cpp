@@ -975,7 +975,9 @@ void setup() {
   halTiltSensor.begin();
   halClock.begin();
   filetimestamps::begin();
-  KOReaderSyncClient::setDeviceId(devicehost::mdnsName());
+  // Only the sync id carries the board name, so the network name stays crossnext-a1b2c3.local.
+  static const std::string syncDeviceId = std::string("sticky-") + devicehost::mdnsName();
+  KOReaderSyncClient::setDeviceId(syncDeviceId.c_str());
 
 #if FREEINK_DEVICE_X4 || FREEINK_DEVICE_X3
   LOG_INF("MAIN", "Hardware detect: %s", gpio.deviceIsX3() ? "X3" : "X4");
