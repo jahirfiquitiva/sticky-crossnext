@@ -1007,8 +1007,6 @@ void setup() {
   // appends a line, clears the mark; silent when there is nothing to price.
   powerprobe::afterBoot();
 
-  HalSystem::checkPanic();
-
   APP_STATE.loadFromFile();
   const bool isSleepWake = wakeupReason == HalGPIO::WakeupReason::PowerButton;
   const bool isPersistedSleepWake = isSleepWake && !APP_STATE.showBootScreen;
@@ -1026,6 +1024,11 @@ void setup() {
     SETTINGS.readerMenuStyle = CrossPointSettings::READER_MENU_TOOLBAR;
   }
   SETTINGS.loadFromFile();
+  // Push the saved timezone's POSIX rule into the clock (migrating the legacy
+  // UTC-offset setting on first boot after the update).
+  timezones::applyToClock();
+  // After the timezone, so crash_report.txt is dated in local time.
+  HalSystem::checkPanic();
   bleturner::begin(pageturner::host, SETTINGS.ble);
   // After checkPanic() so the panic record is still there to read, and after
   // the settings so the toggle is known; reads one card file, never the radio.
@@ -1033,9 +1036,6 @@ void setup() {
   // below the touch readerMenuStyle seeding, so this moved with it rather than
   // reading settings that were not loaded yet.
   devreport::begin(rebootedFromPanic, panicReasonRecorded);
-  // Push the saved timezone's POSIX rule into the clock (migrating the legacy
-  // UTC-offset setting on first boot after the update).
-  timezones::applyToClock();
   I18N.setLanguage(static_cast<Language>(SETTINGS.language));
   if (SETTINGS.languagePack[0]) I18N.loadLanguagePack(SETTINGS.languagePack);
   if (dictionarydefaults::apply(SETTINGS)) SETTINGS.saveToFile();
