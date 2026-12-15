@@ -2561,10 +2561,10 @@ void EpubReaderActivity::renderBook() {
         const int target = pendingPageJump.has_value() ? *pendingPageJump : (nextPageNumber < 0 ? 0 : nextPageNumber);
         const bool anchorJump = !pendingAnchor.empty();
 
-        const bool cachedTargetAvailable =
-            anchorJump               ? section->getPageForAnchor(pendingAnchor).has_value()
-            : offsetJump.has_value() ? section->getPageForVisibleTextOffset(*offsetJump).has_value()
-                                     : target < static_cast<int>(section->pageCount);
+        const bool cachedTargetAvailable = anchorJump ? section->getPageForAnchor(pendingAnchor).has_value()
+                                           : offsetJump.has_value()
+                                               ? section->getPageForVisibleTextOffset(*offsetJump).has_value()
+                                               : target < static_cast<int>(section->pageCount);
         if (section->isPartial() && cachedTargetAvailable) {
           LOG_DBG("ERS", "Partial covers target %d of %d; deferring extension build", target, section->pageCount);
         } else {
@@ -3638,6 +3638,17 @@ void EpubReaderActivity::renderOverlay() {
         std::snprintf(out, size, "%s", I18N.get(self->moreItems[n].labelId));
       }
     };
+    text.listIcon = [](const void* context, int n) {
+      using MA = EpubReaderMenuActivity::MenuAction;
+      // In the order of the sheet's icon list. Every other row takes its last icon.
+      static constexpr MA kIconActions[] = {MA::STYLE_SETTINGS, MA::SEARCH,           MA::TOGGLE_BOOKMARK,
+                                            MA::BOOKMARKS,      MA::GO_TO_PERCENT,    MA::BOOK_STATS,
+                                            MA::FINISH_BOOK,    MA::BOOK_DICTIONARIES};
+      const auto action = static_cast<const EpubReaderActivity*>(context)->moreItems[n].action;
+      int icon = 0;
+      while (icon < 8 && kIconActions[icon] != action) ++icon;
+      return icon;
+    };
     text.view = textSheetView;
     text.fontPage = textFontPage;
     if (textSheetView == readertext::SheetView::Families) {
@@ -4470,20 +4481,19 @@ void EpubReaderActivity::chooseBookDictionary(bool translation) {
 void EpubReaderActivity::buildMoreActions() {
   using MA = EpubReaderMenuActivity::MenuAction;
   moreItems.clear();
-  moreItems.reserve(12);
-  moreItems.push_back({MA::GO_HOME, StrId::STR_GO_HOME_BUTTON});
-  moreItems.push_back({MA::STYLE_SETTINGS, StrId::STR_STYLE});
+  moreItems.reserve(11);
+  moreItems.push_back({MA::GO_TO_PERCENT, StrId::STR_READER_GOTO});
   moreItems.push_back({MA::SEARCH, StrId::STR_READER_SEARCH});
   moreItems.push_back({MA::TOGGLE_BOOKMARK,
                        currentPageBookmarked ? StrId::STR_READER_REMOVE_BOOKMARK : StrId::STR_READER_ADD_BOOKMARK});
   moreItems.push_back({MA::BOOKMARKS, StrId::STR_READER_BOOKMARKS_NOTES});
-  moreItems.push_back({MA::GO_TO_PERCENT, StrId::STR_READER_GOTO});
-  moreItems.push_back({MA::BOOK_STATS, StrId::STR_READER_BOOK_STATS});
-  moreItems.push_back({MA::FINISH_BOOK, completionMenuLabelId()});
-  moreItems.push_back({MA::BOOK_DICTIONARIES, StrId::STR_BOOK_DICTIONARIES});
-  moreItems.push_back({MA::AUTO_PAGE_TURN, StrId::STR_AUTO_TURN_PAGES_PER_MIN});
   if (KOREADER_STORE.hasCredentials()) moreItems.push_back({MA::SYNC, StrId::STR_SYNC_PROGRESS});
   if (bookorbit::Store::get().authenticated()) moreItems.push_back({MA::BOOK_ORBIT_SYNC, StrId::STR_BOOKORBIT_SYNC});
+  moreItems.push_back({MA::BOOK_DICTIONARIES, StrId::STR_BOOK_DICTIONARIES});
+  moreItems.push_back({MA::STYLE_SETTINGS, StrId::STR_STYLE});
+  moreItems.push_back({MA::AUTO_PAGE_TURN, StrId::STR_AUTO_TURN_PAGES_PER_MIN});
+  moreItems.push_back({MA::BOOK_STATS, StrId::STR_READER_BOOK_STATS});
+  moreItems.push_back({MA::FINISH_BOOK, completionMenuLabelId()});
 }
 
 std::string EpubReaderActivity::moreRowName(int row) const {

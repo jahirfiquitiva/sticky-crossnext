@@ -459,7 +459,8 @@ void build(Screen& screen, const Model& model, Work& work) {
                                         &icon_file_32,        &extra_chart_64,
                                         &icon_check_32,       &extra_dictionary_32,
                                         &icon_refresh_cw_32};
-        const auto& mark = *icons[std::clamp(index, 0, 8)];
+        const int icon = model.listIcon ? model.listIcon(model.listContext, index) : index;
+        const auto& mark = *icons[std::clamp(icon, 0, 8)];
         const int side = std::min(36, h - 12);
         screen.target().bitmap(fui::makeRect(box.x + 16, box.y + (h - side) / 2, side, side), fui::bitmapFromIcon(mark),
                                fui::BitmapMode::Contain, paint);

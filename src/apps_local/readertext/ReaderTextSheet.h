@@ -87,6 +87,8 @@ struct Model {
   void (*listValue)(const void*, int, char*, size_t) = nullptr;
   // -1 is a plain row; 0/1 display an unchecked/checked option.
   int (*listCheck)(const void*, int) = nullptr;
+  // The More row's icon in the sheet's icon list; without it, rows take icons by position.
+  int (*listIcon)(const void*, int) = nullptr;
   bool fixed = false, statusAvailable = true, paragraphs = false, focus = false, hyphenation = false, embedded = false,
        antialiasing = false, percentage = true, night = false, bold = false;
 };
