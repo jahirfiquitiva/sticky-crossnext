@@ -120,12 +120,16 @@ void hostHit(const StickyRect rect, const int action, const int value) {
   if (screen && action > 0) dashboard::hit(*screen, rectOf(rect), static_cast<fui::ActionId>(action), value);
 }
 
+// We skip rects with no area, because the renderer turns a negative size into a column thousands
+// of pixels long, and drawing it outlasts the watchdog.
+bool hasArea(const StickyRect rect) { return rect.w > 0 && rect.h > 0; }
+
 void hostFill(const StickyRect rect, const bool black) {
-  if (screen) screen->target().fill(rectOf(rect), paintOf(black));
+  if (screen && hasArea(rect)) screen->target().fill(rectOf(rect), paintOf(black));
 }
 
 void hostFrame(const StickyRect rect) {
-  if (screen) dashboard::frame(*screen, rectOf(rect));
+  if (screen && hasArea(rect)) dashboard::frame(*screen, rectOf(rect));
 }
 
 void hostLine(const int16_t x0, const int16_t y0, const int16_t x1, const int16_t y1, const int16_t width) {
@@ -330,6 +334,8 @@ void StickyAppActivity::openKeyboard() {
 
 void StickyAppActivity::startFetch() {
   fetchRequest.pending = false;
+  LOG_INF(kTag, "Fetch requested: %s, Wi-Fi %s", fetchRequest.url.c_str(),
+          WiFi.status() == WL_CONNECTED ? "connected" : "off");
   if (fetchRequest.path.empty() || WiFi.status() == WL_CONNECTED) {
     downloadQueued_ = true;
     interactionsReady_ = false;
@@ -342,6 +348,7 @@ void StickyAppActivity::startFetch() {
   startActivityForResult(std::make_unique<WifiSelectionActivity>(renderer, mappedInput),
                          [this](const ActivityResult& result) {
                            backHeldFromPicker_ = mappedInput.isPressed(MappedInputManager::Button::Back);
+                           LOG_INF(kTag, "Wi-Fi picker %s", result.isCancelled ? "closed" : "connected");
                            if (result.isCancelled)
                              finishFetch(false);
                            else
@@ -354,12 +361,11 @@ void StickyAppActivity::download() {
   const std::string& path = fetchRequest.path;
   bool ok = false;
   if (!path.empty() && ESP.getFreeHeap() >= HttpDownloader::MIN_TLS_FREE_HEAP) {
-    const std::string part = path + ".part";
     Storage.mkdir(path.substr(0, path.rfind('/')).c_str());
-    ok = HttpDownloader::downloadToFile(fetchRequest.url, part) == HttpDownloader::OK &&
-         Storage.replaceFile(part.c_str(), path.c_str());
-    if (!ok) Storage.remove(part.c_str());
+    // downloadToFile writes to <path>.part first, so a failed download leaves no file.
+    ok = HttpDownloader::downloadToFile(fetchRequest.url, path) == HttpDownloader::OK;
   }
+  LOG_INF(kTag, "Fetch %s: %s, status %d", ok ? "done" : "failed", path.c_str(), HttpDownloader::lastStatus());
   finishFetch(ok);
 }
 
