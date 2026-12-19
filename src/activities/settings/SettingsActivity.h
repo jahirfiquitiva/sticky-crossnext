@@ -42,6 +42,7 @@ enum class SettingAction {
   Manga,
   AppStore,
   KeySoundQuietHours,
+  TouchZone,
 };
 
 struct SettingInfo {

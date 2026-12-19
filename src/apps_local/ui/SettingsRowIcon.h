@@ -80,6 +80,7 @@ inline freeink::ui::BitmapRef rowIcon(StrId name) {
       return Swipe;
     case StrId::STR_TOUCHSCREEN_LOCK:
     case StrId::STR_TOUCH_READER_CONTROLS:
+    case StrId::STR_TOUCH_ZONE:
       return Touch;
     case StrId::STR_NEXT_PAGE_GESTURE:
       return PageNext;

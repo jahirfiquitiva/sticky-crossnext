@@ -35,6 +35,7 @@
 #include "SettingsList.h"
 #include "StatusBarSettingsActivity.h"
 #include "TextSettingsActivity.h"
+#include "TouchZoneSettingsActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/plugins/PluginCatalogActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
@@ -99,7 +100,7 @@ int settingsGroup(const SettingInfo& s, int category) {
         s.valuePtr == &CrossPointSettings::previousPageGesture ||
         s.valuePtr == &CrossPointSettings::leftEdgeLightAction ||
         s.valuePtr == &CrossPointSettings::rightEdgeLightAction ||
-        s.valuePtr == &CrossPointSettings::xtcInvertPageDirection)
+        s.valuePtr == &CrossPointSettings::xtcInvertPageDirection || s.action == SettingAction::TouchZone)
       return 1;
     if (s.valuePtr == &CrossPointSettings::vibration || s.valuePtr == &CrossPointSettings::hapticIntensity ||
         s.valuePtr == &CrossPointSettings::keySoundVolume || s.action == SettingAction::KeySoundQuietHours)
@@ -174,6 +175,8 @@ StrId settingHelp(const SettingInfo& setting) {
       return StrId::STR_STICKY_APPS_HELP;
     case SettingAction::About:
       return StrId::STR_SETTINGS_ABOUT_HELP;
+    case SettingAction::TouchZone:
+      return StrId::STR_TOUCH_ZONE_HELP;
     default:
       return StrId::STR_NONE_OPT;
   }
@@ -295,6 +298,9 @@ void SettingsActivity::rebuildSettingsLists() {
   if (BoardConfig::hasHomeKey()) {
     controlsSettings.insert(controlsSettings.begin(),
                             SettingInfo::Action(StrId::STR_HOME_BUTTON, SettingAction::HomeButton));
+  }
+  if (BoardConfig::hasTouch() && SETTINGS.touchReaderControls) {
+    controlsSettings.push_back(SettingInfo::Action(StrId::STR_TOUCH_ZONE, SettingAction::TouchZone));
   }
 #if FREEINK_CAP_BUZZER
   controlsSettings.push_back(SettingInfo::Action(StrId::STR_KEY_SOUND_QUIET_HOURS, SettingAction::KeySoundQuietHours));
@@ -814,6 +820,9 @@ void SettingsActivity::toggleCurrentSetting() {
         startActivityForResult(std::move(activity), [this](const ActivityResult&) { requestUpdate(); });
         return;
       }
+      case SettingAction::TouchZone:
+        startActivityForResult(std::make_unique<TouchZoneSettingsActivity>(renderer, mappedInput), resultHandler);
+        break;
       case SettingAction::RemapFrontButtons:
         startActivityForResult(std::make_unique<ButtonRemapActivity>(renderer, mappedInput), resultHandler);
         break;
@@ -1039,6 +1048,8 @@ void SettingsActivity::openKeySoundPicker() {
 
 std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
   if (setting.action == SettingAction::HomeButton) return tr(STR_CONFIGURE);
+  if (setting.action == SettingAction::TouchZone)
+    return SETTINGS.touchZoneEnabled ? tr(STR_STATE_ON) : tr(STR_STATE_OFF);
   if (setting.action == SettingAction::Language) return I18N.getLanguageName();
   if (setting.action == SettingAction::KeySoundQuietHours) {
     if (!SETTINGS.keySoundQuietHours) return tr(STR_STATE_OFF);
