@@ -35,6 +35,8 @@ struct Model {
   bool showPercent = true;
   bool unicode = false;
   bool canPrevious = false, canNext = false;
+  // Carousel and Boox Home without the book title, author and menu labels.
+  bool hideText = false;
 };
 struct Layout {
   Style style = Style::Framed;

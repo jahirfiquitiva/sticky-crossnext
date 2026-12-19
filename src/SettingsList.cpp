@@ -77,6 +77,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
       StrId::STR_HOME_LAYOUT, &CrossPointSettings::homeLayout,
       {StrId::STR_HOME_FRAMED, StrId::STR_HOME_FOCUS_CAROUSEL, StrId::STR_HOME_BOOX, StrId::STR_HOME_LICORICE},
       "homeLayout", StrId::STR_CAT_INTERFACE));
+  emit(SettingInfo::Toggle(StrId::STR_HOME_HIDE_TEXT, &CrossPointSettings::homeHideText, "homeHideText",
+                           StrId::STR_CAT_INTERFACE));
   emit(SettingInfo::Enum(StrId::STR_MENU_FONT, &CrossPointSettings::menuFontStyle,
                          {StrId::STR_MENU_FONT_PIXEL, StrId::STR_MENU_FONT_CLASSIC, StrId::STR_MENU_FONT_NOTO_SANS,
                           StrId::STR_MENU_FONT_NOTO_SERIF},

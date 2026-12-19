@@ -79,6 +79,7 @@ bool HomeDashboardUi::draw(const RecentBook* book, bool librarySlot, bool plugin
                            int recentCount, const RecentBook* const* sides, bool loadingShell) {
   model.style =
       static_cast<homeui::Style>(SETTINGS.homeLayout <= CrossPointSettings::HOME_BOOX ? SETTINGS.homeLayout : 0);
+  model.hideText = SETTINGS.homeHideText && model.style != homeui::Style::Framed;
   model.recentIndex = recentIndex;
   model.recentCount = recentCount;
   for (int n = 0; n < 4; ++n) neighbors[n] = sides ? sides[n] : nullptr;
@@ -208,7 +209,8 @@ void HomeDashboardUi::finishCover() { homeui::drawCardSelection(uiTarget, model,
 bool HomeDashboardUi::canRepaintSelection(int selected) {
   if (model.style == homeui::Style::Boox) return false;
   if (selected == model.selected || orientation != static_cast<int>(renderer.getOrientation()) ||
-      static_cast<int>(model.style) != SETTINGS.homeLayout || !routingReady())
+      static_cast<int>(model.style) != SETTINGS.homeLayout ||
+      model.hideText != (SETTINGS.homeHideText && model.style != homeui::Style::Framed) || !routingReady())
     return false;
   status.status.battery.label = nullptr;
   GUI.applyHeaderStatus(renderer, status);

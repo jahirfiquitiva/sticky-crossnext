@@ -88,6 +88,7 @@ void formatDate(char* out, size_t size, int year, int month, int day) {
 
 Layout layout(const fui::DeviceContext& device, int count, Style style, const Model* model) {
   Layout out;
+  const bool hide = model && model->hideText && style != Style::Framed;
   out.style = style;
   out.count = std::max(1, std::min(count, kMaxRows));
   const auto safe = device.safeRect();
@@ -102,11 +103,17 @@ Layout layout(const fui::DeviceContext& device, int count, Style style, const Mo
                     : fui::makeRect(body.x, body.bottom() - 146, body.width, 146);
     out.card = wide ? fui::makeRect(body.x, body.y, out.menu.x - body.x - 16, body.height)
                     : fui::makeRect(body.x, body.y, body.width, out.menu.y - body.y - 12);
+    // Without the text, we keep only the percentage under the covers and give its rows to them.
+    const int copyHeight = hide ? 36 : 112;
     const auto copy = wide ? fui::makeRect(out.menu.x, body.y, out.menu.width, out.menu.y - body.y - 10)
-                           : fui::makeRect(body.x, out.card.bottom() - 132, body.width, 112);
-    out.title = fui::makeRect(copy.x, copy.y, copy.width, 46);
-    out.author = fui::makeRect(copy.x, out.title.bottom() + 2, copy.width, 26);
-    out.progress = fui::makeRect(copy.x, out.author.bottom() + 2, copy.width, 36);
+                           : fui::makeRect(body.x, out.card.bottom() - copyHeight - 20, body.width, copyHeight);
+    if (hide) {
+      out.progress = fui::makeRect(copy.x, wide ? copy.y + (copy.height - 36) / 2 : copy.y, copy.width, 36);
+    } else {
+      out.title = fui::makeRect(copy.x, copy.y, copy.width, 46);
+      out.author = fui::makeRect(copy.x, out.title.bottom() + 2, copy.width, 26);
+      out.progress = fui::makeRect(copy.x, out.author.bottom() + 2, copy.width, 36);
+    }
     out.bookProgress = fui::makeRect(wide ? out.menu.x : 0, out.menu.y - 17, wide ? out.menu.width : device.width, 4);
     out.coverRegion = wide ? out.card : fui::makeRect(0, out.card.y, device.width, copy.y - out.card.y - 8);
     const int height = out.coverRegion.height;
@@ -174,7 +181,7 @@ Layout layout(const fui::DeviceContext& device, int count, Style style, const Mo
   }
   if (style != Style::Framed) {
     if (!wide) {
-      const int menuHeight = 100;
+      const int menuHeight = hide ? 76 : 100;
       out.card = fui::makeRect(body.x, body.y, body.width, body.height - menuHeight - 12);
       out.menu = fui::makeRect(body.x, out.card.bottom() + 12, body.width, menuHeight);
     } else {
@@ -186,7 +193,8 @@ Layout layout(const fui::DeviceContext& device, int count, Style style, const Mo
     out.badge = fui::makeRect(card.x, card.y, card.width - 100, 44);
     out.previous = fui::makeRect(card.right() - 92, card.y, 44, 44);
     out.next = fui::makeRect(card.right() - 44, card.y, 44, 44);
-    const int footer = wide ? 92 : 134;
+    // Without the text, we keep the page dots and progress bar and leave out title and author.
+    const int footer = hide ? (wide ? 40 : 52) : (wide ? 92 : 134);
     const int top = wide ? 0 : 66;
     if (wide) out.badge = out.previous = out.next = {};
     const int artHeight = std::max(64, int(card.height) - top - footer);
@@ -203,6 +211,7 @@ Layout layout(const fui::DeviceContext& device, int count, Style style, const Mo
                                  out.cover.y + artHeight / 8, farW, artHeight * 3 / 4);
     out.title = fui::makeRect(card.x + 4, out.cover.bottom() + (wide ? 20 : 18), card.width - 8, wide ? 22 : 48);
     out.author = fui::makeRect(card.x + 4, out.title.bottom() + 2, card.width - 8, wide ? 18 : 28);
+    if (hide) out.title = out.author = {};
     out.progress = fui::makeRect(card.x + 8, card.bottom() - (wide ? 22 : 26), card.width - 16, 24);
     out.bookProgress = fui::makeRect(out.cover.right() - std::min(58, int(out.cover.width) - 8) - 4, out.cover.y + 4,
                                      std::min(58, int(out.cover.width) - 8), 28);
@@ -241,12 +250,17 @@ void drawMenuRow(fui::DrawTarget& target, const Model& model, const Layout& geom
   const auto row = geometry.rows[n];
   const bool selected = model.selected == n + (model.hasBook ? 1 : 0);
   if (model.style == Style::Carousel) {
-    const auto art = fui::makeRect(row.x + (row.width - 40) / 2, row.y + 6, 40, 40);
+    // Without the text, the icon is larger and centered in the cell, with no label under it.
+    const int size = model.hideText ? std::max(24, std::min({56, int(row.width) - 16, int(row.height) - 16})) : 40;
+    const auto art = model.hideText
+                         ? fui::makeRect(row.x + (row.width - size) / 2, row.y + (row.height - size) / 2, size, size)
+                         : fui::makeRect(row.x + (row.width - 40) / 2, row.y + 6, 40, 40);
     if (selected) target.fill(art.inset(fui::Insets{-6, -6, -6, -6}), black, 5);
     if (model.rows[n].shortcutIcon.data)
       target.bitmap(art, model.rows[n].shortcutIcon, fui::BitmapMode::Contain, selected ? white : black);
     else
       icon(target, art, model.rows[n].icon, selected);
+    if (model.hideText) return;
     char brief[96];
     copyLabel(brief, sizeof(brief), model.rows[n].label);
     fui::TextStyle small;
@@ -295,13 +309,15 @@ void drawBoox(fui::DrawTarget& target, const Model& model, const Layout& g, bool
   icon(target, g.settingsButton.inset({8, 8, 8, 8}), Icon::Gear, !lightHeader);
   if (selected == settingsRow(model)) target.stroke(g.settingsButton, ink, 2);
   if (model.hasBook) {
-    text(target, g.title, model.title, 0, 1, fui::Color::Black, fui::TextAlign::Center);
-    text(target, g.author, model.author, 3, 1, fui::Color::Black, fui::TextAlign::Center);
+    if (!model.hideText) {
+      text(target, g.title, model.title, 0, 1, fui::Color::Black, fui::TextAlign::Center);
+      text(target, g.author, model.author, 3, 1, fui::Color::Black, fui::TextAlign::Center);
+    }
     char value[12];
     std::snprintf(value, sizeof(value), "%d%%", std::max(0, model.progress));
     text(target, g.progress, value, pixelui::uppercaseLabels ? 1 : 2, 1, fui::Color::Black, fui::TextAlign::Center);
   } else if (model.loadingShell) {
-    loading::metadata(target, g.title, g.author, fui::TextAlign::Center);
+    if (!model.hideText) loading::metadata(target, g.title, g.author, fui::TextAlign::Center);
     char value[8];
     std::snprintf(value, sizeof(value), "%d%%", 0);
     text(target, g.progress, value, pixelui::uppercaseLabels ? 1 : 2, 1, fui::Color::Black, fui::TextAlign::Center);
@@ -319,13 +335,16 @@ void drawBoox(fui::DrawTarget& target, const Model& model, const Layout& g, bool
     if (index < 0) break;
     const auto& row = model.rows[index];
     const auto r = g.primary[n];
-    const auto art = fui::makeRect(r.x + (r.width - 26) / 2, r.y + 8, 26, 26);
+    const int size = model.hideText ? std::max(26, std::min({48, int(r.width) - 20, int(r.height) - 20})) : 26;
+    const auto art = model.hideText ? fui::makeRect(r.x + (r.width - size) / 2, r.y + (r.height - size) / 2, size, size)
+                                    : fui::makeRect(r.x + (r.width - 26) / 2, r.y + 8, 26, 26);
     const bool focus = selected == index;
     if (focus) target.fill(art.inset({-4, -4, -4, -4}), black, 6);
     if (row.shortcutIcon.data)
       target.bitmap(art, row.shortcutIcon, fui::BitmapMode::Contain, focus ? white : black);
     else
       icon(target, art, row.icon, focus);
+    if (model.hideText) continue;
     text(target, fui::makeRect(r.x + 3, r.y + 38, r.width - 6, std::max(20, int(r.height) - 40)), row.label,
          g.header.width > g.header.height * 12 ? 3 : 0, 2, fui::Color::Black, fui::TextAlign::Center);
   }
@@ -395,7 +414,9 @@ void draw(fui::DrawTarget& target, const Model& model, const Layout& geometry, b
     auto title = geometry.title;
     if (!hasAuthor) title.height = geometry.author.bottom() - title.y;
     const bool wide = geometry.menu.x > geometry.card.x;
-    if (model.loadingShell) {
+    if (model.hideText) {
+      // The cover is the only thing that shows which book this is.
+    } else if (model.loadingShell) {
       loading::metadata(target, title, geometry.author,
                         model.style == Style::Framed && !wide ? fui::TextAlign::Left : fui::TextAlign::Center);
     } else {
@@ -431,7 +452,7 @@ void draw(fui::DrawTarget& target, const Model& model, const Layout& geometry, b
         text(target, fui::makeRect(bar.right() + 6, geometry.progress.y, labelWidth, 24), percentage, 3);
       }
     }
-    if (hasAuthor && !model.loadingShell)
+    if (hasAuthor && !model.loadingShell && !model.hideText)
       text(target, geometry.author, model.author, wide ? fui::FontId{3} : kSmall, 1, fui::Color::Black,
            model.style == Style::Framed && !wide ? fui::TextAlign::Left : fui::TextAlign::Center, wide);
     target.stroke(geometry.cover, black, 1);
