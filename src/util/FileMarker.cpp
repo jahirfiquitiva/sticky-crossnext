@@ -6,8 +6,7 @@
 
 namespace filemarker {
 
-std::string read(const std::string& path, const std::string& marker) {
-  constexpr size_t kMaxValue = 32;
+std::string read(const std::string& path, const std::string& marker, size_t maxLength) {
   HalFile file = Storage.open(path.c_str());
   if (!file.isOpen()) return "";
   char buffer[512];
@@ -26,11 +25,11 @@ std::string read(const std::string& path, const std::string& marker) {
         window.erase(0, window.size() - marker.size() + 1);
       }
     }
-    if (found && (value.find('\0') != std::string::npos || value.size() > kMaxValue)) break;
+    if (found && (value.find('\0') != std::string::npos || value.size() > maxLength)) break;
   }
   file.close();
   if (!found) return "";
-  value.resize(std::min(value.find('\0'), kMaxValue));
+  value.resize(std::min(value.find('\0'), maxLength));
   return value;
 }
 

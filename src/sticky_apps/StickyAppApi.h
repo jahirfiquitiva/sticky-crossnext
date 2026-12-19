@@ -48,6 +48,13 @@ extern "C" {
 #define STICKY_APP_TITLE(title) \
   extern "C" __attribute__((visibility("default"), used)) const char sticky_app_title[] = STICKY_APP_TITLE_MARKER title
 
+// Optional, once at file scope, to give the app its own shelf icon instead of the folder's: a 32 by
+// 32 picture as 256 hex digits, rows from the top, 4 bytes a row, MSB first, 0 = ink, like the
+// shelf's own icons. Firmware before 2.1.0-sticky.5 ignores it.
+#define STICKY_APP_ICON_MARKER "@sticky-app-icon:"
+#define STICKY_APP_ICON(hex) \
+  extern "C" __attribute__((visibility("default"), used)) const char sticky_app_icon[] = STICKY_APP_ICON_MARKER hex
+
 typedef struct StickyRect {
   int16_t x, y, w, h;
 } StickyRect;

@@ -7,6 +7,10 @@
 // lists them under Apps or Games. The type an app declares with STICKY_APP_TYPE moves it to the
 // right folder.
 
+#include <Icon.h>
+
+#include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -15,12 +19,21 @@ namespace stickyapps {
 constexpr char kAppsFolder[] = "/apps";
 constexpr char kGamesFolder[] = "/games";
 
+// From STICKY_APP_ICON. The icon points at the bits beside it, so we keep both on the heap where
+// moving an InstalledApp does not move them.
+struct AppIcon {
+  uint8_t bits[128];
+  freeink::Icon icon{32, 32, 16, bits};
+};
+
 struct InstalledApp {
   // "tower-of-hanoi.elf" becomes "TOWER OF HANOI", the way the shelf names its items.
   std::string title;
   // From STICKY_APP_TITLE, or empty when the app does not set one.
   std::string label;
   std::string path;
+  // Empty when the app does not set one, and the shelf shows the folder's icon instead.
+  std::unique_ptr<AppIcon> icon;
 };
 
 /**

@@ -177,7 +177,7 @@ const shelf::Folder* registry() {
     const auto* icon = folder == 0 ? &navicons::Games32 : &navicons::Apps32;
     for (const auto& app : stickyapps::installed(kDownloadFolders[folder]))
       if (int(items.size()) < shelf::Order::CAPACITY && !titleTaken(app.title.c_str()))
-        items.push_back({app.title.c_str(), icon, &stickyapps::openSelected});
+        items.push_back({app.title.c_str(), app.icon ? &app.icon->icon : icon, &stickyapps::openSelected});
     folderTable[folder].items = items.data();
     folderTable[folder].count = int(items.size());
   }

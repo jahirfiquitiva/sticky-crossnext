@@ -68,6 +68,25 @@ std::string titleOf(const std::string& file) {
   return title;
 }
 
+int hexDigit(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+}
+
+std::unique_ptr<AppIcon> iconOf(const std::string& path) {
+  constexpr size_t kDigits = sizeof(AppIcon::bits) * 2;
+  const std::string hex = filemarker::read(path, STICKY_APP_ICON_MARKER, kDigits);
+  if (hex.size() != kDigits) return nullptr;
+  auto icon = std::make_unique<AppIcon>();
+  for (size_t i = 0; i < sizeof(icon->bits); ++i) {
+    const int high = hexDigit(hex[2 * i]), low = hexDigit(hex[2 * i + 1]);
+    if (high < 0 || low < 0) return nullptr;
+    icon->bits[i] = static_cast<uint8_t>(high << 4 | low);
+  }
+  return icon;
+}
+
 }  // namespace
 
 void sortByType() {
@@ -82,7 +101,8 @@ std::vector<InstalledApp> list(const char* folder) {
     // We hide files without a version, such as loitq07's games, because they can't run here.
     if (filemarker::read(path, STICKY_APP_VERSION_MARKER).empty()) continue;
     std::string label = filemarker::read(path, STICKY_APP_TITLE_MARKER);
-    apps.push_back({titleOf(name), std::move(label), std::move(path)});
+    auto icon = iconOf(path);
+    apps.push_back({titleOf(name), std::move(label), std::move(path), std::move(icon)});
   }
   return apps;
 }
