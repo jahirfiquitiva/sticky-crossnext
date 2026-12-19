@@ -124,6 +124,46 @@ def extend(path):
     g[4] = centered_top(len(x_rows))
     created[0x00D7] = (x_rows, g)
 
+    s = max(4, g_P[1] * 2 // 3)
+    rows = blank(s, s)
+    stamp(rows, 0, 0, s, s)
+    chamfer(rows, s)
+    g = g_P[:]
+    g[3] = g_P[3] + (g_P[0] - s) // 2
+    g[4] = centered_top(s)
+    created[0x2022] = (rows, g)
+
+    outer = max(6, round(cap * 0.45))
+    stroke = max(2, int(stem * 0.65 + 0.5))
+    while outer - 2 * stroke < 2 and stroke > 1:
+        stroke -= 1
+    rows = blank(outer, outer)
+    stamp(rows, 0, 0, outer, outer)
+    for yy in range(stroke, outer - stroke):
+        for xx in range(stroke, outer - stroke):
+            rows[yy][xx] = False
+    chamfer(rows, outer)
+    created[0x00B0] = (rows, [outer, outer, (outer + 2) * 16, g_H[3], g_H[4], 0, 0])
+
+    hc = max(7, round(g_x[1] * 0.85))
+    hc += (hc + 1) % 2
+    tc = max(2, int(stem * 0.8 + 0.5))
+    half = hc // 2
+    step = max(tc + 1, half + 1)
+    gw = half + tc + step
+    rows = blank(gw, hc + tc - 1)
+    for k in range(2):
+        pen_line(rows, k * step + half, 0, k * step, half, tc)
+        pen_line(rows, k * step, half, k * step + half, 2 * half, tc)
+    g = [gw, len(rows), (gw + 3) * 16, g_P[3], centered_top(len(rows)), 0, 0]
+    created[0x00AB] = (rows, g)
+    created[0x00BB] = (mirror_x(rows), g[:])
+
+    # The left arrow mirrors the right one that extend_status_arrows.py draws, so both match.
+    if index(0x2192) is not None:
+        g, rows = glyph(0x2192)
+        created[0x2190] = (mirror_x(rows), g)
+
     added = []
     for cp in sorted(created):
         if index(cp) is not None:
