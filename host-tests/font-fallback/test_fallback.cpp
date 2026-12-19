@@ -4,6 +4,9 @@
 #include <cstdio>
 
 #include "builtinFonts/ubuntu_12_regular.h"
+#include "fonts/toybox_10.h"
+#include "fonts/toybox_14.h"
+#include "fonts/toybox_20.h"
 #include "fonts/toybox_30.h"
 
 int main() {
@@ -79,5 +82,13 @@ int main() {
   assert(resolve("Français") == 2);
   fonts.erase(2);
   assert(resolve("Français") == 1);
+  // Every pixel size draws the interface's punctuation itself, so a line using it keeps the
+  // pixel font instead of moving to the fallback face.
+  for (const EpdFontData* cut : {&toybox_10, &toybox_14, &toybox_20, &toybox_30}) {
+    const EpdFont face(cut);
+    const char* cursor = "·…“”‘’–—°×«»•−→←";
+    uint32_t cp;
+    while ((cp = utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&cursor)))) assert(face.hasCodepoint(cp));
+  }
   std::puts("Real pixel/Ubuntu coverage, Spanish identity, SD chaining, map reset and cycles passed.");
 }
