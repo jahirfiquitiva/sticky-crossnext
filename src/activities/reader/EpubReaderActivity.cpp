@@ -71,6 +71,7 @@
 #include "apps_local/power/FrontlightSchedule.h"
 #include "apps_local/readertext/BookSearchActivity.h"
 #include "apps_local/readertext/BookTextPreferences.h"
+#include "apps_local/readertext/TouchZoneTap.h"
 #include "apps_local/reading/ReadingStatsActivity.h"
 #include "apps_local/ui/Rotation.h"
 #include "apps_local/words/Vocabulary.h"
@@ -879,8 +880,9 @@ void EpubReaderActivity::loop() {
     pendingReadFolderMove = false;
   }
 
-  const auto touch =
-      ReaderUtils::detectTouchPageTurn(renderer, mappedInput, ReaderUtils::isRtlBookLanguage(epub->getLanguage()));
+  const bool rtlBook = ReaderUtils::isRtlBookLanguage(epub->getLanguage());
+  auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput, rtlBook);
+  const auto zoneAction = touchzone::readerTap(renderer, mappedInput, rtlBook, touch);
 
   if (showBookmarkMessage && (millis() - bookmarkMessageTime) >= ReaderUtils::BOOKMARK_MESSAGE_DURATION_MS) {
     showBookmarkMessage = false;
@@ -1057,7 +1059,8 @@ void EpubReaderActivity::loop() {
     }
   }
 
-  const bool touchMenu = ReaderUtils::isTouchMenuGesture(renderer, mappedInput);
+  const bool touchMenu =
+      ReaderUtils::isTouchMenuGesture(renderer, mappedInput) || zoneAction == touchzone::Action::ReaderMenu;
   if (confirmReleased || touchMenu) {
     if (touchMenu) haptic_feedback::touchAction();
     // Toolbar style: the page is on screen and in the framebuffer, so paint the
@@ -1068,6 +1071,18 @@ void EpubReaderActivity::loop() {
     } else {
       openReaderMenu();
     }
+  }
+
+  if (const auto action = touchzone::menuAction(zoneAction)) {
+    haptic_feedback::touchAction();
+    onReaderMenuConfirm(*action, false);
+    return;
+  }
+  if (zoneAction == touchzone::Action::NextChapter || zoneAction == touchzone::Action::PrevChapter) {
+    haptic_feedback::touchAction();
+    notePageTurn(false, skipPages(zoneAction == touchzone::Action::NextChapter ? 1 : -1));
+    requestUpdate();
+    return;
   }
 
   if (footnoteDepth > 0 && !mappedInput.wasBackGesture() && mappedInput.wasReleased(MappedInputManager::Button::Back) &&

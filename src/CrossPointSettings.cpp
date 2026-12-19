@@ -163,6 +163,9 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["homeButtonTapAction"] = uint8_t(HomeButtonAction::Home);
   doc["pluginHubPromptHidden"] = pluginHubPromptHidden;
   doc["perBookTextSettings"] = perBookTextSettings;
+  doc["touchZoneEnabled"] = touchZoneEnabled;
+  auto zones = doc["touchZones"].to<JsonArray>();
+  for (const uint8_t zone : touchZones) zones.add(zone);
 
   // Language -- managed by LanguageSelectActivity, not in SettingsList.
   // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
@@ -221,6 +224,11 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
     const auto value = themeOverrides[n - 2];
     interfaceThemeOverrides[n] = value.is<uint8_t>() ? uint8_t(interfacetheme::normalized(value.as<uint8_t>())) : 0;
   }
+  touchZoneEnabled = (doc["touchZoneEnabled"] | uint8_t(0)) ? 1 : 0;
+  touchZones = touchzone::preset(touchzone::Preset::Default);
+  if (doc["touchZones"].size() == touchzone::kZoneCount)
+    for (int n = 0; n < touchzone::kZoneCount; ++n)
+      touchZones[n] = touchzone::normalizeAction(doc["touchZones"][n] | uint8_t(0));
   const auto fonts = doc["menuFontOverrides"];
   for (int n = 1; n < menufont::kSectionCount; ++n) {
     const auto value = fonts[n - 1];
