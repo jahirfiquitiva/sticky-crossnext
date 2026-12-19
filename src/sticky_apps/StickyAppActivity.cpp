@@ -132,13 +132,21 @@ void hostFrame(const StickyRect rect) {
   if (screen && hasArea(rect)) dashboard::frame(*screen, rectOf(rect));
 }
 
+// Lines and discs are drawn a pixel or a row at a time, so we skip ones far past the screen.
+bool nearScreen(const int x, const int y) { return x > -1000 && x < 2000 && y > -1000 && y < 2000; }
+
 void hostLine(const int16_t x0, const int16_t y0, const int16_t x1, const int16_t y1, const int16_t width) {
+  if (!nearScreen(x0, y0) || !nearScreen(x1, y1)) {
+    LOG_ERR(kTag, "Skipped line (%d, %d) to (%d, %d)", x0, y0, x1, y1);
+    return;
+  }
   if (screen)
     screen->target().line({x0, y0}, {x1, y1}, static_cast<uint8_t>(std::clamp<int16_t>(width, 1, 16)), paintOf(true));
 }
 
 void hostDisc(const int16_t cx, const int16_t cy, const int16_t radius, const bool black) {
-  if (screen) toybox::disc(*screen, cx, cy, radius, black ? fui::Color::Black : fui::Color::White);
+  if (screen && radius < 1000 && nearScreen(cx, cy))
+    toybox::disc(*screen, cx, cy, radius, black ? fui::Color::Black : fui::Color::White);
 }
 
 void hostRefresh() { refreshRequested = true; }
@@ -204,7 +212,7 @@ void hostFetch(const char* url, const char* name, const int action) {
 }
 
 void hostBitmap(const StickyRect rect, const uint8_t* bits) {
-  if (!screen || !bits) return;
+  if (!screen || !bits || !hasArea(rect)) return;
   const fui::BitmapRef image{bits, static_cast<uint16_t>(rect.w), static_cast<uint16_t>(rect.h), fui::BitmapFormat::BW1,
                              false};
   screen->target().bitmap(rectOf(rect), image, fui::BitmapMode::Center);
