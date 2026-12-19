@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 #include "../activities/plugins/PluginCatalogActivity.h"
 #include "../activities/util/ConfirmationActivity.h"
@@ -24,6 +25,7 @@
 #include "../apps_local/ui/PixelMenuTheme.h"
 #include "../apps_local/ui/ToyboxFonts.h"
 #include "../components/SideButtonNavigation.h"
+#include "BundledApps.h"
 #include "StickyAppsCatalog.h"
 
 namespace fui = freeink::ui;
@@ -75,7 +77,10 @@ void AppStoreActivity::scan() {
   stickyapps::sortByType();
   apps_ = stickyapps::list(stickyapps::kGamesFolder);
   gameCount_ = apps_.size();
-  for (auto& app : stickyapps::list(stickyapps::kAppsFolder)) apps_.push_back(std::move(app));
+  // Bundled apps are only hidden from the shelf, like the built-in ones, so we leave them out here.
+  const size_t folderLength = std::strlen(stickyapps::kAppsFolder) + 1;
+  for (auto& app : stickyapps::list(stickyapps::kAppsFolder))
+    if (!stickyapps::isBundled(app.path.c_str() + folderLength)) apps_.push_back(std::move(app));
 }
 
 void AppStoreActivity::confirmDelete(const int index) {

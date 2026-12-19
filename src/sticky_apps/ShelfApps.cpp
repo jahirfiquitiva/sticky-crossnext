@@ -14,6 +14,7 @@
 #include <string>
 
 #include "../apps_local/ShelfState.h"
+#include "BundledApps.h"
 #include "StickyAppActivity.h"
 
 namespace stickyapps {
@@ -33,6 +34,7 @@ std::vector<InstalledApp> listForShelf(const char* folder) {
 }  // namespace
 
 void reload() {
+  installBundled();
   sortByType();
   games = listForShelf(kGamesFolder);
   apps = listForShelf(kAppsFolder);
