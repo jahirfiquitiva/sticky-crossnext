@@ -27,6 +27,9 @@ class StickyAppActivity final : public Activity {
  private:
   void back();
   void openKeyboard();
+  void startFetch();
+  void download();
+  void finishFetch(bool ok);
 
   std::string path_;
   stickyapps::LoadedApp loaded_;
@@ -36,4 +39,10 @@ class StickyAppActivity final : public Activity {
   sectionnav::Input navigation_;
   toybox::Interactions interactions_;
   bool interactionsReady_ = false;
+  // The download waits one loop after Wi-Fi connects, so the app's loading screen shows first.
+  bool downloadQueued_ = false;
+  // Set once this app turned the radio on, so leaving it turns the radio off again.
+  bool ownsRadio_ = false;
+  // The Wi-Fi picker closes on the Back press, so we skip its release, or the app closes too.
+  bool backHeldFromPicker_ = false;
 };

@@ -10,11 +10,15 @@
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
+#include <WiFi.h>
 
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
 
+#include "../DevMode.h"
+#include "../SilentRestart.h"
+#include "../activities/network/WifiSelectionActivity.h"
 #include "../activities/util/KeyboardEntryActivity.h"
 #include "../apps_local/Shelf.h"
 #include "../apps_local/ui/BackButton.h"
@@ -25,6 +29,7 @@
 #include "../apps_local/ui/ToyboxFonts.h"
 #include "../apps_local/ui/ToyboxIcons.h"
 #include "../components/SideButtonNavigation.h"
+#include "../network/HttpDownloader.h"
 #include "../util/KeySound.h"
 
 namespace fui = freeink::ui;
@@ -56,6 +61,14 @@ struct TextRequest {
   uint32_t maxLength = 0;
   int action = 0;
 } textRequest;
+
+// fetch runs inside the app's callback too, so the download starts from the next loop.
+struct FetchRequest {
+  bool pending = false;
+  std::string url;
+  std::string path;
+  int action = 0;
+} fetchRequest;
 
 fui::Rect rectOf(const StickyRect r) { return fui::makeRect(r.x, r.y, r.w, r.h); }
 
@@ -174,6 +187,18 @@ void hostAskText(const char* title, const char* initial, const uint32_t maxLengt
 
 void hostKeepAwake(const bool on) { keepAwake = on; }
 
+void hostFetch(const char* url, const char* name, const int action) {
+  char path[96];
+  fetchRequest = {};
+  fetchRequest.action = action;
+  fetchRequest.pending = true;
+  // A bad name still reaches the app as a failed fetch, from the next loop.
+  if (url && filePath(name, path, sizeof(path))) {
+    fetchRequest.url = url;
+    fetchRequest.path = path;
+  }
+}
+
 void hostBitmap(const StickyRect rect, const uint8_t* bits) {
   if (!screen || !bits) return;
   const fui::BitmapRef image{bits, static_cast<uint16_t>(rect.w), static_cast<uint16_t>(rect.h), fui::BitmapFormat::BW1,
@@ -228,6 +253,7 @@ const StickyHost kHost{
     hostSound,
     hostBitmap,
     hostHeaderIcon,
+    hostFetch,
 };
 
 }  // namespace
@@ -244,6 +270,8 @@ void StickyAppActivity::onEnter() {
   keepAwake = false;
   touchDown = false;
   textRequest = {};
+  fetchRequest = {};
+  ownsRadio_ = false;
   switch (loaded_.load(path_.c_str())) {
     case stickyapps::LoadError::None:
       running = loaded_.app();
@@ -265,6 +293,12 @@ void StickyAppActivity::onExit() {
   keepAwake = false;
   loaded_.unload();
   backui::publish(false, {});
+  // We turn the radio off the way Xkcd and Hacker News do, unless Developer Mode turned it on.
+  if (ownsRadio_ && WiFi.getMode() != WIFI_MODE_NULL && !devmode::holdsRadio()) {
+    WiFi.disconnect(false);
+    delay(30);
+    silentRestart();
+  }
   Activity::onExit();
 }
 
@@ -294,6 +328,49 @@ void StickyAppActivity::openKeyboard() {
   });
 }
 
+void StickyAppActivity::startFetch() {
+  fetchRequest.pending = false;
+  if (fetchRequest.path.empty() || WiFi.status() == WL_CONNECTED) {
+    downloadQueued_ = true;
+    interactionsReady_ = false;
+    requestUpdate();
+    return;
+  }
+  ownsRadio_ = true;
+  WiFi.mode(WIFI_STA);
+  interactionsReady_ = false;
+  startActivityForResult(std::make_unique<WifiSelectionActivity>(renderer, mappedInput),
+                         [this](const ActivityResult& result) {
+                           backHeldFromPicker_ = mappedInput.isPressed(MappedInputManager::Button::Back);
+                           if (result.isCancelled)
+                             finishFetch(false);
+                           else
+                             downloadQueued_ = true;
+                         });
+}
+
+void StickyAppActivity::download() {
+  downloadQueued_ = false;
+  const std::string& path = fetchRequest.path;
+  bool ok = false;
+  if (!path.empty() && ESP.getFreeHeap() >= HttpDownloader::MIN_TLS_FREE_HEAP) {
+    const std::string part = path + ".part";
+    Storage.mkdir(path.substr(0, path.rfind('/')).c_str());
+    ok = HttpDownloader::downloadToFile(fetchRequest.url, part) == HttpDownloader::OK &&
+         Storage.replaceFile(part.c_str(), path.c_str());
+    if (!ok) Storage.remove(part.c_str());
+  }
+  finishFetch(ok);
+}
+
+// A version 1 to 3 app's struct ends before fetched, so it is only read for version 4 apps.
+void StickyAppActivity::finishFetch(const bool ok) {
+  RenderLock lock(*this);
+  if (running && running->api_version >= 4 && running->fetched) running->fetched(fetchRequest.action, ok);
+  interactionsReady_ = false;
+  requestUpdate();
+}
+
 void StickyAppActivity::loop() {
   if (closeRequested) {
     closeRequested = false;
@@ -302,6 +379,18 @@ void StickyAppActivity::loop() {
   }
   if (textRequest.pending) {
     openKeyboard();
+    return;
+  }
+  if (fetchRequest.pending) {
+    startFetch();
+    return;
+  }
+  if (backHeldFromPicker_) {
+    backHeldFromPicker_ = mappedInput.isPressed(MappedInputManager::Button::Back);
+    return;
+  }
+  if (downloadQueued_) {
+    download();
     return;
   }
   if (!navigation_.capture(mappedInput, millis())) LOG_ERR("APP-NAV", "Navigation queue full");
