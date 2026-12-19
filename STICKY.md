@@ -93,6 +93,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/main.cpp` | The timezone is applied right after the settings load, and `crash_report.txt` is written after it, so the report's file date is in local time instead of UTC | 2 calls moved |
 | `src/activities/plugins/PluginCatalogActivity.h/.cpp`, `src/activities/plugins/PluginCatalogPaging.h`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | A catalog paged on the device, such as the App Store's, shows "Page 2 of 4" under its Previous and Next Page rows. `PageWindow::seen()` gives the row count its two passes already make | A few lines each |
 | `platformio.ini` | Runs `scripts/patch_arduino_dns_lock.py` before every build | 1 line |
+| `lib/GfxRenderer/FontFallback.h`, `host-tests/font-fallback/test_fallback.cpp` | A line moves to a fallback face when that face leaves fewer of its characters undrawn, as [@loitq07](https://github.com/loitq07) does in v2.2.2. Before, any character the fallback lacked kept the line on a face that lacked more | 1 block + 1 test |
 
 ## Our own files
 

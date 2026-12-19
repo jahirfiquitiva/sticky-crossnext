@@ -42,17 +42,17 @@ inline int resolve(const std::map<int, EpdFontFamily>& fonts, const std::map<int
       if (fonts.find(edge) == fonts.end() && load) load(context, edge);
       const auto primary = fonts.find(resolved), candidate = fonts.find(edge);
       if (primary == fonts.end() || candidate == fonts.end()) continue;
+      // We take the face that leaves fewer characters undrawn, as @loitq07 does. Refusing any
+      // face that loses one character kept a line on the face that lost more.
       const char* cursor = text;
-      bool improves = false, losesCoverage = false;
+      int missingNow = 0, missingCandidate = 0;
       uint32_t cp;
       while ((cp = utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&cursor)))) {
         if (cp < 0x80) continue;
-        const bool covered = primary->second.hasCodepoint(cp, style);
-        const bool available = candidate->second.hasCodepoint(cp, style);
-        improves |= !covered && available;
-        losesCoverage |= covered && !available;
+        missingNow += !primary->second.hasCodepoint(cp, style);
+        missingCandidate += !candidate->second.hasCodepoint(cp, style);
       }
-      if (improves && !losesCoverage) resolved = edge;
+      if (missingCandidate < missingNow) resolved = edge;
     }
   }
   return resolved;

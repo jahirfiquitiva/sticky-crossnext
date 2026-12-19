@@ -72,6 +72,8 @@ int main() {
   assert(resolve("Français") == 1);
   fallbacks.emplace(1, 2);
   assert(resolve("Français") == 2);
+  // Ubuntu has no arrow, but two cedillas outweigh one arrow, so the line moves to Ubuntu.
+  assert(resolve("Ça ç →") == 2);
   fallbacks.emplace(2, 1);
   assert(resolve("中文") == 1);
   assert(resolve("Français") == 2);
