@@ -170,7 +170,8 @@ bool hostSave(const char* name, const void* buffer, const uint32_t length) {
   char folder[64];
   std::snprintf(folder, sizeof(folder), "%s/%s", kAppsRoot, running->id);
   HalFile file;
-  if (!Storage.mkdir(folder) || !Storage.openFileForWrite(kTag, path, file)) return false;
+  // We only create the folder when it is missing, because SdFat's mkdir fails on one that exists.
+  if ((!Storage.exists(folder) && !Storage.mkdir(folder)) || !Storage.openFileForWrite(kTag, path, file)) return false;
   const bool written = file.write(static_cast<const uint8_t*>(buffer), length) == length;
   file.close();
   return written;
