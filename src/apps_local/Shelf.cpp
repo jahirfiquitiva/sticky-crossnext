@@ -206,6 +206,9 @@ int openFolderIndex = -1;
 // takeHomeReturn().
 bool homeReturn = false;
 
+// Set by leave() when it reopens a folder, taken by the folder on entry. See takeItemReturn().
+bool itemReturn = false;
+
 // The remembered position, mirroring /.crosspoint/shelf.cfg:
 //
 // - `lastFolder`: which shelf row Home should land on when you come back out.
@@ -714,6 +717,7 @@ void openPlayer(GfxRenderer& renderer, MappedInputManager& mappedInput) {
 
 void leave(GfxRenderer& renderer, MappedInputManager& mappedInput) {
   if (openFolderIndex >= 0) {
+    itemReturn = true;
     openFolder(openFolderIndex, renderer, mappedInput);
     return;
   }
@@ -723,6 +727,12 @@ void leave(GfxRenderer& renderer, MappedInputManager& mappedInput) {
 int lastFolderOnHome() {
   ensureLoaded();
   return state.lastFolder;
+}
+
+bool takeItemReturn() {
+  const bool was = itemReturn;
+  itemReturn = false;
+  return was;
 }
 
 bool takeHomeReturn() {

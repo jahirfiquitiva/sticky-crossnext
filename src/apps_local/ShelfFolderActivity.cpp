@@ -69,7 +69,7 @@ void ShelfFolderActivity::onEnter() {
                    mappedInput.isPressed(MappedInputManager::Button::NavPrevious));
   toybox::ensureFonts(renderer);
   itemCount = rowsInList();
-  selected = 0;
+  selected = shelf::takeItemReturn() ? shelfui::resumeRowFor(shelf::resumeRowIn(folder), itemCount) : 0;
   buttonCursorVisible = false;
   // The page itself is built in render(), which is the only place that knows how
   // many rows fit.
