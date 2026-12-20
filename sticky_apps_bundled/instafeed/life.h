@@ -4,7 +4,7 @@
 #pragma once
 
 // The photo of each post: a Game of Life board, grown from a random start for a random number
-// of generations. The same post number always grows the same board.
+// of generations. The same post number and seed always grow the same board.
 
 #include <stdint.h>
 
@@ -56,9 +56,9 @@ struct Board {
       for (int x = 0; x < side; ++x) cells[y][x] = next[y][x];
   }
 
-  void grow(const uint32_t post) {
+  void grow(const uint32_t post, const uint32_t seed) {
     Random random;
-    random.seed(hash(post));
+    random.seed(hash(post ^ seed));
     for (int y = 0; y < side; ++y)
       for (int x = 0; x < side; ++x) cells[y][x] = random() % 4 == 0;
     generation = 1 + static_cast<int>(random() % kMaxGenerations);

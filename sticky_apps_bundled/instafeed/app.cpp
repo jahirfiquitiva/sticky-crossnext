@@ -41,6 +41,9 @@ struct Feed {
 const StickyHost* host = nullptr;
 Feed feed{1, 0};
 life::Board board;
+// Taken when the app opens, so every visit shows a new feed, and swiping back within one visit
+// still shows the post you just saw.
+uint32_t seed = 0;
 bool showStats = false;
 int touchStartY = 0;
 
@@ -48,13 +51,14 @@ void save() { host->save("feed", &feed, sizeof(feed)); }
 
 void start(const StickyHost* stickyHost) {
   host = stickyHost;
+  seed = life::hash(host->millis());
   uint32_t length = 0;
   if (!host->load("feed", &feed, sizeof(feed), &length) || length != sizeof(feed) || feed.post == 0) feed = Feed{1, 0};
   const StickyRect content = host->content();
   const int room = content.h - kTopRow - kActionRow - 3 * kLine;
   board.side = (content.w < room ? content.w : room) / kCell;
   if (board.side > life::kMaxSide) board.side = life::kMaxSide;
-  board.grow(feed.post);
+  board.grow(feed.post, seed);
 }
 
 void statLine(const StickyRect panel, const int row, const char* label, const int value) {
@@ -128,7 +132,7 @@ void scroll(const int amount) {
   feed.post += amount;
   ++feed.swipes;
   save();
-  board.grow(feed.post);
+  board.grow(feed.post, seed);
   host->refresh();
 }
 
