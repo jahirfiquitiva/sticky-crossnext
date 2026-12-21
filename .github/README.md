@@ -13,7 +13,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 - **The newest CrossNext.** It is built on CrossNext 2.1.0, with BookOrbit catalog browsing and reading position sync, and every fix up to that release.
 - **Your home on your desk.** Turn your lights and switches on and off from the Sticky with the Home Assistant app, with no cloud account.
 - **Apps when you want them.** Download apps and games made for the Sticky from the App Store, such as Weather, and see when one has an update. Each one shows its own icon and credits its creator.
-- **Made for the Sticky.** Key sounds, quick settings you can choose, Go Home while reading, support for newer Sticky screens, and correct dates on the files you save. Several of these come from [@loitq07](https://github.com/loitq07)'s build, and each one is marked below.
+- **Made for the Sticky.** Key sounds, tap zones, quick settings you can choose, Go Home while reading, support for newer Sticky screens, and correct dates on the files you save. Several of these come from [@loitq07](https://github.com/loitq07)'s build, and each one is marked below.
 - **Every change is public.** Each change to a CrossNext file is listed in [STICKY.md](../STICKY.md), so you can see exactly what differs from CrossNext, and a new CrossNext release can reach the Sticky with little work.
 - **Safe to try.** [Flashing the Sticky](../docs/flashing-sticky.md) starts with a full backup of your Sticky, and one command puts your previous firmware back. Your books, reading progress and settings on the microSD card stay where they are.
 
@@ -68,6 +68,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
     <img src="images/quick-settings.jpeg" alt="Quick settings open over Home, with Night Mode, Settings and Lock screen tiles" width="200">
   </p>
 
+- **Tap zones**, from [@loitq07](https://github.com/loitq07): choose what a tap does in each of 9 areas of an EPUB page, with presets for one-handed reading, in **Settings > Controls > Tap zones**. Swipes still turn pages.
 - **Ignore touch**, from [@loitq07](https://github.com/loitq07): the screen ignores touch and the buttons keep working. Turn it on with the **Ignore touch** quick settings tile or **Settings > Controls > Ignore touch**. To use touch again, hold both side buttons for 1 second, or restart the Sticky.
 - **Go Home while reading**, from [@loitq07](https://github.com/loitq07): swipe up from the bottom edge, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
 
@@ -75,10 +76,14 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 
 - **Footnotes in a popup**, from [@loitq07](https://github.com/loitq07): tap a footnote link, and its note opens over the page. **Show in book** jumps to the note in the book.
 - **Clean screen refresh**, from [@loitq07](https://github.com/loitq07): Home, lists, images and sleep screens use cleaner refreshes, so less of the previous screen shows through. The screen flashes more and uses more battery, so it's off by default.
+- **Hide Home text**, from [@loitq07](https://github.com/loitq07): Carousel and Carousel 2 can hide the book title, author and menu labels, to show bigger covers and icons.
+- **Reader menu in groups**: the menu the power button opens while reading lists its options in groups, from moving around the book to tools for the book, with Go Home always last. The **More** tab in the swipe-up menu uses the same order.
+- **Sync on sleep**: uploads your reading position before the Sticky sleeps, only when the server has none or the Sticky is further ahead, so a position from another device is never undone. Off by default.
+- **Device name for progress sync**: uploads name the device "Sticky CrossNext", or the **Device Name** you set, with an ID unique to each Sticky, so the sync server and Hardcover can tell your devices apart.
 
 ### Games
 
-- **Trivia, Insider and Forehead**: CrossNext's own party and quiz games, which CrossNext leaves out of its builds, are in **Games**.
+- **Trivia, Insider and Forehead**: CrossNext's own party and quiz games, which CrossNext leaves out of its builds, are in **Games**. Insider is labeled **Insider / Secret Keeper**, because PocketPlay's Secret Keeper is the same game.
 
 ### Fixes
 
@@ -90,10 +95,12 @@ These fixes come from [@loitq07](https://github.com/loitq07)'s build:
 - **Book indexing**: a chapter, image or cover that fails no longer fails the whole book, and books with a large CSS file are no longer indexed again every time they open.
 - **USB**: the Sticky stays on when it starts with USB connected.
 - **Downloads**: large downloads no longer freeze the screen and the microSD card.
+- **Fallback fonts**: a line of text moves to the fallback font that leaves fewer characters undrawn.
 
-This one is new in Sticky CrossNext:
+These are new in Sticky CrossNext:
 
 - **File dates**: files saved to the card get the device's date and time, instead of January 1.
+- **Progress sync**: syncing your reading progress no longer restarts the Sticky after its IP address changes, fixed the same way as in [arduino-esp32 3.3.13](https://github.com/espressif/arduino-esp32/pull/13092).
 
 ### Look
 
@@ -109,8 +116,12 @@ This one is new in Sticky CrossNext:
 | --- | --- |
 | Key sound volume, Off or 10% to 100% | **Settings > Controls > Key Sound** |
 | Key sound quiet hours | **Settings > Controls > Quiet hours** |
+| Tap zones | **Settings > Controls > Tap zones** |
+| Ignore touch | **Settings > Controls > Ignore touch** |
 | Quick settings tiles | **Settings > Display > Quick settings** |
 | Clean screen refresh | **Settings > Display > Clean screen refresh** |
+| Hide Home text | **Settings > Display > Hide Home text** |
+| Sync on sleep and the device name for progress sync | **Settings > Connectivity > CrossPoint Sync** |
 | Home Assistant server and access token | `/homeassistant/config.json` on the microSD card |
 | Home Assistant tiles | The settings icon at the top right of the app |
 | Downloading and deleting apps and games | **Settings > Connectivity > App Store** |
@@ -173,7 +184,7 @@ This firmware is a short list of commits on top of CrossNext. Our own code is in
 Sticky CrossNext exists because of these projects and the people behind them:
 
 - **[CrossNext](https://github.com/manuelx900/CrossNext)** by [manuelx900](https://github.com/manuelx900): the firmware this one is built from, with its reader, apps, games and study tools.
-- **[CrossNext for Sticky](https://github.com/loitq07/CrossNext-for-Sticky)** by [@loitq07](https://github.com/loitq07): the first CrossNext build for the Sticky, and the reference for how it should behave on this device. The SSD2677 screen driver and the footnote popup are his code. Key sounds, Go Home while reading, quick settings on the Sticky, clean screen refresh, the power, USB and download fixes, and sorting downloaded apps by type were rebuilt after his firmware, and [STICKY.md](../STICKY.md) marks each of those changes.
+- **[CrossNext for Sticky](https://github.com/loitq07/CrossNext-for-Sticky)** by [@loitq07](https://github.com/loitq07): the first CrossNext build for the Sticky, and the reference for how it should behave on this device. The SSD2677 screen driver and the footnote popup are his code. Key sounds, tap zones, Hide Home text, Go Home while reading, quick settings on the Sticky, clean screen refresh, the fallback font choice, the power, USB and download fixes, and sorting downloaded apps by type were rebuilt after his firmware, and [STICKY.md](../STICKY.md) marks each of those changes.
 - **[CrossPlay](https://github.com/ma-r-s/crossplay)** by [ma-r-s](https://github.com/ma-r-s): the apps and games foundation, and the Sticky build environment that CrossNext inherits.
 - **[CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)**: the open-source e-reader firmware underneath all of them.
 - **[CrossInk](https://github.com/uxjulia/CrossInk)** by [uxjulia](https://github.com/uxjulia): the design reference for CrossNext's interface, and the source of its optional Bitter and Lexend Deca fonts.
