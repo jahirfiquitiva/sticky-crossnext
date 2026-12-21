@@ -12,7 +12,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 
 - **The newest CrossNext.** It is built on CrossNext 2.1.0, with BookOrbit catalog browsing and reading position sync, and every fix up to that release.
 - **Your home on your desk.** Turn your lights and switches on and off from the Sticky with the Home Assistant app, with no cloud account.
-- **Apps when you want them.** Download apps and games made for the Sticky from the App Store, and see when one has an update. Each app credits its creator.
+- **Apps when you want them.** Download apps and games made for the Sticky from the App Store, such as Weather, and see when one has an update. Each one shows its own icon and credits its creator.
 - **Made for the Sticky.** Key sounds, quick settings you can choose, Go Home while reading, support for newer Sticky screens, and correct dates on the files you save. Several of these come from [@loitq07](https://github.com/loitq07)'s build, and each one is marked below.
 - **Every change is public.** Each change to a CrossNext file is listed in [STICKY.md](../STICKY.md), so you can see exactly what differs from CrossNext, and a new CrossNext release can reach the Sticky with little work.
 - **Safe to try.** [Flashing the Sticky](../docs/flashing-sticky.md) starts with a full backup of your Sticky, and one command puts your previous firmware back. Your books, reading progress and settings on the microSD card stay where they are.
@@ -33,14 +33,24 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
     <img src="images/home-assistant-brightness.jpeg" alt="A light's brightness at 5%, with minus and plus buttons" width="200">
   </p>
 
+- **Instafeed**: an endless feed of Game of Life boards, to wear out the habit of swiping. It shows a new feed every time you open it, and you can hide it from **Apps** like any other built-in app.
+
+  <img src="images/instafeed.jpeg" alt="Instafeed, with a post of a Game of Life board, its likes and its caption" width="200">
+
 - **App Store**: apps and games made for the Sticky by other people, downloaded from the [Sticky apps catalog](https://github.com/jahirfiquitiva/sticky-crossnext-apps) instead of built into the firmware.
   - Open **Settings > Connectivity > App Store** and tap **Get apps and games** to browse the catalog and download one.
   - Downloaded games show in **Games** and downloaded apps in **Apps**, after the built-in ones, sorted by their type as [@loitq07](https://github.com/loitq07)'s App Store does.
+  - Downloaded apps and games show their own icon in **Games** and **Apps**, and leaving one goes back to the page it was on.
+  - Downloaded apps can fetch from the internet, and open the Wi-Fi picker when they need it. **Weather** uses it to show the current weather and a five-day forecast for the city you choose, from [Open-Meteo](https://open-meteo.com).
   - The catalog shows which ones you already have, and which ones have an update.
   - Tap an app in the App Store to delete it.
   - The catalog's README credits each app's creator. Most of the apps were chosen from the ones [@loitq07](https://github.com/loitq07)'s App Store offers.
 
-  <img src="images/apps-store.jpeg" alt="The apps catalog, listing Tower of Hanoi and Tic-Tac-Toe as installed and other games with their version" width="200">
+  <p>
+    <img src="images/apps-shelf.jpeg" alt="Apps, listing Calendar, Clock, Home Assistant, Decision picker, Handwriting pad, Instafeed and Timer, each with its icon" width="200">
+    <img src="images/weather.jpeg" alt="Weather, with the current temperature, partly cloudy, and the forecast for the next days" width="200">
+    <img src="images/apps-store.jpeg" alt="The apps catalog, listing Tower of Hanoi and Tic-Tac-Toe as installed and other games with their version" width="200">
+  </p>
 
 ### Controls
 
