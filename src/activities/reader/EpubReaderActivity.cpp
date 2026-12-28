@@ -33,6 +33,7 @@
 #include <string_view>
 
 #include "../../util/BookmarkFile.h"
+#include "BookImageActivity.h"
 #include "BookmarkEntry.h"
 #include "ChapterBuildGate.h"
 #include "ClipSelectionActivity.h"
@@ -457,6 +458,37 @@ void EpubReaderActivity::openDictionaryWordSelect() {
     return;
   }
   startClipSelection(-1, -1, ClipSelectionActivity::Mode::Lookup);
+}
+
+bool EpubReaderActivity::openImageAt(const int x, const int y) {
+  std::string path;
+  {
+    RenderLock lock;
+    if (!section || !epub) return false;
+    const auto page = section->loadPage(section->currentPage);
+    if (!page) return false;
+    for (const auto& element : page->elements) {
+      if (element->getTag() != TAG_PageImage) continue;
+      const auto& image = static_cast<const PageImage&>(*element).getImageBlock();
+      const int left = element->xPos + currentPageLinkMarginLeft, top = element->yPos + currentPageLinkMarginTop;
+      if (x < left || y < top || x >= left + image.getWidth() || y >= top + image.getHeight()) continue;
+      if (!GrayImage::supports(image.getImagePath())) return false;
+      path = image.getImagePath();
+      if (!Storage.exists(path.c_str()) && !epub->extractItemToFile(image.getSourcePath(), path)) return false;
+      break;
+    }
+    if (path.empty()) return false;
+    // The image needs the memory these pages use.
+    releasePageReuse();
+    ImageBlock::releaseRenderCache();
+  }
+  auto viewer = makeUniqueNoThrow<BookImageActivity>(renderer, mappedInput, std::move(path));
+  if (!viewer) {
+    LOG_ERR("ERS", "OOM: image viewer");
+    return false;
+  }
+  startActivityForResult(std::move(viewer), [this](const ActivityResult&) { requestUpdate(); });
+  return true;
 }
 
 void EpubReaderActivity::startClipSelection(const int initialX, const int initialY,
@@ -928,6 +960,10 @@ void EpubReaderActivity::loop() {
                                     : mappedInput.wasScreenLongPress(selectionX, selectionY))) {
     automaticPageTurnActive = false;
     pendingManualTurn = 0;
+    if (openImageAt(selectionX, selectionY)) {
+      mappedInput.swallowCurrentTouch();
+      return;
+    }
     clipSelectionOpened = false;
     startClipSelection(selectionX, selectionY);
     // Holding a highlight deletes it without opening the selection, and lifting the finger then

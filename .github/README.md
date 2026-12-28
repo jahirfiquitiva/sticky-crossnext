@@ -77,6 +77,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 ### Reading and display
 
 - **Footnotes in a popup**, from [@loitq07](https://github.com/loitq07): tap a footnote link, and its note opens over the page. **Show in book** jumps to the note in the book.
+- **Zoom into book images**: hold a JPEG or PNG image in an EPUB to open it on its own, then zoom in, drag to move around it, or rotate it.
 - **Clean screen refresh**, from [@loitq07](https://github.com/loitq07): Home, lists, images and sleep screens use cleaner refreshes, so less of the previous screen shows through. The screen flashes more and uses more battery, so it's off by default.
 - **All books in the library**: the **All** tab lists every book on the microSD card by title, including the ones you haven't opened yet. New books on the card are found when you open the library.
 - **Hide Home text**, from [@loitq07](https://github.com/loitq07): Carousel and Carousel 2 can hide the book title, author and menu labels, to show bigger covers and icons.

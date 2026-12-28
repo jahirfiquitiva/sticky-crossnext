@@ -267,6 +267,8 @@ class EpubReaderActivity final : public ReaderActivity {
   void openLinkPopup(const std::string& href, const PageLink* link = nullptr, const char* label = nullptr);
   void jumpToHrefWithReturn(const std::string& href);
   void openDictionaryWordSelect();
+  // Opens the image under this point on its own. False when there is none or it can't be read.
+  bool openImageAt(int x, int y);
   void startClipSelection(int initialX = -1, int initialY = -1,
                           ClipSelectionActivity::Mode mode = ClipSelectionActivity::Mode::Clip);
   int clippingAtPoint(const Page& page, int x, int y) const;
