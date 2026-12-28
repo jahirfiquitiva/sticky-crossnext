@@ -110,6 +110,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `lib/Epub/Epub/blocks/TextBlock.cpp`, `test/chapter_html_slim_parser/ChapterHtmlSlimParserTest.cpp` | A drop cap no longer makes its page fail to load with about half of the font and size combinations, because font ids are signed hashes and the check only accepted positive ones | 1 condition + 1 test |
 | `lib/Epub/Epub/Page.cpp`, `test/chapter_html_slim_parser/ChapterHtmlSlimParserTest.cpp`, `test/chapter_html_slim_parser/stubs/GfxRenderer.h` | The gray layer of anti-aliased text no longer erases the background of shaded boxes, as [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) does in 2.1.0 | 1 condition + 1 test |
 | `lib/Epub/Epub/ParsedText.h`, `lib/Epub/Epub/parsers/ChapterHtmlSlimParser.h/.cpp`, `test/chapter_html_slim_parser/ChapterHtmlSlimParserTest.cpp` | Headings are not hyphenated, as [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) does in 2.1.0. Chapters that are already indexed keep their line breaks until they are indexed again, because raising the cache version would also discard books from the Book Preparer | A few lines + 1 test |
+| `lib/Epub/Epub/ParsedText.cpp`, `lib/Epub/Epub/CjkBreaks.cpp`, `test/korean_line_breaking/` | Punctuation and closing quotes after an em dash stay on the same line as the dash, as [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) does in 2.1.0. The test also builds again, because its file list lacked `CjkBreaks.cpp` | A few lines + 1 test |
 
 ## Our own files
 

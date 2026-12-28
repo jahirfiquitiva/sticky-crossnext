@@ -231,3 +231,13 @@ TEST(ClippingAnchors, DenseNfdHangulSurvivesChunkRetirement) {
   text.layoutAndExtractLines(renderer, 0, 80, inspect);
   EXPECT_EQ(covered, 6u * 66 + 5);
 }
+
+TEST(EmDashLineBreaking, ClosingPunctuationStaysWithTheDash) {
+  // "foo—" fits after "hola" at 70 px, but the mark after the dash does not.
+  for (const char* token : {"foo—.", "foo—,", "foo—!", "foo—?", "foo—”", "foo—»", "foo—›"}) {
+    const std::vector<std::vector<std::string>> expected{{"hola"}, {token}};
+    EXPECT_EQ(wordsOf(layout({"hola", token}, /*hyphenation=*/false, 70)), expected);
+  }
+  const std::vector<std::vector<std::string>> spanish{{"hola—"}, {"dijo—."}};
+  EXPECT_EQ(wordsOf(layout({"hola—dijo—."}, /*hyphenation=*/false, 50)), spanish);
+}
