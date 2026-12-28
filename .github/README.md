@@ -100,8 +100,17 @@ These fixes come from [@loitq07](https://github.com/loitq07)'s build:
 - **Downloads**: large downloads no longer freeze the screen and the microSD card.
 - **Fallback fonts**: a line of text moves to the fallback font that leaves fewer characters undrawn.
 
+These come from [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) 2.1.0:
+
+- **Line breaks**: headings are not hyphenated, and punctuation stays on the same line as the em dash before it. Chapters that are already indexed keep their line breaks.
+- **Shaded boxes**: boxes with a gray background keep it when text anti-aliasing is on.
+- **TXT and Markdown**: files with invalid UTF-8 open.
+- **Book percentages**: Home and the library show them sooner, because the whole book is no longer loaded for them.
+- **WebDAV**: protected folders can't be listed.
+
 These are new in Sticky CrossNext:
 
+- **Drop caps**: pages with a drop cap load with every font and size.
 - **File dates**: files saved to the card get the device's date and time, instead of January 1.
 - **Progress sync**: syncing your reading progress no longer restarts the Sticky after its IP address changes, fixed the same way as in [arduino-esp32 3.3.13](https://github.com/espressif/arduino-esp32/pull/13092).
 
