@@ -153,6 +153,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `lib/ProgressiveJpeg/ProgressiveJpeg.h/.cpp` | Decodes the brightness of a progressive JPEG at any size from 1/8 to the original, because JPEGDEC only reads those files at 1/8 |
 | `test/progressive_jpeg/` | Checks the decoder and the scaler against a known picture, and with damaged files |
 | `lib/ProgressiveJpeg/GrayScaler.h` | Shrinks gray rows by averaging the pixels each one covers |
+| `src/activities/reader/GrayImageView.h` | Draws the visible part of a gray image in black and white, at any zoom and rotation |
 
 ## Contributing changes back
 
