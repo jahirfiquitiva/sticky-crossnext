@@ -37,9 +37,12 @@ inline Rect actions(const Rect safe, const int textTop, const int height, const 
               height};
 }
 
+// Wider than the padding, so a tap meant for one button does not land on the one beside it.
+inline constexpr int BUTTON_GAP = 16;
+
 inline Rect button(const Rect actions, const int index, const int padding, const int count = 3) {
-  const int width = (actions.width - padding * (count + 1)) / count;
-  return Rect{actions.x + padding + index * (width + padding), actions.y + padding, width,
+  const int width = (actions.width - padding * 2 - BUTTON_GAP * (count - 1)) / count;
+  return Rect{actions.x + padding + index * (width + BUTTON_GAP), actions.y + padding, width,
               actions.height - padding * 2};
 }
 

@@ -204,6 +204,16 @@ TEST(SelectionGeometry, ToolbarOverlaysAtTopAndStaysInsideEveryOrientedSafeArea)
   }
 }
 
+TEST(SelectionGeometry, TranslateAndDefineKeepAnUntappableGapBetweenThem) {
+  const Rect row{100, 40, 260, 64};
+  const Rect translate = selectionGeometry::button(row, 0, 8, 2);
+  const Rect define = selectionGeometry::button(row, 1, 8, 2);
+  EXPECT_EQ(define.x - (translate.x + translate.width), 16);
+  EXPECT_EQ(define.x + define.width, row.x + row.width - 8);
+  for (int x = translate.x + translate.width; x < define.x; ++x)
+    EXPECT_EQ(selectionGeometry::actionAt(row, 8, x, translate.y, 2), -1);
+}
+
 TEST(SelectionGeometry, FirstButtonFollowsStartHandleUntilScreenEdge) {
   const Rect safe{12, 20, 456, 744};
   const Rect row = selectionGeometry::actions(safe, 200, 48, 10, 260, 92);
