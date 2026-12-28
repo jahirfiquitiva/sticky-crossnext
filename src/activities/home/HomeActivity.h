@@ -70,6 +70,9 @@ class HomeActivity final : public Activity {
   uint32_t lastHomePaint = 0;
   // Set by a shelf page or a carousel book change while the clean screen refresh setting is on.
   bool cleanNextRefresh = false;
+  // Paints since the last clean one, which the clean screen refresh setting limits.
+  static constexpr uint8_t CLEAN_EVERY = 4;
+  uint8_t fastHomePaints = 0;
   bool cleanRefreshDue();
   bool hasOpdsServers = false;
   bool hasPlugins = false;

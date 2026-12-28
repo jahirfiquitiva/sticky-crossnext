@@ -191,9 +191,12 @@ void UiListActivity::render(RenderLock&&) {
   if (rebuilds) LOG_DBG("LIST", "%s layout correction passes=%d", name.c_str(), rebuilds);
   drawFooter();
   const auto prepared = millis();
-  // With the clean screen refresh setting, the first paint and the one after an overlay clean the
-  // screen.
-  const bool clean = SETTINGS.cleanUiRefresh && lastListPaint != paintclock::counter();
+  // With the clean screen refresh setting, the first paint, the one after an overlay and every
+  // eighth one clean the screen, because fast refreshes leave more ghosting each time.
+  constexpr uint8_t CLEAN_EVERY = 8;
+  const bool clean =
+      SETTINGS.cleanUiRefresh && (lastListPaint != paintclock::counter() || ++fastListPaints >= CLEAN_EVERY);
+  if (clean) fastListPaints = 0;
   renderer.displayBuffer(clean ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
   lastListPaint = paintclock::counter();
   LOG_DBG("LIST", "%s prepare=%lu ms display=%lu ms", name.c_str(), prepared - started, millis() - prepared);

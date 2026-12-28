@@ -835,8 +835,10 @@ bool HomeActivity::cleanRefreshDue() {
   // With the clean screen refresh setting, we also clean after an overlay, such as quick
   // settings, painted over Home.
   const bool overlaid = SETTINGS.cleanUiRefresh && firstRenderDone && lastHomePaint != paintclock::counter();
-  const bool due = (cleanInitialRefresh && !firstRenderDone) || cleanNextRefresh || overlaid;
+  const bool periodic = SETTINGS.cleanUiRefresh && fastHomePaints + 1 >= CLEAN_EVERY;
+  const bool due = (cleanInitialRefresh && !firstRenderDone) || cleanNextRefresh || overlaid || periodic;
   cleanNextRefresh = false;
+  fastHomePaints = due ? 0 : fastHomePaints + 1;
   return due;
 }
 
@@ -866,9 +868,11 @@ void HomeActivity::render(RenderLock&&) {
   libraryWarmup.cancel();
   // Another activity/popup may have used the single framebuffer while Home was stacked.
   if (!coverGridUi && firstRenderDone && !dashboardDirty && lastHomePaint == paintclock::counter() &&
+      !(SETTINGS.cleanUiRefresh && fastHomePaints + 1 >= CLEAN_EVERY) &&
       dashboard.canRepaintSelection(paintedSelection())) {
     if (dashboard.repaintSelection(paintedSelection())) {
       renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+      ++fastHomePaints;
       lastHomePaint = paintclock::counter();
     }
     return;

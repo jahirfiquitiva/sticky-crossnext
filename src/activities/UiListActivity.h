@@ -96,4 +96,5 @@ class UiListActivity : public Activity, protected UiAppHost {
   const bool wantsTouchLongPress;
   const bool pixelChrome;
   uint32_t lastListPaint = 0;
+  uint8_t fastListPaints = 0;
 };
