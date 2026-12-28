@@ -818,6 +818,7 @@ void LibraryListActivity::selectTab(const int index, const bool) {
   headerSearchTitle.clear();
   if (!recent) this->index.cacheForBrowsing([] { delay(1); }, library::libraryContentRevision());
   if (!reuseList) applyFilter();
+  ensureGridBuffer();
   activeNav().reset();
   resetUi();
   requestUpdate();
@@ -1432,19 +1433,22 @@ uint8_t& LibraryListActivity::expandedListSetting() const {
              ? SETTINGS.libraryClassicExpanded
              : SETTINGS.libraryExpandedList;
 }
+uint8_t& LibraryListActivity::gridSetting() const {
+  return activeTabIndex == libraryui::kTabAll ? SETTINGS.libraryAllGrid : recentViewSetting();
+}
 bool LibraryListActivity::gridView() const {
-  return view == View::Books && recentViewSetting() == 1 && isRecentSort(sortOrder) && !groupsCollapsed;
+  return view == View::Books && gridSetting() == 1 && holdOpensOptions() && !groupsCollapsed;
 }
 void LibraryListActivity::toggleView() {
   RenderLock lock;
   closeRouting();
-  auto& setting = recentViewSetting();
+  auto& setting = gridSetting();
   const auto previous = setting;
   setting = setting == 1 ? 0 : 1;
   if (!SETTINGS.saveToFile()) {
     setting = previous;
     const char* options[] = {tr(STR_OK_BUTTON)};
-    optionPopup.showMessage(tr(STR_LIBRARY_RECENT_VIEW), tr(STR_LIBRARY_SAVE_FAILED), options, 1, 0,
+    optionPopup.showMessage(tr(STR_LIBRARY_SETTINGS), tr(STR_LIBRARY_SAVE_FAILED), options, 1, 0,
                             [this](int) { requestUpdate(); });
     requestUpdate();
     return;
@@ -1458,7 +1462,7 @@ void LibraryListActivity::toggleView() {
   requestUpdate();
 }
 void LibraryListActivity::ensureGridBuffer() {
-  if (recentViewSetting() != 1 || gridCache) return;
+  if (gridSetting() != 1 || gridCache) return;
   // A page-sized, bounded PSRAM cache survives selection changes; no internal-RAM fallback.
   gridCache = HalMemory::allocatePsram(GRID_CACHE_BYTES);
   if (!gridCache) LOG_ERR("LIB", "Cannot allocate %u-byte grid cache; drawing directly", unsigned(GRID_CACHE_BYTES));
@@ -2190,7 +2194,7 @@ void LibraryListActivity::buildHeader(UiScreen& screen) {
   pixelui::copyNatural(pixelTitle, sizeof(pixelTitle), headerTitle());
   libraryui::header(screen, pixelHeader, pixelTitle, libraryReady() && !degraded && view == View::Books,
                     fui::bitmapFromIcon(icon_search_32), fui::bitmapFromIcon(icon_refresh_cw_32), ACTION_SEARCH,
-                    ACTION_REBUILD, libraryReady() && view == View::Books && isRecentSort(sortOrder) ? ACTION_VIEW : 0,
+                    ACTION_REBUILD, libraryReady() && view == View::Books && holdOpensOptions() ? ACTION_VIEW : 0,
                     gridView(), 0);
 }
 

@@ -123,6 +123,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["libraryLayout"] = libraryLayout;
   doc["libraryClassicGrid"] = libraryClassicGrid;
   doc["libraryCollectionGrid"] = libraryCollectionGrid;
+  doc["libraryAllGrid"] = libraryAllGrid;
   doc["libraryClassicExpanded"] = libraryClassicExpanded;
   doc["librarySortMethod"] = librarySortMethod;
   doc["librarySortDirections"] = librarySortDirections;
@@ -384,6 +385,7 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
   libraryLayout = (doc["libraryLayout"] | 0) == 1 ? 1 : 0;
   libraryClassicGrid = (doc["libraryClassicGrid"] | 1) != 0;
   libraryCollectionGrid = (doc["libraryCollectionGrid"] | 1) != 0;
+  libraryAllGrid = (doc["libraryAllGrid"] | 0) != 0;
   libraryClassicExpanded = (doc["libraryClassicExpanded"] | 0) != 0;
   librarySortMethod = std::min(uint8_t(doc["librarySortMethod"] | 0), uint8_t(6));
   librarySortDirections = uint8_t(doc["librarySortDirections"] | 1) & 0x7f;

@@ -379,6 +379,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t libraryLayout = 0;
   uint8_t libraryClassicGrid = 1, libraryClassicExpanded = 0;
   uint8_t libraryCollectionGrid = 1;
+  uint8_t libraryAllGrid = 0;
   uint8_t librarySortMethod = 0, librarySortDirections = 1;
   uint8_t libraryExpandedList = 1;
   uint8_t libraryDisplay = 7;     // Finished books, series and genre.

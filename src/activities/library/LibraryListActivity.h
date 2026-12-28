@@ -171,6 +171,8 @@ class LibraryListActivity final : public UiTabListActivity {
   static constexpr freeink::ui::ActionId ACTION_GRID_PAGE = ACTION_VIEW;
   bool gridView() const;
   uint8_t& recentViewSetting() const;
+  // Recent and All each remember whether they show a list or a grid.
+  uint8_t& gridSetting() const;
   uint8_t& expandedListSetting() const;
   int gridPageSize() const;
   void toggleView();
