@@ -3085,9 +3085,9 @@ void EpubReaderActivity::renderContents(Page& content, const int orientedMarginT
     };
     auto lsbPlaneBuf = (overlapRefresh && planeBufFits()) ? makeUniqueNoThrow<uint8_t[]>(planeBytes) : nullptr;
     auto msbPlaneBuf = (lsbPlaneBuf && planeBufFits()) ? makeUniqueNoThrow<uint8_t[]>(planeBytes) : nullptr;
-    // Non-overlapping panels can reuse one gray plane in PSRAM (48 KB on X4 Pro).
-    // Keep their internal-RAM scratch fallback when PSRAM is absent or exhausted.
-    const bool usePsramPlane = !overlapRefresh && HalMemory::getPsramHeap().totalBytes > 0;
+    // Non-overlapping panels can reuse one gray plane in PSRAM (48 KB on X4 Pro), and the others
+    // use it when internal RAM is low, because the scratch fallback draws the page once per strip.
+    const bool usePsramPlane = !lsbPlaneBuf && HalMemory::getPsramHeap().totalBytes > 0;
     auto psramPlaneBuf = usePsramPlane ? HalMemory::allocatePsram(planeBytes) : HalMemory::PsramBuffer{};
     if (usePsramPlane && !psramPlaneBuf) {
       LOG_ERR("ERS", "OOM: grayscale PSRAM plane (%u bytes); using strip scratch", static_cast<unsigned>(planeBytes));
