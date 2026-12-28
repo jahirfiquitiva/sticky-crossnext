@@ -108,6 +108,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/activities/reader/EpubReaderActivity.cpp` | When internal memory is low, the gray layer of anti-aliased text is drawn in PSRAM on every screen, not only on the ones that cannot refresh while it is drawn, as [@loitq07](https://github.com/loitq07) does in v2.2.14 | 1 condition + comment |
 | `src/ReaderFontSizes.h`, `src/SdCardFontSystem.cpp`, `desktop-preparer/shell/ui/size-policy.js`, `test/reader_font_catalog/ReaderFontCatalogTest.cpp`, `docs/book-preparation.md`, `docs/desktop-book-preparer.md`, `docs/sd-card-fonts.md`, `docs/webserver-endpoints.md` | Adds 20 and 24 pt reading sizes for vector fonts, and 20, 22 and 24 pt for microSD bitmap fonts that include them, as [@loitq07](https://github.com/loitq07) does in v2.2.14. The bundled bitmap font stays at 18 pt | A few lines each + 1 test |
 | `lib/Epub/Epub/blocks/TextBlock.cpp`, `test/chapter_html_slim_parser/ChapterHtmlSlimParserTest.cpp` | A drop cap no longer makes its page fail to load with about half of the font and size combinations, because font ids are signed hashes and the check only accepted positive ones | 1 condition + 1 test |
+| `lib/Epub/Epub/Page.cpp`, `test/chapter_html_slim_parser/ChapterHtmlSlimParserTest.cpp`, `test/chapter_html_slim_parser/stubs/GfxRenderer.h` | The gray layer of anti-aliased text no longer erases the background of shaded boxes, as [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) does in 2.1.0 | 1 condition + 1 test |
 
 ## Our own files
 

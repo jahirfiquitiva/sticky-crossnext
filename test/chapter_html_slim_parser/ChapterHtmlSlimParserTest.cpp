@@ -2642,6 +2642,20 @@ TEST_F(ChapterHtmlSlimParserTest, ReaderSessionReflowKeepsEveryPageByteAndSource
   std::filesystem::remove(filepath);
 }
 
+TEST_F(ChapterBlockDecorationTest, ShadedBoxSkipsGrayscaleOverlay) {
+  open("div", "background: #efeff0");
+  text("Inside");
+  close("div");
+  ASSERT_NE(parser.currentPage, nullptr);
+  for (const bool absolute : {false, true}) {
+    renderer.renderMode = GfxRenderer::GRAYSCALE_LSB;
+    renderer.absoluteGrayPlanes = absolute;
+    renderer.boxPaints.clear();
+    parser.currentPage->render(renderer, 0, 0, 0);
+    EXPECT_EQ(renderer.boxPaints, absolute ? "s" : "");
+  }
+}
+
 TEST(StyledPageCache, DropCapsKeepNegativeFontIds) {
   // Font ids are signed hashes, so about half of the font and size combinations are negative.
   GfxRenderer renderer;

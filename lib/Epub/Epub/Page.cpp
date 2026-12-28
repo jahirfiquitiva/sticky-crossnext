@@ -253,7 +253,10 @@ std::unique_ptr<PageDropCap> PageDropCap::deserialize(serialization::ReadBuffer&
 }
 
 void PageBorderBox::renderBackground(GfxRenderer& renderer, const int xOffset, const int yOffset) const {
-  if (shaded) renderer.fillRectDither(xPos + xOffset, yPos + yOffset, width, height, Color::LightGray);
+  // A set bit in the gray overlay planes means ink, so shading drawn there would darken the text.
+  if (shaded && (renderer.getRenderMode() == GfxRenderer::BW || renderer.grayPlanesAreAbsolute())) {
+    renderer.fillRectDither(xPos + xOffset, yPos + yOffset, width, height, Color::LightGray);
+  }
 }
 
 void PageBorderBox::render(GfxRenderer& renderer, const int, const int xOffset, const int yOffset) {

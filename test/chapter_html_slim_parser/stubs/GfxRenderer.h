@@ -46,6 +46,11 @@ class GfxRenderer {
     lastLineY = y;
     ++drawnLineCount;
   }
+  enum RenderMode { BW, GRAYSCALE_LSB, GRAYSCALE_MSB };
+  RenderMode renderMode = BW;
+  bool absoluteGrayPlanes = false;
+  RenderMode getRenderMode() const { return renderMode; }
+  bool grayPlanesAreAbsolute() const { return absoluteGrayPlanes; }
   mutable std::string boxPaints;
   void fillRect(int, int, int, int, bool = true) const { boxPaints += 'b'; }
   void fillRectDither(int, int, int, int, Color) const { boxPaints += 's'; }
