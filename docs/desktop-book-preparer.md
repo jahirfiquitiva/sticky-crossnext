@@ -34,7 +34,7 @@ cache files remain compatible with the existing reader.
 
 Select the microSD root. The app detects the saved reading engine, font, size,
 orientation, layout and XTC cover rotation. Interface and reading fonts are separate.
-Choose EPUB, XTC and/or XTCH. Vector fonts support 12, 14, 16, 18 and 22 pt.
+Choose EPUB, XTC and/or XTCH. Vector fonts support 12, 14, 16, 18, 20, 22 and 24 pt.
 Bitmap families use the sizes offered in the reader. Reader size selects the nearest supported size per family;
 all sizes prepares each family's supported sizes. Font selection affects EPUB only.
 
@@ -90,7 +90,7 @@ al firmware ni cambiar el formato de páginas que lee el dispositivo.
 Selecciona la raíz de la microSD. El programa detecta motor, fuente, tamaño,
 orientación, diseño y giro de portadas XTC guardados en el lector. La fuente de
 interfaz es independiente. Elige EPUB, XTC y/o XTCH. Las fuentes vectoriales
-admiten 12, 14, 16, 18 y 22 pt. Las fuentes bitmap usan los tamaños disponibles en el lector. «Tamaño del lector» toma el
+admiten 12, 14, 16, 18, 20, 22 y 24 pt. Las fuentes bitmap usan los tamaños disponibles en el lector. «Tamaño del lector» toma el
 compatible más cercano de cada familia; «Todos los tamaños» prepara los de cada
 una. Las fuentes solo afectan a EPUB.
 

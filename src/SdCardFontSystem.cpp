@@ -70,6 +70,9 @@ constexpr UiFontSize kUiFontSizes[] = {
     {UI_12_FONT_ID, 12},
 };
 
+// The bundled Noto Serif ships only these, unlike bitmap families the user installs.
+constexpr uint8_t BUNDLED_POINT_SIZES[] = {12, 14, 16, 18};
+
 bool usesBundledReaderDefaults(const SdCardFontRegistry& registry, const char* familyName) {
   if (std::strcmp(familyName, "Noto Serif") != 0) return false;
   const auto* family = registry.findFamily(familyName);
@@ -100,8 +103,7 @@ void SdCardFontSystem::loadReaderDefaults(GfxRenderer& renderer, uint8_t request
     readerDefaultsHash_ = aggregate;
   }
   if (requestedSize)
-    requestedSize =
-        snapToNearestPointSize(BITMAP_READER_POINT_SIZES, std::size(BITMAP_READER_POINT_SIZES), requestedSize);
+    requestedSize = snapToNearestPointSize(BUNDLED_POINT_SIZES, std::size(BUNDLED_POINT_SIZES), requestedSize);
   for (size_t n = 0; n < std::size(POINTS); ++n) {
     const uint8_t size = POINTS[n];
     if ((requestedSize && requestedSize != size) || readerDefaults_.getFontId("Noto Serif", size)) continue;
@@ -149,8 +151,8 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   };
   const bool useDefaults = usesBundledReaderDefaults(registry_, SETTINGS.sdFontFamilyName);
   if (useDefaults) {
-    snapFontPointSizeTo(snapToNearestPointSize(BITMAP_READER_POINT_SIZES, std::size(BITMAP_READER_POINT_SIZES),
-                                               SETTINGS.fontPointSize));
+    snapFontPointSizeTo(
+        snapToNearestPointSize(BUNDLED_POINT_SIZES, std::size(BUNDLED_POINT_SIZES), SETTINGS.fontPointSize));
     loadReaderDefaults(renderer, SETTINGS.fontPointSize);
   }
 
@@ -271,8 +273,8 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
   const char* wantedFamily = SETTINGS.sdFontFamilyName;
   const bool useDefaults = usesBundledReaderDefaults(registry_, wantedFamily);
   if (useDefaults) {
-    snapFontPointSizeTo(snapToNearestPointSize(BITMAP_READER_POINT_SIZES, std::size(BITMAP_READER_POINT_SIZES),
-                                               SETTINGS.fontPointSize));
+    snapFontPointSizeTo(
+        snapToNearestPointSize(BUNDLED_POINT_SIZES, std::size(BUNDLED_POINT_SIZES), SETTINGS.fontPointSize));
     loadReaderDefaults(renderer, SETTINGS.fontPointSize);
   }
 #if CROSSPOINT_VECTOR_FONTS

@@ -12,6 +12,7 @@ const SdCardFontFamilyInfo* SdCardFontRegistry::findFamily(const std::string& na
     if (family.name == name) return &family;
   return nullptr;
 }
+const std::vector<SdCardFontFamilyInfo>& SdCardFontRegistry::getFamilies() const { return families_; }
 std::vector<uint8_t> SdCardFontFamilyInfo::availableSizes() const {
   std::vector<uint8_t> result;
   result.reserve(files.size());
@@ -50,7 +51,7 @@ TEST(ReaderFontCatalog, InstalledUbuntuUpgradesTheBuiltInEntryWithoutDuplicating
   const auto sizes = readerFontPointSizes(&registry, "");
   ASSERT_EQ(sizes.size(), std::size(VECTOR_READER_POINT_SIZES));
   EXPECT_EQ(sizes.front(), 12);
-  EXPECT_EQ(sizes.back(), 18);
+  EXPECT_EQ(sizes.back(), 24);
   EXPECT_EQ(readerFontPointSizes(&registry, "Ubuntu"), sizes);
 }
 
@@ -65,6 +66,16 @@ TEST(ReaderFontCatalog, MissingResourcesKeepTheResidentFallbackAvailable) {
   EXPECT_EQ(readerFontFamilyCount(nullptr), 1);
   EXPECT_EQ(readerFontFamilyIndex(nullptr, "Bitter"), 0);
   EXPECT_EQ(readerFontFamilyAt(nullptr, 0), nullptr);
+}
+
+TEST(ReaderFontCatalog, BitmapFamilyOffersOnlyTheLargeSizesItIncludes) {
+  SdCardFontRegistry registry;
+  registry.families_.reserve(1);
+  addFamily(registry, "Bookerly", false);
+  for (const uint8_t point : {12, 14, 16, 18}) registry.families_[0].files.push_back({nullptr, point, 0});
+  EXPECT_EQ(readerFontPointSizes(&registry, "Bookerly"), (std::vector<uint8_t>{12, 14, 16, 18}));
+  for (const uint8_t point : {20, 24}) registry.families_[0].files.push_back({nullptr, point, 0});
+  EXPECT_EQ(readerFontPointSizes(&registry, "Bookerly"), (std::vector<uint8_t>{12, 14, 16, 18, 20, 24}));
 }
 
 TEST(ReaderFontCatalog, BitmapUbuntuRemainsASeparateSdSelection) {
