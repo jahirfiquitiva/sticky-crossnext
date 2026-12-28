@@ -180,6 +180,8 @@ class ParsedText {
   void ensureRubyCapacity();
   void suppressFirstLineIndent() { firstLineConsumed = true; }
   void resetFirstLineIndent() { firstLineConsumed = paragraphStartEmitted = false; }
+  void setHyphenationEnabled(const bool enabled) { hyphenationEnabled = enabled; }
+  bool isHyphenationEnabled() const { return hyphenationEnabled; }
   void setBlockStyle(const BlockStyle& blockStyle) { this->blockStyle = blockStyle; }
   BlockStyle& getBlockStyle() { return blockStyle; }
   size_t size() const { return words.size(); }
