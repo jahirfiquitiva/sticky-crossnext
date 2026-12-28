@@ -117,6 +117,10 @@ class BookMetadataCache {
 
   // Reading phase (read mode)
   bool load();
+  // Reads only the sizes a progress percentage needs from book.bin, without loading the book:
+  // the total before `spine`, the total through it, the whole book and the first item.
+  static bool readProgressSizes(const std::string& cachePath, uint16_t spine, uint32_t& before, uint32_t& through,
+                                uint32_t& total, uint32_t& first);
   SpineEntry getSpineEntry(int index);
   TocEntry getTocEntry(int index);
   void copyTocTitle(int index, char* title, size_t capacity);

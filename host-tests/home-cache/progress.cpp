@@ -28,7 +28,7 @@ int main(int argc, char** argv) {
   }
   for (int round = 0; round < 100; ++round)
     for (int book = 0; book < 7; ++book) check(loadBookProgress("/books/book" + std::to_string(book) + ".epub") == 5);
-  const unsigned warmLoads = testEpubLoads;
+  const unsigned warmLoads = testMetadataLoads;
   const auto warmBytes = testStorage.readBytes;
   check(loadBookProgress("/books/book0.epub") == 5);
   if (!oom && !baseline) check(testStorage.readBytes == warmBytes);

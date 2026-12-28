@@ -113,6 +113,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `lib/Epub/Epub/ParsedText.cpp`, `lib/Epub/Epub/CjkBreaks.cpp`, `test/korean_line_breaking/` | Punctuation and closing quotes after an em dash stay on the same line as the dash, as [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) does in 2.1.0. The test also builds again, because its file list lacked `CjkBreaks.cpp` | A few lines + 1 test |
 | `lib/Txt/TxtToHtml.cpp`, `test/txt_to_html/TxtToHtmlTest.cpp` | A TXT or Markdown file with invalid UTF-8 opens, with a replacement character for each invalid sequence, as [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) does in 2.1.0. The converted copies are made again once | 1 function + tests |
 | `src/network/WebDAVHandler.cpp`, `test/protected_paths/ProtectedPathsTest.cpp` | WebDAV refuses to list protected folders, and covers short (8.3) names and names with spaces or dots around them, as [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) does in 2.1.0 | 2 checks + 1 test |
+| `lib/Epub/Epub/BookMetadataCache.h/.cpp`, `src/util/BookProgress.cpp`, `test/CMakeLists.txt`, `host-tests/home-cache/` | The percentage of a book in Home and the library is calculated from four sizes in `book.bin` instead of loading the whole book, as [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) does in 2.1.0 | 1 function + a few lines |
 
 ## Our own files
 

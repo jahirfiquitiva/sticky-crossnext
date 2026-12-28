@@ -1,20 +1,17 @@
 #pragma once
-#include <functional>
+#include <cstdint>
 #include <string>
-inline unsigned testEpubLoads = 0;
-class Epub {
+inline unsigned testMetadataLoads = 0;
+class BookMetadataCache {
  public:
-  explicit Epub(const std::string& path, const char*)
-      : cache("/.crosspoint/epub_" + std::to_string(std::hash<std::string>{}(path))) {}
-  bool load(bool, bool) {
-    ++testEpubLoads;
+  static bool readProgressSizes(const std::string&, uint16_t spine, uint32_t& before, uint32_t& through,
+                                uint32_t& total, uint32_t& first) {
+    ++testMetadataLoads;
+    if (spine > 2) return false;
+    first = 500;
+    total = 1000;
+    before = spine * 500u;
+    through = spine == 2 ? total : before + 500;
     return true;
   }
-  const std::string& getCachePath() const { return cache; }
-  int getSpineItemsCount() const { return 2; }
-  unsigned getBookSize() const { return 1000; }
-  float calculateProgress(int spine, float fraction) const { return (spine + fraction) / 2; }
-
- private:
-  std::string cache;
 };
