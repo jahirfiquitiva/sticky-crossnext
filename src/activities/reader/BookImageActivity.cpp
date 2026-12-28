@@ -4,6 +4,7 @@
 
 #include "CrossPointSettings.h"
 #include "GrayImageView.h"
+#include "HapticFeedback.h"
 #include "apps_local/study/StudyScreens.h"
 #include "apps_local/ui/PixelMenuTheme.h"
 #include "components/UITheme.h"
@@ -54,6 +55,7 @@ void BookImageActivity::handleTouch() {
   }
   if (!touch.touchHeld) dragging_ = false;
   if (!touch.touchReleased) return;
+  if (event && event.action != studyui::ImagePan) haptic_feedback::touchAction();
   switch (event.action) {
     case studyui::ImageStep: {
       const auto direction = study::imageStepDirection(event.value, view_.turns);
