@@ -267,3 +267,123 @@ bool ProgressiveJpeg::restart() {
   marker_ = 0;
   return true;
 }
+
+void ProgressiveJpeg::store(int block, int k, int value) {
+  nonZero_[block] |= uint64_t(1) << k;
+  if (slot_[k] >= 0) coefficients_[size_t(block) * k_ * k_ + slot_[k]] = int16_t(value);
+}
+
+void ProgressiveJpeg::refine(int block, int k, int low) {
+  if (!bits(1) || slot_[k] < 0) return;
+  int16_t& value = coefficients_[size_t(block) * k_ * k_ + slot_[k]];
+  if (value & (1 << low)) return;
+  value = int16_t(value + (value >= 0 ? 1 << low : -(1 << low)));
+}
+
+// `block` is negative for the color, which is read to stay in step and then ignored.
+void ProgressiveJpeg::dcBlock(const Scan& scan, int slot, int block) {
+  if (scan.high) {
+    if (bits(1) && block >= 0) coefficients_[size_t(block) * k_ * k_] |= int16_t(1 << scan.low);
+    return;
+  }
+  const int size = symbol(dc_[scan.dc[slot]]);
+  if (size > 15) {
+    failed_ = true;
+    return;
+  }
+  predictor_[slot] += extended(size);
+  if (block >= 0) coefficients_[size_t(block) * k_ * k_] = int16_t(predictor_[slot] * (1 << scan.low));
+}
+
+void ProgressiveJpeg::acFirst(const Scan& scan, int block) {
+  if (eobRun_) {
+    --eobRun_;
+    return;
+  }
+  for (int k = scan.first; k <= scan.last;) {
+    const int code = symbol(ac_[scan.ac]), run = code >> 4, size = code & 15;
+    if (size) {
+      k += run;
+      if (k > scan.last) {
+        failed_ = true;
+        return;
+      }
+      store(block, k++, extended(size) * (1 << scan.low));
+    } else if (run < 15) {
+      eobRun_ = (1 << run) - 1 + bits(run);
+      return;
+    } else {
+      k += 16;
+    }
+  }
+}
+
+void ProgressiveJpeg::acRefine(const Scan& scan, int block) {
+  int k = scan.first;
+  if (!eobRun_) {
+    for (; k <= scan.last; ++k) {
+      const int code = symbol(ac_[scan.ac]);
+      int run = code >> 4, value = 0;
+      if (code & 15) {
+        value = bits(1) ? 1 << scan.low : -(1 << scan.low);
+      } else if (run < 15) {
+        eobRun_ = (1 << run) + bits(run);
+        break;
+      }
+      for (; k <= scan.last; ++k) {
+        if (nonZero_[block] >> k & 1)
+          refine(block, k, scan.low);
+        else if (--run < 0)
+          break;
+      }
+      if (value && k <= scan.last) store(block, k, value);
+    }
+  }
+  if (!eobRun_) return;
+  for (; k <= scan.last; ++k)
+    if (nonZero_[block] >> k & 1) refine(block, k, scan.low);
+  --eobRun_;
+}
+
+bool ProgressiveJpeg::decodeScan(const Scan& scan) {
+  // The color has its own scans for everything but the average of each block.
+  if (scan.count == 1 && scan.component[0] != 0) return true;
+  for (int n = 0; n < scan.count; ++n)
+    if (!scan.first && !scan.high && !dc_[scan.dc[n]].ready) return false;
+  if (scan.first && !ac_[scan.ac].ready) return false;
+  bitBuffer_ = 0;
+  bitCount_ = 0;
+  marker_ = 0;
+  eobRun_ = 0;
+  std::fill(std::begin(predictor_), std::end(predictor_), 0);
+  const bool single = scan.count == 1;
+  const int wide = single ? components_[0].blocksWide : mcusWide_;
+  const int high = single ? components_[0].blocksHigh : mcusHigh_;
+  int untilRestart = restartInterval_;
+  for (int y = 0; y < high; ++y) {
+    if (keepGoing_ && !keepGoing_(continueContext_)) return false;
+    for (int x = 0; x < wide; ++x) {
+      if (restartInterval_ && !untilRestart) {
+        if (!restart()) return true;
+        untilRestart = restartInterval_;
+      }
+      --untilRestart;
+      if (scan.first) {
+        scan.high ? acRefine(scan, y * stride_ + x) : acFirst(scan, y * stride_ + x);
+      } else if (single) {
+        dcBlock(scan, 0, y * stride_ + x);
+      } else {
+        for (int n = 0; n < scan.count; ++n) {
+          const auto& part = components_[scan.component[n]];
+          for (int v = 0; v < part.v; ++v)
+            for (int h = 0; h < part.h; ++h)
+              dcBlock(scan, n, scan.component[n] ? -1 : (y * maxV_ + v) * stride_ + x * maxH_ + h);
+        }
+      }
+      if (failed_) return false;
+    }
+    // The file ended here, so the rows below keep what the previous passes gave them.
+    if (marker_ == kEnd && ended_) return true;
+  }
+  return true;
+}
