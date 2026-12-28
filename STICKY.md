@@ -154,6 +154,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `test/progressive_jpeg/` | Checks the decoder and the scaler against a known picture, and with damaged files |
 | `lib/ProgressiveJpeg/GrayScaler.h` | Shrinks gray rows by averaging the pixels each one covers |
 | `src/activities/reader/GrayImageView.h` | Draws the visible part of a gray image in black and white, at any zoom and rotation |
+| `src/activities/reader/GrayImage.h/.cpp` | Loads a JPEG or PNG from a book in gray, as large as the free PSRAM allows |
 
 ## Contributing changes back
 
