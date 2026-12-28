@@ -147,6 +147,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/apps_local/ui/TouchLock.h`, `src/activities/util/TouchLockHint.h` | The Sticky's touchscreen lock, from [@loitq07](https://github.com/loitq07): the boards that offer it, the hold of both side keys that toggles it, and the dialog that explains how to unlock before locking |
 | `src/activities/reader/ProgressUploadDetails.h/.cpp` | Adds the rich position and book metadata to a KOReader sync upload, for Sync Progress and the upload on sleep |
 | `src/activities/reader/SleepProgressUpload.h/.cpp` | The upload to the KOReader sync server before the Sticky sleeps |
+| `test/book_metadata_cache/` | Checks that the sizes read for the percentage match the loaded book, with 1, 30 and 5,000 chapters |
 
 ## Contributing changes back
 
