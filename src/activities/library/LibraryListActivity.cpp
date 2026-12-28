@@ -49,7 +49,6 @@ constexpr unsigned long LONG_PRESS_MS = 1000;
 constexpr unsigned long COVER_IDLE_MS = 250;
 constexpr unsigned long COVER_PREFETCH_IDLE_MS = 80;
 
-constexpr int RECENT_TAB = 0;
 constexpr bool isDescending(library::SortOrder order) {
   return order == library::SortOrder::RecentDesc || order == library::SortOrder::TitleDesc ||
          order == library::SortOrder::AuthorDesc || order == library::SortOrder::AuthorFirstDesc ||
@@ -83,7 +82,7 @@ void LibraryListActivity::onEnter() {
   entryStartedAt = millis();
   // Register the shell before any index, pruning, or cover I/O.
   RenderLock lock(*this);
-  activeTabIndex = 0;
+  activeTabIndex = libraryui::kTabRecent;
   descendingTabs = SETTINGS.librarySortDirections & 1u;
   sortOrder = descendingTabs & 1 ? library::SortOrder::RecentDesc : library::SortOrder::RecentAsc;
   UiTabListActivity::onEnter();
@@ -127,7 +126,8 @@ void LibraryListActivity::onEnter() {
   gridFileName.reserve(256);
 
   restoreResidentLibrary();
-  if (!libraryReady() && !gridView()) initializeLibrary();
+  // The first visit checks the card for new books, so its loading notice is shown before that.
+  if (!libraryReady() && !gridView() && library::libraryCardChecked) initializeLibrary();
 
   lockNextConfirmRelease = mappedInput.isPressed(MappedInputManager::Button::Confirm);
   requestUpdate(true);
@@ -146,7 +146,7 @@ int LibraryListActivity::entryBookCount() const {
 
 bool LibraryListActivity::restoreResidentLibrary() {
   // Finished-book filtering needs its completion lookup before publishing a count.
-  if ((SETTINGS.libraryDisplay & libraryui::kFinished) &&
+  if (library::libraryCardChecked && (SETTINGS.libraryDisplay & libraryui::kFinished) &&
       index.openRetained(library::libraryIndexPath(), library::libraryContentRevision()) &&
       index.header().metadataEnabled == (SETTINGS.libraryUseMetadata != 0) &&
       index.header().reserved[0] == content::VISIBILITY_VERSION) {
@@ -169,9 +169,14 @@ void LibraryListActivity::initializeLibrary() {
   // Rebuild when the index is missing, invalid, or was built with the other
   // metadata mode. Otherwise entering the screen stays instant.
   const bool readMetadata = SETTINGS.libraryUseMetadata != 0;
-  const bool rebuildNeeded = library::isLibraryIndexDirty() || !index.open(library::libraryIndexPath()) ||
-                             index.header().metadataEnabled != readMetadata ||
-                             index.header().reserved[0] != content::VISIBILITY_VERSION;
+  bool rebuildNeeded = library::isLibraryIndexDirty() || !index.open(library::libraryIndexPath()) ||
+                       index.header().metadataEnabled != readMetadata ||
+                       index.header().reserved[0] != content::VISIBILITY_VERSION;
+  if (!rebuildNeeded && !library::libraryCardChecked) {
+    const auto card = library::checkLibraryCard(index.header());
+    rebuildNeeded = card == library::CardCheck::Changed;
+    library::libraryCardChecked = card == library::CardCheck::Unchanged;
+  }
   if (rebuildNeeded) {
     closeIndex();
 
@@ -229,6 +234,7 @@ bool LibraryListActivity::rebuildIndex() {
     LOG_ERR("LIB", "index build failed");
     return false;
   }
+  library::libraryCardChecked = true;
   LOG_INF("LIB", "reconciled: %u unchanged, %u added, %u renamed, %u removed, %u enriched (%u dup, %u unreadable)",
           static_cast<unsigned>(stats.unchanged), static_cast<unsigned>(stats.added),
           static_cast<unsigned>(stats.renamed), static_cast<unsigned>(stats.removed),
@@ -250,7 +256,7 @@ int LibraryListActivity::selectedEntry() const {
 
 // Recently opened retains store rows even when the card index omitted them.
 int LibraryListActivity::pinnedCount() const {
-  if (activeTabIndex != RECENT_TAB || resultMapped()) return 0;
+  if (activeTabIndex != libraryui::kTabRecent || resultMapped()) return 0;
   return pinnedTotal;
 }
 
@@ -373,15 +379,19 @@ void LibraryListActivity::activateIndex(const int index) {
   }
 }
 
+bool LibraryListActivity::holdOpensOptions() const {
+  return isRecentSort(sortOrder) || activeTabIndex == libraryui::kTabAll;
+}
+
 // Row long-press prompts delete wherever grouping does not own the gesture:
 // an active search is already a flat list the reader narrowed down on purpose
 // ("find it, hold it, delete it"). Unfiltered Title/Author lists keep
-// collapse-to-groups. The Recent shelf always opens the row options menu.
+// collapse-to-groups. The Recent and All shelves always open the row options menu.
 bool LibraryListActivity::deleteEligible() const { return !groupsCollapsed && (filtering() || !groupable()); }
 
 void LibraryListActivity::onRowLongPress(const int index) {
   if (view != View::Books) return;
-  if (isRecentSort(sortOrder) || deleteEligible()) {
+  if (holdOpensOptions() || deleteEligible()) {
     showRecentBookOptions(index);
   } else if (!groupsCollapsed && groupable()) {
     collapseGroups(index);
@@ -772,7 +782,7 @@ void LibraryListActivity::buildPreferences(UiScreen& screen) {
 }
 
 void LibraryListActivity::stepTab(const int direction) {
-  selectTab((activeTabIndex + (direction > 0 ? 1 : -1) + 3) % 3, false);
+  selectTab((activeTabIndex + (direction > 0 ? 1 : -1) + libraryui::kTabCount) % libraryui::kTabCount, false);
 }
 
 void LibraryListActivity::onTabAction(const int index) {
@@ -781,26 +791,33 @@ void LibraryListActivity::onTabAction(const int index) {
 }
 
 void LibraryListActivity::selectTab(const int index, const bool) {
-  if (index < 0 || index > 2) return;
-  if (index == 1) {
+  if (index < 0 || index >= libraryui::kTabCount) return;
+  if (index == libraryui::kTabCollections) {
     openCollections();
     return;
   }
-  if (index == 2) {
+  if (index == libraryui::kTabFilter) {
     showCategories();
     return;
   }
   RenderLock lock;
-  const bool reuseRecent = isRecentSort(sortOrder) && !facetFilter.active() && query.empty() && !groupsCollapsed;
+  const bool recent = index == libraryui::kTabRecent;
+  const bool reuseList =
+      index == activeTabIndex && view == View::Books && !facetFilter.active() && query.empty() && !groupsCollapsed;
   closeRouting();
   view = View::Books;
-  activeTabIndex = 0;
-  sortOrder = descendingTabs & 1 ? library::SortOrder::RecentDesc : library::SortOrder::RecentAsc;
+  activeTabIndex = index;
+  const bool descending = descendingTabs & directionBit();
+  if (recent)
+    sortOrder = descending ? library::SortOrder::RecentDesc : library::SortOrder::RecentAsc;
+  else
+    sortOrder = descending ? library::SortOrder::TitleDesc : library::SortOrder::TitleAsc;
   facetChoices.deactivate();
   facetFilter = {};
   query.clear();
   headerSearchTitle.clear();
-  if (!reuseRecent) applyFilter();
+  if (!recent) this->index.cacheForBrowsing([] { delay(1); }, library::libraryContentRevision());
+  if (!reuseList) applyFilter();
   activeNav().reset();
   resetUi();
   requestUpdate();
@@ -822,7 +839,7 @@ void LibraryListActivity::openCollections(const std::string& book) {
       finish();
       return;
     }
-    const int tab = selection && selection->action == 2 ? 2 : 0;
+    const int tab = selection ? selection->action : libraryui::kTabRecent;
     lock.unlock();
     selectTab(tab, true);
   });
@@ -913,7 +930,7 @@ void LibraryListActivity::openFacetPicker(library::Facet facet) {
 void LibraryListActivity::showCategories() {
   RenderLock lock;
   closeRouting();
-  activeTabIndex = 2;
+  activeTabIndex = libraryui::kTabFilter;
   headerSearchTitle.clear();
   view = View::Categories;
   facetChoices.deactivate();
@@ -1001,9 +1018,13 @@ void LibraryListActivity::buildFilterRows(UiScreen& screen) {
   if (!props.count) screen.centeredText(tr(STR_LIBRARY_EMPTY));
 }
 
+uint8_t LibraryListActivity::directionBit() const {
+  return activeTabIndex == libraryui::kTabRecent ? 1u : activeTabIndex == libraryui::kTabAll ? 4u : 2u;
+}
+
 void LibraryListActivity::toggleSortDirection() {
   RenderLock lock;
-  descendingTabs ^= activeTabIndex == 0 ? 1u : 2u;
+  descendingTabs ^= directionBit();
   if (view == View::Books) {
     sortOrder = static_cast<library::SortOrder>(static_cast<uint8_t>(sortOrder) ^ 1);
     closeRouting();
@@ -1018,12 +1039,14 @@ void LibraryListActivity::toggleSortDirection() {
   requestUpdate();
 }
 
-int LibraryListActivity::tabCount() const { return 3; }
+int LibraryListActivity::tabCount() const { return libraryui::kTabCount; }
 
 int LibraryListActivity::activeTab() const { return activeTabIndex; }
 
 const char* LibraryListActivity::tabLabel(const int index) const {
-  return index == 0 ? tr(STR_LIBRARY_TAB_RECENT) : index == 1 ? tr(STR_COLLECTIONS) : tr(STR_LIBRARY_FILTER);
+  static constexpr StrId labels[] = {StrId::STR_LIBRARY_TAB_RECENT, StrId::STR_LIBRARY_TAB_ALL, StrId::STR_COLLECTIONS,
+                                     StrId::STR_LIBRARY_FILTER};
+  return I18N.get(labels[index]);
 }
 
 fui::TabIndicator LibraryListActivity::tabIndicator(const int) const { return fui::TabIndicator::None; }
@@ -1715,7 +1738,7 @@ bool LibraryListActivity::handleCustomInput() {
     }
   }
   if (mappedInput.wasSwipe() == MappedInputManager::SwipeDir::Right) {
-    if (view == View::Categories || (view == View::Books && activeTabIndex == 0))
+    if (view == View::Categories || (view == View::Books && activeTabIndex != libraryui::kTabFilter))
       onGoHome();
     else
       handleBackAction();
@@ -1758,7 +1781,7 @@ bool LibraryListActivity::handleButtons() {
   if (mappedInput.wasLongPressed(MappedInputManager::Button::Confirm, LONG_PRESS_MS)) {
     if (tabsFocused()) {
       if (!degraded) toggleSortDirection();
-    } else if (isRecentSort(sortOrder)) {
+    } else if (holdOpensOptions()) {
       showRecentBookOptions(selectedEntry());
     } else if (deleteEligible()) {
       if (count > 0) promptDeleteBook(selectedEntry());
@@ -2182,7 +2205,7 @@ void LibraryListActivity::buildScreen(UiScreen& screen) {
     libraryui::filterTabs(screen, activeTabIndex, fui::NO_ACTION);
     const auto area = libraryui::entryBackdrop(renderer, screen.target(), screen.device(), screen.body(), covers,
                                                entryBookCount(), selectedEntry());
-    if (covers) libraryui::loadingNotice(screen.target(), area, tr(STR_LIBRARY_LOADING));
+    libraryui::loadingNotice(screen.target(), area, tr(STR_LIBRARY_LOADING));
     return;
   }
   if (view == View::Settings) {
@@ -2198,8 +2221,7 @@ void LibraryListActivity::buildScreen(UiScreen& screen) {
   pixelui::begin(
       screen, (gridView() ? 0 : libraryui::kFooterHeight) + (mappedInput.hasTouch() ? 0 : metrics.buttonHintsHeight));
 
-  libraryui::filterTabs(screen, activeTabIndex, ACTION_TAB, ACTION_VIEW,
-                        activeTabIndex == 0 ? isDescending(sortOrder) : bool(descendingTabs & 2));
+  libraryui::filterTabs(screen, activeTabIndex, ACTION_TAB, ACTION_VIEW, descendingTabs & directionBit());
   if (view == View::Categories || view == View::Facets) {
     buildFilterRows(screen);
     return;
@@ -2248,8 +2270,8 @@ const char* LibraryListActivity::headerTitle() const {
 void LibraryListActivity::drawHoldHelp() const {
   if (mappedInput.hasTouch() || groupsCollapsed || view != View::Books) return;
   const char* help = nullptr;
-  if (!tabsFocused() && isRecentSort(sortOrder) && listCount() > 0)
-    help = tr(STR_LIBRARY_HOLD_OPTIONS);  // recent rows: hold opens the row menu
+  if (!tabsFocused() && holdOpensOptions() && listCount() > 0)
+    help = tr(STR_LIBRARY_HOLD_OPTIONS);  // hold opens the row menu
   else if (!tabsFocused() && deleteEligible() && listCount() > 0)
     help = tr(STR_HOLD_OPEN_TO_DELETE);
   else if (!tabsFocused() && groupable())

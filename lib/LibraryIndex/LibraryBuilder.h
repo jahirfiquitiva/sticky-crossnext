@@ -71,6 +71,8 @@ enum class CardCheck { Unchanged, Changed, Unavailable };
 // Directory metadata only: no EPUB parse or per-book array. Call once per boot
 // for external card additions; transfers also retain the dirty marker route.
 CardCheck checkLibraryCard(const ClixHeader& header);
+// Set once the index matches the card. Restarting or waking up clears it.
+inline bool libraryCardChecked = false;
 
 // Live index path, shared by the builder and activity.
 const char* libraryIndexPath();

@@ -3,6 +3,7 @@
 #include "LibraryPreferences.h"
 namespace libraryui {
 inline constexpr int kPickSort = -4, kReverseSort = -5;
+enum LibraryTab : int { kTabRecent, kTabAll, kTabCollections, kTabFilter, kTabCount };
 inline constexpr int kTabsGap = 8, kFilterCaptionHeight = 28, kFilterCaptionGap = 4;
 inline int filterTabsHeight(const fui::DeviceContext& device) { return device.width > device.height ? 44 : 52; }
 inline GridLayout preparationGrid(const fui::DeviceContext& device, bool filtered, int footer = 0) {
@@ -20,25 +21,56 @@ void filterTabs(Screen& screen, int active, fui::ActionId action, fui::ActionId 
                 bool descending = true) {
   const auto body = screen.body();
   const int height = filterTabsHeight(screen.device());
-  char recent[40], filter[40], collection[48];
+  char recent[40], all[40], filter[40], collection[48];
   pixelui::copyNatural(recent, sizeof(recent), tr(STR_LIBRARY_TAB_RECENT));
+  pixelui::copyNatural(all, sizeof(all), tr(STR_LIBRARY_TAB_ALL));
   pixelui::copyNatural(filter, sizeof(filter), tr(STR_LIBRARY_FILTER));
   pixelui::copyNatural(collection, sizeof(collection), tr(STR_COLLECTIONS));
-  fui::TabItem tabs[] = {fui::tabItem(0, active == 0, true, recent), fui::tabItem(1, active == 1, true, collection),
-                         fui::tabItem(2, active == 2, true, filter)};
-  if (reverseAction && active != 1)
+  const char* labels[] = {recent, all, collection, filter};
+  fui::TabItem tabs[kTabCount];
+  for (int n = 0; n < kTabCount; ++n) tabs[n] = fui::tabItem(n, active == n, true, labels[n]);
+  if (reverseAction && active != kTabCollections)
     tabs[active].indicator = descending ? fui::TabIndicator::Down : fui::TabIndicator::Up;
-  pixelui::tabs(screen, tabs, 3, reverseAction ? fui::NO_ACTION : action, 4, height, kTabsGap);
-  if (!reverseAction) return;
-  for (int n = 0; n < 3; ++n) {
-    const auto tab =
-        fui::makeRect(body.x + body.width * n / 3, body.y, body.width * (n + 1) / 3 - body.width * n / 3, height);
-    const int arrow = n == active && n != 1 ? 36 : 0;
-    screen.frame().hit(fui::makeRect(tab.x, tab.y, tab.width - arrow, tab.height), action, n, fui::InputTouch);
-    if (!arrow) continue;
-    const auto hit = fui::makeRect(tab.right() - arrow, tab.y, arrow, height);
-    screen.frame().hit(hit, reverseAction, kReverseSort, fui::InputTouch);
+  // Four equal tabs are too narrow for "Collections", so we size each tab to its label. Every tab
+  // has room for the arrow, so none of them moves when another one is active.
+  constexpr int kArrow = 10, kMinPadding = 4;
+  int widths[kTabCount], spare = 0;
+  fui::TextStyle text;
+  text.align = fui::TextAlign::Center;
+  for (const fui::FontId font : {4, 3}) {
+    text.font = font;
+    spare = body.width;
+    for (int n = 0; n < kTabCount; ++n) {
+      widths[n] = screen.target().measureText(font, labels[n], text).width + kArrow;
+      spare -= widths[n];
+    }
+    if (spare >= 2 * kMinPadding * kTabCount) break;
   }
+  const bool light = chrome::lightHeader;
+  const auto black = fui::Paint::solid(fui::Color::Black);
+  const auto band = screen.takeTop(height, kTabsGap);
+  if (light) screen.target().fill(band, fui::Paint::solid(fui::Color::White), lightui::kControlRadius);
+  fui::TabBarProps props;
+  props.count = 1;
+  props.text = text;
+  props.tabStyles = light ? lightui::tabStyles() : pixelui::rowStyles();
+  if (light) props.tabStyles.normal.background = fui::Paint{};
+  props.tabInset = light ? fui::Insets{1, 1, 1, 1} : fui::Insets{};
+  props.contentInset = {};
+  int left = band.x;
+  for (int n = 0; n < kTabCount; ++n) {
+    const int right = n + 1 == kTabCount ? band.right() : left + widths[n] + std::max(0, spare) / kTabCount;
+    const auto tab = fui::makeRect(left, band.y, right - left, height);
+    left = right;
+    props.tabs = &tabs[n];
+    fui::tabBar(screen.frame(), tab, props);
+    const int arrow = reverseAction && n == active && n != kTabCollections ? 36 : 0;
+    screen.frame().hit(fui::makeRect(tab.x, tab.y, tab.width - arrow, tab.height), action, n, fui::InputTouch);
+    if (arrow)
+      screen.frame().hit(fui::makeRect(tab.right() - arrow, tab.y, arrow, height), reverseAction, kReverseSort,
+                         fui::InputTouch);
+  }
+  screen.target().stroke(band, black, light ? 1 : pixelui::kBorder, light ? lightui::kControlRadius : 0);
 }
 
 template <typename Screen>

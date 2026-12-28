@@ -68,7 +68,7 @@ void CollectionsActivity::onEnter() {
     self.app.clearTapFlash();
     switch (static_cast<Action>(event.action)) {
       case Tab:
-        if (event.value != 1) {
+        if (event.value != libraryui::kTabCollections) {
           self.setResult(ActivityResult(MenuResult{event.value}));
           self.finish();
         }
@@ -769,7 +769,7 @@ void CollectionsActivity::buildScreen(UiScreen& hostScreen) {
   libraryui::header(screen, header_, title, false, {}, {}, 0, 0, view_ == View::Editor ? 0 : Command, grid_,
                     view_ == View::Books ? Options : 0);
   pixelui::begin(screen, view_ == View::Books ? 0 : 64);
-  if (view_ == View::Catalog || view_ == View::Books) libraryui::filterTabs(screen, 1, Tab);
+  if (view_ == View::Catalog || view_ == View::Books) libraryui::filterTabs(screen, libraryui::kTabCollections, Tab);
   switch (view_) {
     case View::Catalog:
     case View::Destination:

@@ -78,6 +78,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 
 - **Footnotes in a popup**, from [@loitq07](https://github.com/loitq07): tap a footnote link, and its note opens over the page. **Show in book** jumps to the note in the book.
 - **Clean screen refresh**, from [@loitq07](https://github.com/loitq07): Home, lists, images and sleep screens use cleaner refreshes, so less of the previous screen shows through. The screen flashes more and uses more battery, so it's off by default.
+- **All books in the library**: the **All** tab lists every book on the microSD card by title, including the ones you haven't opened yet. New books on the card are found when you open the library.
 - **Hide Home text**, from [@loitq07](https://github.com/loitq07): Carousel and Carousel 2 can hide the book title, author and menu labels, to show bigger covers and icons.
 - **Reader menu in groups**: the menu the power button opens while reading lists its options in groups, from moving around the book to tools for the book, with Go Home always last. The **More** tab in the swipe-up menu uses the same order.
 - **Sync on sleep**: uploads your reading position before the Sticky sleeps, only when the server has none or the Sticky is further ahead, so a position from another device is never undone. Off by default.

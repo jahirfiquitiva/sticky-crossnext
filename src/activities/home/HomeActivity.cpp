@@ -122,17 +122,16 @@ void HomeActivity::loadShelfPage() {
     bool rebuild = !opened || library::isLibraryIndexDirty() ||
                    reader->index.header().metadataEnabled != (SETTINGS.libraryUseMetadata != 0) ||
                    reader->index.header().reserved[0] != content::VISIBILITY_VERSION;
-    static bool cardChecked = false;
-    if (opened && !rebuild && !cardChecked) {
+    if (opened && !rebuild && !library::libraryCardChecked) {
       const auto result = library::checkLibraryCard(reader->index.header());
       rebuild = result == library::CardCheck::Changed;
-      cardChecked = result == library::CardCheck::Unchanged;
+      library::libraryCardChecked = result == library::CardCheck::Unchanged;
     }
     if (rebuild) {
       reader->index.close();
       GUI.drawLoadingScreen(renderer, tr(STR_LIBRARY_INITIAL_INDEX));
       library::BuildStats stats;
-      if (library::buildLibraryIndex("/", stats, SETTINGS.libraryUseMetadata != 0)) cardChecked = true;
+      if (library::buildLibraryIndex("/", stats, SETTINGS.libraryUseMetadata != 0)) library::libraryCardChecked = true;
       opened = reader->index.open(library::libraryIndexPath());
     }
     if (opened && shelfCatalog.begin(library::libraryContentRevision(), homecover::sceneRevision(),

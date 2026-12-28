@@ -332,7 +332,7 @@ void exercise(const char* output) {
             header.battery = 100;
             pixelui::header(screen, header);
             pixelui::begin(screen, 64);
-            libraryui::filterTabs(screen, 1, 2);
+            libraryui::filterTabs(screen, libraryui::kTabCollections, 2);
             auto grid = collectionui::layout(device, screen.body());
             const char* spanish[] = {"Ciencia y naturaleza",  "Libros favoritos",      "Lecturas pendientes",
                                      "Historias para viajar", "Lecturas de noviembre", "Clásicos de la literatura"};

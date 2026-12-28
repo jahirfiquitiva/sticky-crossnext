@@ -86,6 +86,9 @@ class LibraryListActivity final : public UiTabListActivity {
   bool resultMapped() const { return filtering() || libraryui::resultMapRequired(preferences()); }
   void openCollections(const std::string& book = {});
   void openSortPicker();
+  uint8_t directionBit() const;
+  // Recent and All open the row menu on hold instead of grouping their rows.
+  bool holdOpensOptions() const;
   void openFilterMenu();
   void openFacetPicker(library::Facet facet);
   bool filtering() const { return !query.empty() || facetFilter.active(); }
