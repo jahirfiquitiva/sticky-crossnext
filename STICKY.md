@@ -150,6 +150,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/activities/reader/SleepProgressUpload.h/.cpp` | The upload to the KOReader sync server before the Sticky sleeps |
 | `test/book_metadata_cache/` | Checks that the sizes read for the percentage match the loaded book, with 1, 30 and 5,000 chapters |
 | `lib/ProgressiveJpeg/ProgressiveJpeg.h/.cpp` | Decodes the brightness of a progressive JPEG at any size from 1/8 to the original, because JPEGDEC only reads those files at 1/8 |
+| `test/progressive_jpeg/` | Checks the decoder and the scaler against a known picture, and with damaged files |
 
 ## Contributing changes back
 
