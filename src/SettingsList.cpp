@@ -13,7 +13,7 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
         (info.nameId == StrId::STR_TOUCH_READER_CONTROLS || info.nameId == StrId::STR_POWER_SHORT_ACTION ||
          info.nameId == StrId::STR_POWER_LONG_ACTION || info.nameId == StrId::STR_LEFT_EDGE_LIGHT ||
          info.nameId == StrId::STR_RIGHT_EDGE_LIGHT || info.nameId == StrId::STR_NEXT_PAGE_GESTURE ||
-         info.nameId == StrId::STR_PREV_PAGE_GESTURE))
+         info.nameId == StrId::STR_PREV_PAGE_GESTURE || info.nameId == StrId::STR_ONE_GESTURE_HIGHLIGHT))
       return;
     if (!touchlock::supported() && info.nameId == StrId::STR_TOUCHSCREEN_LOCK) return;
     if (!BoardConfig::hasHomeKey() && info.nameId == StrId::STR_SHOW_READER_MENU) return;
@@ -259,6 +259,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                          {StrId::STR_TAP_AND_SWIPE, StrId::STR_TAP_ONLY, StrId::STR_SWIPE_ONLY, StrId::STR_INVERTED_TAP,
                           StrId::STR_DISABLED},
                          "previousPageGesture", StrId::STR_CAT_CONTROLS));
+  emit(SettingInfo::Toggle(StrId::STR_ONE_GESTURE_HIGHLIGHT, &CrossPointSettings::oneGestureHighlight,
+                           "oneGestureHighlight", StrId::STR_CAT_CONTROLS));
   emit(SettingInfo::Toggle(StrId::STR_XTC_COVER_CCW, &CrossPointSettings::xtcCoverRotation, "xtcCoverRotation",
                            StrId::STR_CAT_READER));
   emit(SettingInfo::Toggle(StrId::STR_XTC_INVERT_DIRECTION, &CrossPointSettings::xtcInvertPageDirection,

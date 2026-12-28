@@ -69,6 +69,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
   </p>
 
 - **Tap zones**, from [@loitq07](https://github.com/loitq07): choose what a tap does in each of 9 areas of an EPUB page, with presets for one-handed reading, in **Settings > Controls > Tap zones**. Swipes still turn pages.
+- **Highlight in one gesture**, from [@loitq07](https://github.com/loitq07): hold a word, drag over the text and lift your finger to save the highlight. Off by default.
 - **Ignore touch**, from [@loitq07](https://github.com/loitq07): the screen ignores touch and the buttons keep working. Turn it on with the **Ignore touch** quick settings tile or **Settings > Controls > Ignore touch**. To use touch again, hold both side buttons for 1 second, or restart the Sticky.
 - **Go Home while reading**, from [@loitq07](https://github.com/loitq07): swipe up from the bottom edge, and **Go Home** is next to **Done**. It is also the first row of the **More** tab.
 
@@ -117,6 +118,7 @@ These are new in Sticky CrossNext:
 | Key sound volume, Off or 10% to 100% | **Settings > Controls > Key Sound** |
 | Key sound quiet hours | **Settings > Controls > Quiet hours** |
 | Tap zones | **Settings > Controls > Tap zones** |
+| Highlight in one gesture | **Settings > Controls > Highlight in one gesture** |
 | Ignore touch | **Settings > Controls > Ignore touch** |
 | Quick settings tiles | **Settings > Display > Quick settings** |
 | Clean screen refresh | **Settings > Display > Clean screen refresh** |

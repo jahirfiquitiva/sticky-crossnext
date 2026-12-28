@@ -104,6 +104,8 @@ class ClipSelectionActivity final : public Activity {
   uint8_t currentPageOffset = 0;
   uint16_t rowCount = 0;
   bool touchDragSelecting = false;
+  // The drag is the same contact as the reader's long press, so lifting it saves the highlight.
+  bool touchDragFromHold = false;
   bool ignoreInitialTouch = false;
   int dragOffsetX = 0;
   int dragOffsetY = 0;

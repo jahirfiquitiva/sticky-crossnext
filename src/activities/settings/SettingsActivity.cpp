@@ -98,6 +98,7 @@ int settingsGroup(const SettingInfo& s, int category) {
     if (s.valuePtr == &CrossPointSettings::touchScreenLocked ||
         s.valuePtr == &CrossPointSettings::touchReaderControls || s.valuePtr == &CrossPointSettings::pageTurnGesture ||
         s.valuePtr == &CrossPointSettings::previousPageGesture ||
+        s.valuePtr == &CrossPointSettings::oneGestureHighlight ||
         s.valuePtr == &CrossPointSettings::leftEdgeLightAction ||
         s.valuePtr == &CrossPointSettings::rightEdgeLightAction ||
         s.valuePtr == &CrossPointSettings::xtcInvertPageDirection || s.action == SettingAction::TouchZone)
@@ -143,6 +144,7 @@ StrId settingHelp(const SettingInfo& setting) {
   if (setting.valuePtr == &CrossPointSettings::xtcInvertPageDirection) return StrId::STR_XTC_INVERT_DIRECTION_HELP;
   if (setting.valuePtr == &CrossPointSettings::cleanUiRefresh) return StrId::STR_CLEAN_UI_REFRESH_HELP;
   if (setting.valuePtr == &CrossPointSettings::homeHideText) return StrId::STR_HOME_HIDE_TEXT_HELP;
+  if (setting.valuePtr == &CrossPointSettings::oneGestureHighlight) return StrId::STR_ONE_GESTURE_HIGHLIGHT_HELP;
   if (setting.valuePtr == &CrossPointSettings::removeReadBooksFromRecents ||
       setting.valuePtr == &CrossPointSettings::moveFinishedToReadFolder)
     return StrId::STR_SETTINGS_FINISHED_HELP;

@@ -321,13 +321,18 @@ bool MappedInputManager::tapWasHeldLong() const {
 }
 
 bool MappedInputManager::wasScreenLongPress(int& x, int& y) const {
+  if (!wasScreenLongPressKeepContact(x, y)) return false;
+  // Consuming the long-press implies acting on it: suppress the rest of the
+  // contact so the finger lift can't also tap whatever the action opened.
+  gpio.suppressTouchContact();
+  return true;
+}
+
+bool MappedInputManager::wasScreenLongPressKeepContact(int& x, int& y) const {
   if (isTouchscreenLocked()) return false;
   float nx = 0.0f;
   float ny = 0.0f;
   if (!gpio.wasTouchLongPress(nx, ny)) return false;
-  // Consuming the long-press implies acting on it: suppress the rest of the
-  // contact so the finger lift can't also tap whatever the action opened.
-  gpio.suppressTouchContact();
   renderer.tapToLogical(nx, ny, x, y);
   return true;
 }

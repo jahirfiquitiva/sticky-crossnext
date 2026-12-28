@@ -162,6 +162,9 @@ class MappedInputManager {
   // (Minesweeper's flag hold): after the hold fires, the finger lift must not
   // also arrive as a tap. The SDK self-clears once the contact ends.
   void swallowCurrentTouch() const;
+  // Like wasScreenLongPress(), but the contact goes on, so a drag can follow the same finger. A
+  // caller that does not follow it has to call swallowCurrentTouch().
+  bool wasScreenLongPressKeepContact(int& x, int& y) const;
   bool isScreenTouchHeld(int& x, int& y) const;
   // Raw release edge, also true when the contact ended in a swipe or drag-off
   // (which wasScreenTapped never reports). InputSnapshot builders forward it

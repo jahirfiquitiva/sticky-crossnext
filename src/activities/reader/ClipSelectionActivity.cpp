@@ -33,6 +33,9 @@ constexpr size_t FONT_PREWARM_TEXT_MAX = 2048;
 constexpr int TOUCH_DRAG_MOVEMENT_PX = 4;
 constexpr unsigned long TOUCH_PAGE_ADVANCE_HOLD_MS = 1000;
 constexpr int TOUCH_PAGE_END_DWELL_SLOP_PX = 8;
+// A finger rolls while it holds a word, and a smaller threshold would save a highlight of two
+// words instead of offering Translate and Define.
+constexpr int TOUCH_HOLD_DRAG_MOVEMENT_PX = 14;
 
 const char* cleanWordStart(const char* text) {
   if (!text) return "";
@@ -64,6 +67,7 @@ void ClipSelectionActivity::onEnter() {
   lineHeight = renderer.getLineHeight(fontId);
   if (!extractWords() || wordCount == 0) {
     if (wordCount == 0) LOG_ERR("CLIP", "No selectable words on current page");
+    if (initialX >= 0) mappedInput.swallowCurrentTouch();
     cancel();
     return;
   }
@@ -78,11 +82,15 @@ void ClipSelectionActivity::onEnter() {
   if (initialX >= 0) {
     const int hit = wordAt(initialX, initialY);
     if (hit < 0) {
+      mappedInput.swallowCurrentTouch();
       cancel();
       return;
     }
     selected = rangeStart = hit;
-    ignoreInitialTouch = true;
+    touchDragSelecting = touchDragFromHold = SETTINGS.oneGestureHighlight;
+    touchDragStartX = initialX;
+    touchDragStartY = initialY;
+    ignoreInitialTouch = !touchDragFromHold;
   }
   requestUpdate();
 }
@@ -541,8 +549,10 @@ void ClipSelectionActivity::loop() {
     if (mappedInput.isScreenTouchHeld(touchX, touchY)) {
       const int deltaX = touchX - touchDragStartX;
       const int deltaY = touchY - touchDragStartY;
-      touchDragHasMoved = touchDragHasMoved || deltaX >= TOUCH_DRAG_MOVEMENT_PX || deltaX <= -TOUCH_DRAG_MOVEMENT_PX ||
-                          deltaY >= TOUCH_DRAG_MOVEMENT_PX || deltaY <= -TOUCH_DRAG_MOVEMENT_PX;
+      const int movement = touchDragFromHold ? TOUCH_HOLD_DRAG_MOVEMENT_PX : TOUCH_DRAG_MOVEMENT_PX;
+      touchDragHasMoved =
+          touchDragHasMoved || deltaX >= movement || deltaX <= -movement || deltaY >= movement || deltaY <= -movement;
+      if (touchDragFromHold && !touchDragHasMoved) return;
 
       const int hit = dragWordAt(touchX + dragOffsetX, touchY + dragOffsetY);
       if (hit >= 0) {
@@ -567,9 +577,16 @@ void ClipSelectionActivity::loop() {
       }
       return;
     }
+    const bool saveOnLift = touchDragFromHold && rangeStart != selected && selectionActionCount() == 1;
     touchDragSelecting = false;
+    touchDragFromHold = false;
     touchDragHasMoved = false;
     touchDragPageEndIndex = -1;
+    if (saveOnLift) {
+      haptic_feedback::touchAction();
+      confirmSelection();
+      return;
+    }
     requestUpdate();
     return;
   } else if (mappedInput.wasScreenTouchPressed(touchX, touchY)) {

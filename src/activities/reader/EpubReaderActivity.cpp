@@ -521,6 +521,7 @@ void EpubReaderActivity::startClipSelection(const int initialX, const int initia
     requestUpdate();
     return;
   }
+  clipSelectionOpened = true;
   startActivityForResult(std::move(activity), [this, spineIndex, pageNumber, pageCount, layoutSignature,
                                                bookTitle = std::move(bookTitle), author = std::move(author),
                                                chapterTitle = std::move(chapterTitle)](const ActivityResult& result) {
@@ -922,10 +923,16 @@ void EpubReaderActivity::loop() {
   if (handleContentsReturn()) return;
   int selectionX = 0;
   int selectionY = 0;
-  if (!atEndOfBook && SETTINGS.touchReaderControls && mappedInput.wasScreenLongPress(selectionX, selectionY)) {
+  if (!atEndOfBook && SETTINGS.touchReaderControls &&
+      (SETTINGS.oneGestureHighlight ? mappedInput.wasScreenLongPressKeepContact(selectionX, selectionY)
+                                    : mappedInput.wasScreenLongPress(selectionX, selectionY))) {
     automaticPageTurnActive = false;
     pendingManualTurn = 0;
+    clipSelectionOpened = false;
     startClipSelection(selectionX, selectionY);
+    // Holding a highlight deletes it without opening the selection, and lifting the finger then
+    // must not turn the page.
+    if (!clipSelectionOpened) mappedInput.swallowCurrentTouch();
     return;
   }
 
