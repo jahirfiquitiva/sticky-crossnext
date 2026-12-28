@@ -2641,3 +2641,34 @@ TEST_F(ChapterHtmlSlimParserTest, ReaderSessionReflowKeepsEveryPageByteAndSource
   WordWidthCacheLease::retainReader(false);
   std::filesystem::remove(filepath);
 }
+
+TEST(StyledPageCache, DropCapsKeepNegativeFontIds) {
+  // Font ids are signed hashes, so about half of the font and size combinations are negative.
+  GfxRenderer renderer;
+  ParsedText text;
+  text.addWord("Chapter", EpdFontFamily::REGULAR);
+  std::unique_ptr<TextBlock> block;
+  text.layoutAndExtractLines(renderer, 0, 200, [&](auto line, uint32_t) { block = std::move(line); });
+  ASSERT_NE(block, nullptr);
+  TextBlock::DropCap cap{};
+  cap.fontId = -602650079;
+  cap.scale256 = 768;
+  cap.inset = 24;
+  cap.baseline = 30;
+  cap.height = 36;
+  cap.prefixBytes = 1;
+  ASSERT_TRUE(block->setDropCap(cap));
+  const auto path = (std::filesystem::temp_directory_path() / "drop-cap-negative-font.bin").string();
+  {
+    HalFile output;
+    ASSERT_TRUE(output.open(path.c_str(), "wb"));
+    ASSERT_TRUE(block->serialize(output));
+  }
+  HalFile input;
+  ASSERT_TRUE(input.open(path.c_str(), "rb"));
+  const auto restored = TextBlock::deserialize(input);
+  ASSERT_NE(restored, nullptr);
+  ASSERT_NE(restored->getDropCap(), nullptr);
+  EXPECT_EQ(restored->getDropCap()->fontId, cap.fontId);
+  std::filesystem::remove(path);
+}
