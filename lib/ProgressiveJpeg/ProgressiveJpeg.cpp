@@ -103,3 +103,167 @@ bool ProgressiveJpeg::readHuffman(int length) {
   }
   return length == 0;
 }
+
+bool ProgressiveJpeg::readFrame(int length) {
+  const int precision = byte();
+  height_ = word();
+  width_ = word();
+  componentCount_ = byte();
+  if (precision != 8 || width_ <= 0 || height_ <= 0 || (componentCount_ != 1 && componentCount_ != 3) ||
+      length != 6 + 3 * componentCount_)
+    return false;
+  for (int n = 0; n < componentCount_; ++n) {
+    auto& part = components_[n];
+    const int id = byte(), sampling = byte(), quant = byte();
+    if (quant < 0 || quant > 3) return false;
+    part = {uint8_t(id), uint8_t(sampling >> 4), uint8_t(sampling & 15), uint8_t(quant), 0, 0};
+    if (part.h < 1 || part.h > 4 || part.v < 1 || part.v > 4) return false;
+    maxH_ = std::max<int>(maxH_, part.h);
+    maxV_ = std::max<int>(maxV_, part.v);
+  }
+  // Brightness is the first component. Files that store it smaller than the color are not in use.
+  if (components_[0].h != maxH_ || components_[0].v != maxV_) return false;
+  mcusWide_ = (width_ + 8 * maxH_ - 1) / (8 * maxH_);
+  mcusHigh_ = (height_ + 8 * maxV_ - 1) / (8 * maxV_);
+  components_[0].blocksWide = int16_t((width_ + 7) / 8);
+  components_[0].blocksHigh = int16_t((height_ + 7) / 8);
+  stride_ = mcusWide_ * maxH_;
+  return true;
+}
+
+// Reads tables until the frame (while opening), a scan or the end of the file.
+bool ProgressiveJpeg::readHeaders(int& marker) {
+  while (true) {
+    marker = nextMarker();
+    if (marker == kEnd) return true;
+    if (marker == 0xD8 || marker == 0x01) continue;
+    if (marker == kScan) return width_ > 0;
+    const int length = word() - 2;
+    if (length < 0) return false;
+    if (marker == kFrame) return !width_ && readFrame(length);
+    if (marker == 0xDB) {
+      if (!readQuant(length)) return false;
+    } else if (marker == 0xC4) {
+      if (!readHuffman(length)) return false;
+    } else if (marker == 0xDD) {
+      restartInterval_ = word();
+      if (length != 2 || restartInterval_ < 0) return false;
+    } else if (marker >= 0xC0 && marker <= 0xCF) {
+      return false;
+    } else if (!skip(length)) {
+      return false;
+    }
+  }
+}
+
+bool ProgressiveJpeg::open(ReadFn read, void* context) {
+  read_ = read;
+  readContext_ = context;
+  if (byte() != 0xFF || byte() != 0xD8) return false;
+  int marker = 0;
+  return readHeaders(marker) && marker == kFrame;
+}
+
+size_t ProgressiveJpeg::memoryFor(int k) const {
+  const size_t blocks = size_t(stride_) * mcusHigh_ * maxV_;
+  return blocks * (sizeof(uint64_t) + size_t(k) * k * sizeof(int16_t)) + size_t(stride_) * k * k;
+}
+
+bool ProgressiveJpeg::readScan(Scan& scan) {
+  const int length = word();
+  scan = {};
+  scan.count = uint8_t(byte());
+  if (scan.count < 1 || scan.count > componentCount_ || length != 6 + 2 * scan.count) return false;
+  for (int n = 0; n < scan.count; ++n) {
+    const int id = byte(), tables = byte();
+    int found = 0;
+    while (found < componentCount_ && components_[found].id != id) ++found;
+    if (found == componentCount_ || tables < 0 || tables >> 4 > 3 || (tables & 15) > 3) return false;
+    scan.component[n] = uint8_t(found);
+    scan.dc[n] = uint8_t(tables >> 4);
+    scan.ac = uint8_t(tables & 15);
+  }
+  const int first = byte(), last = byte(), shift = byte();
+  if (shift < 0 || first > last || last > 63 || (first == 0) != (last == 0) || (first && scan.count != 1) ||
+      (shift & 15) > 13)
+    return false;
+  scan.first = uint8_t(first);
+  scan.last = uint8_t(last);
+  scan.high = uint8_t(shift >> 4);
+  scan.low = uint8_t(shift & 15);
+  return true;
+}
+
+// The end of a scan reads as zeros, which is what a complete file never needs.
+void ProgressiveJpeg::fillBits() {
+  while (bitCount_ <= 24) {
+    int value = 0;
+    if (!marker_) {
+      value = byte();
+      if (value == 0xFF) {
+        int next = byte();
+        while (next == 0xFF) next = byte();
+        if (next) {
+          marker_ = next < 0 ? kEnd : next;
+          value = 0;
+        }
+      } else if (value < 0) {
+        marker_ = kEnd;
+        value = 0;
+      }
+    }
+    bitBuffer_ |= uint32_t(value) << (24 - bitCount_);
+    bitCount_ += 8;
+  }
+}
+
+int ProgressiveJpeg::bits(int count) {
+  if (!count) return 0;
+  if (bitCount_ < count) fillBits();
+  const int value = int(bitBuffer_ >> (32 - count));
+  bitBuffer_ <<= count;
+  bitCount_ -= count;
+  return value;
+}
+
+int ProgressiveJpeg::extended(int count) {
+  const int value = bits(count);
+  return count && value < 1 << (count - 1) ? value - (1 << count) + 1 : value;
+}
+
+int ProgressiveJpeg::symbol(const Huffman& table) {
+  if (bitCount_ < 16) fillBits();
+  const uint16_t fast = table.fast[bitBuffer_ >> 24];
+  if (fast) {
+    bitBuffer_ <<= fast >> 8;
+    bitCount_ -= fast >> 8;
+    return fast & 255;
+  }
+  for (int size = 9; size <= 16; ++size) {
+    const int code = int(bitBuffer_ >> (32 - size));
+    if (code >= table.maxCode[size]) continue;
+    bitBuffer_ <<= size;
+    bitCount_ -= size;
+    return table.symbols[(table.offset[size] + code) & 255];
+  }
+  failed_ = true;
+  return 0;
+}
+
+bool ProgressiveJpeg::restart() {
+  bitBuffer_ = 0;
+  bitCount_ = 0;
+  eobRun_ = 0;
+  std::fill(std::begin(predictor_), std::end(predictor_), 0);
+  while (!marker_) {
+    const int value = byte();
+    if (value < 0) return false;
+    if (value != 0xFF) continue;
+    int next = byte();
+    while (next == 0xFF) next = byte();
+    if (next) marker_ = next < 0 ? kEnd : next;
+  }
+  if (!isRestart(marker_)) return false;
+  marker_ = 0;
+  return true;
+}
