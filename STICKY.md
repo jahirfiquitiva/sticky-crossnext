@@ -155,6 +155,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `lib/ProgressiveJpeg/GrayScaler.h` | Shrinks gray rows by averaging the pixels each one covers |
 | `src/activities/reader/GrayImageView.h` | Draws the visible part of a gray image in black and white, at any zoom and rotation |
 | `src/activities/reader/GrayImage.h/.cpp` | Loads a JPEG or PNG from a book in gray, as large as the free PSRAM allows |
+| `src/activities/reader/BookImageActivity.h/.cpp` | The screen that shows an image of a book on its own, with the flashcard images' controls |
 
 ## Contributing changes back
 
