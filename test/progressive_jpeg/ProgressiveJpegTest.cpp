@@ -7,6 +7,7 @@
 #include <memory>
 #include <vector>
 
+#include "GrayScaler.h"
 #include "ProgressiveJpeg.h"
 
 namespace {
@@ -92,4 +93,22 @@ TEST(ProgressiveJpeg, DamagedFilesNeverReadOutOfBounds) {
     Picture picture;
     decode(std::move(bytes), 1 + n % 8, picture);
   }
+}
+
+TEST(GrayScaler, AveragesTheSourcePixels) {
+  std::vector<uint8_t> output;
+  GrayScaler scaler;
+  ASSERT_TRUE(scaler.begin(
+      5, 3, 2, 2,
+      [](void* context, const uint8_t* gray, int) {
+        static_cast<std::vector<uint8_t>*>(context)->insert(static_cast<std::vector<uint8_t>*>(context)->end(), gray,
+                                                            gray + 2);
+        return true;
+      },
+      &output));
+  const uint8_t black[5] = {}, line[5] = {0, 0, 0, 0, 250};
+  EXPECT_TRUE(scaler.row(black) && scaler.row(line) && scaler.row(line));
+  // The bright column fills 1 of the 2.5 on the right, and a third and all of each row.
+  EXPECT_EQ(output, (std::vector<uint8_t>{0, 33, 0, 100}));
+  EXPECT_FALSE(GrayScaler().begin(5, 3, 6, 2, nullptr, nullptr));
 }
