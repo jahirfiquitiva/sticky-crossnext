@@ -387,3 +387,73 @@ bool ProgressiveJpeg::decodeScan(const Scan& scan) {
   }
   return true;
 }
+
+// The inverse transform with K points instead of 8 gives the picture at K/8 of its size.
+bool ProgressiveJpeg::emit(RowsFn rows, void* context) {
+  float basis[8][8];
+  for (int n = 0; n < k_; ++n)
+    for (int f = 0; f < k_; ++f)
+      basis[n][f] = (f ? std::sqrt(2.0f) : 1.0f) * std::cos((2 * n + 1) * f * 3.14159265f / (2 * k_));
+  float scale[64] = {};
+  const uint16_t* quant = quant_[components_[0].quant];
+  for (int n = 0; n < 64; ++n)
+    if (slot_[n] >= 0) scale[slot_[n]] = quant[n] / 8.0f;
+  const size_t blocks = size_t(stride_) * mcusHigh_ * maxV_;
+  auto* band = reinterpret_cast<uint8_t*>(coefficients_ + blocks * k_ * k_);
+  const int rowBytes = stride_ * k_, visible = scaledHeight(k_);
+  for (int y = 0; y < components_[0].blocksHigh; ++y) {
+    if (keepGoing_ && !keepGoing_(continueContext_)) return false;
+    for (int x = 0; x < components_[0].blocksWide; ++x) {
+      const int16_t* input = coefficients_ + size_t(y * stride_ + x) * k_ * k_;
+      float half[8][8];
+      for (int row = 0; row < k_; ++row) {
+        float line[8];
+        for (int f = 0; f < k_; ++f) line[f] = input[row * k_ + f] * scale[row * k_ + f];
+        for (int n = 0; n < k_; ++n) {
+          float sum = 0;
+          for (int f = 0; f < k_; ++f) sum += basis[n][f] * line[f];
+          half[row][n] = sum;
+        }
+      }
+      for (int row = 0; row < k_; ++row)
+        for (int n = 0; n < k_; ++n) {
+          float sum = 128.5f;
+          for (int f = 0; f < k_; ++f) sum += basis[row][f] * half[f][n];
+          band[row * rowBytes + x * k_ + n] = uint8_t(std::clamp(int(sum), 0, 255));
+        }
+    }
+    const int top = y * k_;
+    if (top < visible && !rows(context, band, rowBytes, top, std::min(k_, visible - top))) return false;
+  }
+  return true;
+}
+
+bool ProgressiveJpeg::decode(int k, void* memory, RowsFn rows, void* rowsContext, ContinueFn keepGoing,
+                             void* continueContext) {
+  if (k < 1 || k > 8 || !memory || !width_) return false;
+  k_ = k;
+  keepGoing_ = keepGoing;
+  continueContext_ = continueContext;
+  const size_t blocks = size_t(stride_) * mcusHigh_ * maxV_;
+  std::memset(memory, 0, memoryFor(k));
+  nonZero_ = static_cast<uint64_t*>(memory);
+  coefficients_ = reinterpret_cast<int16_t*>(nonZero_ + blocks);
+  for (int n = 0; n < 64; ++n) {
+    const int row = kZigzag[n] / 8, column = kZigzag[n] % 8;
+    slot_[n] = int8_t(row < k && column < k ? row * k + column : -1);
+  }
+  bool started = false;
+  while (true) {
+    int marker = 0;
+    if (!readHeaders(marker)) {
+      if (!ended_) return false;
+      break;
+    }
+    if (marker == kEnd) break;
+    Scan scan;
+    if (!readScan(scan) || !decodeScan(scan)) return false;
+    started = started || (!scan.first && scan.component[0] == 0);
+    if (ended_) break;
+  }
+  return started && emit(rows, rowsContext);
+}
