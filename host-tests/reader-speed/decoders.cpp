@@ -19,7 +19,7 @@ ImageToFramebufferDecoder* ImageDecoderFactory::getDecoder(const std::string& pa
 }
 
 int main(int argc, char** argv) {
-  if (argc != 3) return 2;
+  if (argc != 4) return 2;
   unsigned checks = 0, failures = 0;
   const auto check = [&](bool result) {
     ++checks;
@@ -30,12 +30,12 @@ int main(int argc, char** argv) {
   };
   JpegToFramebufferConverter jpeg;
   PngToFramebufferConverter png;
-  ImageToFramebufferDecoder* decoders[] = {&jpeg, &png};
-  for (int n = 0; n < 2; ++n) {
+  ImageToFramebufferDecoder* decoders[] = {&jpeg, &png, &jpeg};
+  for (int n = 0; n < 3; ++n) {
     GfxRenderer renderer;
     renderer.frame.fill(0xa5);
     const auto unchanged = renderer.frame;
-    auto cache = std::filesystem::temp_directory_path() / (n ? "crossnext-cancel.png.pxc" : "crossnext-cancel.jpg.pxc");
+    auto cache = std::filesystem::temp_directory_path() / ("crossnext-cancel" + std::to_string(n) + ".pxc");
     RenderConfig config{};
     config.maxWidth = 32;
     config.maxHeight = 24;
@@ -62,9 +62,9 @@ int main(int argc, char** argv) {
     check(read() == expected);
   }
   unsigned parityCases = 0;
-  for (int n = 0; n < 2; ++n) {
+  for (int n = 0; n < 3; ++n) {
     const std::string source = argv[n + 1];
-    const std::string cache = source + ".32x24.pxc";
+    const std::string cache = source + (n == 1 ? ".32x24.pxc" : ".32x24.v2.pxc");
     ImageBlock image(source, "", 32, 24);
     const auto read = [&]() {
       std::ifstream file(cache, std::ios::binary);

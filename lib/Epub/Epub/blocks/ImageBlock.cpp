@@ -47,7 +47,9 @@ std::string getCachePath(const std::string& imagePath) {
 
 std::string getSizedCachePath(const std::string& imagePath, int width, int height) {
   char suffix[32];
-  std::snprintf(suffix, sizeof(suffix), ".%dx%d.pxc", width, height);
+  // JPEG caches from before progressive files were read in full are blurry, so we name them apart.
+  std::snprintf(suffix, sizeof(suffix), ".%dx%d%s.pxc", width, height,
+                FsHelpers::hasJpgExtension(imagePath) ? ".v2" : "");
   return imagePath + suffix;
 }
 

@@ -110,6 +110,7 @@ These come from [CrossPoint](https://github.com/crosspoint-reader/crosspoint-rea
 
 These are new in Sticky CrossNext:
 
+- **Progressive JPEG images**: maps and other images saved this way were drawn at 1/8 of their size, so their text was blurry. They're now drawn with enough detail for the screen. Each JPEG image in a book is prepared again the first time you see it.
 - **Drop caps**: pages with a drop cap load with every font and size.
 - **File dates**: files saved to the card get the device's date and time, instead of January 1.
 - **Progress sync**: syncing your reading progress no longer restarts the Sticky after its IP address changes, fixed the same way as in [arduino-esp32 3.3.13](https://github.com/espressif/arduino-esp32/pull/13092).

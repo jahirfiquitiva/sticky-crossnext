@@ -2,10 +2,13 @@
 
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
+#include <GrayScaler.h>
+#include <HalMemory.h>
 #include <HalStorage.h>
 #include <JPEGDEC.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <ProgressiveJpeg.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -51,6 +54,28 @@ struct JpegContext {
   bool caching{false};
 
   uint32_t lastYieldMs{0};  // throttle state for yieldDuringDecode()
+
+  // Maps a source of this size to the output.
+  void setSource(int width, int height) {
+    scaledSrcWidth = width;
+    scaledSrcHeight = height;
+    fineScaleFPX = (int32_t)((int64_t)dstWidth * (1 << 16) / width);
+    invScaleFPX = (int32_t)((int64_t)width * (1 << 16) / dstWidth);
+    fineScaleFPY = (int32_t)((int64_t)dstHeight * (1 << 16) / height);
+    invScaleFPY = (int32_t)((int64_t)height * (1 << 16) / dstHeight);
+  }
+
+  // Starts streaming the pixel cache to disk. The band only needs to hold the tallest single
+  // decode block, which our fine scale maps to this many output rows.
+  void startCache(int blockRows) {
+    caching = !config->cachePath.empty();
+    if (!caching) return;
+    const int maxBlockDstRows = (int)(((int64_t)blockRows * fineScaleFPY) >> 16) + 2;
+    if (!cache.begin(config->cachePath, dstWidth, dstHeight, config->x, config->y, maxBlockDstRows)) {
+      LOG_ERR("JPG", "Failed to start cache stream, continuing without caching");
+      caching = false;
+    }
+  }
 };
 
 // File I/O callbacks use pFile->fHandle to access the HalFile*,
@@ -365,6 +390,99 @@ int jpegDrawCallback(JPEGDRAW* pDraw) {
   return 1;
 }
 
+bool drawGrayRows(JpegContext& ctx, const uint8_t* gray, int stride, int width, int y, int count) {
+  JPEGDRAW draw{};
+  draw.y = y;
+  draw.iWidth = stride;
+  draw.iWidthUsed = width;
+  draw.iHeight = count;
+  draw.pPixels = reinterpret_cast<uint16_t*>(const_cast<uint8_t*>(gray));
+  draw.pUser = &ctx;
+  return jpegDrawCallback(&draw) == 1;
+}
+
+// JPEGDEC reads progressive files at 1/8 of their size, so we decode them ourselves while the
+// PSRAM has room. False leaves the page untouched, for JPEGDEC to draw it.
+bool drawProgressive(const std::string& path, JpegContext& ctx, float cropX, float cropY) {
+  // The memory other parts of the reader need while the image is being decoded.
+  constexpr size_t PSRAM_RESERVE = 512 * 1024;
+  constexpr int MIN_DETAIL = 2;
+  struct Work {
+    ProgressiveJpeg jpeg;
+    GrayScaler scaler;
+    HalFile file;
+    JpegContext* ctx;
+    int left, top, width, height;
+    bool shrink;
+  };
+  auto work = makeUniqueNoThrow<Work>();
+  if (!work || !Storage.openFileForRead("JPG", path, work->file)) return false;
+  if (!work->jpeg.open(
+          [](void* file, uint8_t* bytes, int count) -> int { return static_cast<HalFile*>(file)->read(bytes, count); },
+          &work->file))
+    return false;
+
+  // Half more detail than the screen shows, because averaging it down keeps thin lines sharp.
+  const float visibleWidth = work->jpeg.width() * (1 - cropX), visibleHeight = work->jpeg.height() * (1 - cropY);
+  const float ratio = std::max(ctx.dstWidth / visibleWidth, ctx.dstHeight / visibleHeight);
+  int detail = std::clamp(static_cast<int>(ratio * 12) + 1, MIN_DETAIL, 8);
+  HalMemory::PsramBuffer memory;
+  for (; detail >= MIN_DETAIL; --detail) {
+    const size_t bytes = work->jpeg.memoryFor(detail);
+    if (HalMemory::getPsramHeap().freeBytes < bytes + PSRAM_RESERVE) continue;
+    memory = HalMemory::allocatePsram(bytes);
+    if (memory) break;
+  }
+  if (!memory) {
+    LOG_ERR("JPG", "No memory to decode a progressive JPEG in full");
+    return false;
+  }
+
+  work->ctx = &ctx;
+  work->left = static_cast<int>(work->jpeg.scaledWidth(detail) * cropX / 2);
+  work->top = static_cast<int>(work->jpeg.scaledHeight(detail) * cropY / 2);
+  work->width = work->jpeg.scaledWidth(detail) - 2 * work->left;
+  work->height = work->jpeg.scaledHeight(detail) - 2 * work->top;
+  work->shrink = ctx.dstWidth <= work->width && ctx.dstHeight <= work->height;
+  if (work->shrink && !work->scaler.begin(
+                          work->width, work->height, ctx.dstWidth, ctx.dstHeight,
+                          [](void* context, const uint8_t* gray, int y) {
+                            auto& ctx = *static_cast<JpegContext*>(context);
+                            return drawGrayRows(ctx, gray, ctx.dstWidth, ctx.dstWidth, y, 1);
+                          },
+                          &ctx))
+    return false;
+  ctx.setSource(work->shrink ? ctx.dstWidth : work->width, work->shrink ? ctx.dstHeight : work->height);
+  ctx.startCache(8);
+  LOG_DBG("JPG", "Progressive JPEG at %d/8: %dx%d", detail, work->width, work->height);
+  const bool drawn = work->jpeg.decode(
+      detail, memory.get(),
+      [](void* context, const uint8_t* gray, int stride, int y, int count) {
+        auto& work = *static_cast<Work*>(context);
+        const int first = std::max(y, work.top), last = std::min(y + count, work.top + work.height);
+        if (first >= last) return true;
+        gray += (first - y) * stride + work.left;
+        if (!work.shrink) return drawGrayRows(*work.ctx, gray, stride, work.width, first - work.top, last - first);
+        for (int row = first; row < last; ++row, gray += stride)
+          if (!work.scaler.row(gray)) return false;
+        return true;
+      },
+      work.get(),
+      [](void* context) {
+        auto& ctx = *static_cast<JpegContext*>(context);
+        ImageToFramebufferDecoder::yieldDuringDecode(ctx.lastYieldMs);
+        return ctx.config->shouldContinue();
+      },
+      &ctx);
+  if (!drawn && ctx.caching) {
+    ctx.cache.abort();
+    free(ctx.cache.buffer);
+    ctx.cache.buffer = nullptr;
+    ctx.caching = false;
+  }
+  return drawn;
+}
+
 }  // namespace
 
 bool JpegToFramebufferConverter::getDimensionsStatic(const std::string& imagePath, ImageDimensions& out) {
@@ -441,10 +559,6 @@ bool JpegToFramebufferConverter::decodeToFramebuffer(const std::string& imagePat
   const int visibleHeight = srcHeight - 2 * static_cast<int>(srcHeight * cropY / 2);
 
   bool isProgressive = jpeg->getJPEGType() == JPEG_MODE_PROGRESSIVE;
-  if (isProgressive) {
-    LOG_INF("JPG", "Progressive JPEG detected - decoding DC coefficients only (lower quality)");
-  }
-
   // Calculate overall target scale
   float targetScale;
   int destWidth, destHeight;
@@ -484,18 +598,23 @@ bool JpegToFramebufferConverter::decodeToFramebuffer(const std::string& imagePat
     return false;
   }
 
-  ctx.scaledSrcWidth = (srcWidth + jpegScaleDenom - 1) / jpegScaleDenom;
-  ctx.scaledSrcHeight = (srcHeight + jpegScaleDenom - 1) / jpegScaleDenom;
-  ctx.cropLeft = static_cast<int>(ctx.scaledSrcWidth * cropX / 2);
-  ctx.cropTop = static_cast<int>(ctx.scaledSrcHeight * cropY / 2);
-  ctx.scaledSrcWidth -= 2 * ctx.cropLeft;
-  ctx.scaledSrcHeight -= 2 * ctx.cropTop;
   ctx.dstWidth = destWidth;
   ctx.dstHeight = destHeight;
-  ctx.fineScaleFPX = (int32_t)((int64_t)destWidth * FP_ONE / ctx.scaledSrcWidth);
-  ctx.invScaleFPX = (int32_t)((int64_t)ctx.scaledSrcWidth * FP_ONE / destWidth);
-  ctx.fineScaleFPY = (int32_t)((int64_t)destHeight * FP_ONE / ctx.scaledSrcHeight);
-  ctx.invScaleFPY = (int32_t)((int64_t)ctx.scaledSrcHeight * FP_ONE / destHeight);
+  ctx.lastYieldMs = millis();
+  if (isProgressive) {
+    if (drawProgressive(imagePath, ctx, cropX, cropY)) {
+      if (ctx.caching) cacheWritten = ctx.cache.finalize();
+      return true;
+    }
+    if (!config.shouldContinue()) return false;
+    LOG_INF("JPG", "Reading a progressive JPEG at 1/8 of its size");
+  }
+
+  const int scaledWidth = (srcWidth + jpegScaleDenom - 1) / jpegScaleDenom;
+  const int scaledHeight = (srcHeight + jpegScaleDenom - 1) / jpegScaleDenom;
+  ctx.cropLeft = static_cast<int>(scaledWidth * cropX / 2);
+  ctx.cropTop = static_cast<int>(scaledHeight * cropY / 2);
+  ctx.setSource(scaledWidth - 2 * ctx.cropLeft, scaledHeight - 2 * ctx.cropTop);
 
   LOG_DBG("JPG", "JPEG %dx%d -> %dx%d (scale %.2f, jpegScale 1/%d, fineScale %.2f)%s", srcWidth, srcHeight, destWidth,
           destHeight, targetScale, jpegScaleDenom, (float)destWidth / ctx.scaledSrcWidth,
@@ -505,17 +624,8 @@ bool JpegToFramebufferConverter::decodeToFramebuffer(const std::string& imagePat
   jpeg->setPixelType(EIGHT_BIT_GRAYSCALE);
   jpeg->setUserPointer(&ctx);
 
-  // Start streaming the pixel cache to disk. The band only needs to hold the
-  // tallest single decode block: a JPEGDEC MCU cell is at most 16 scaled-source
-  // rows tall, which our fine scale maps to this many output rows.
-  ctx.caching = !config.cachePath.empty();
-  if (ctx.caching) {
-    const int maxBlockDstRows = (int)(((int64_t)16 * ctx.fineScaleFPY) >> FP_SHIFT) + 2;
-    if (!ctx.cache.begin(config.cachePath, destWidth, destHeight, config.x, config.y, maxBlockDstRows)) {
-      LOG_ERR("JPG", "Failed to start cache stream, continuing without caching");
-      ctx.caching = false;
-    }
-  }
+  // A JPEGDEC MCU cell is at most 16 scaled-source rows tall.
+  ctx.startCache(16);
 
   unsigned long decodeStart = millis();
   ctx.lastYieldMs = decodeStart;

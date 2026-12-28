@@ -23,7 +23,7 @@ int main() {
   const auto folder = std::filesystem::temp_directory_path() / "crossnext-reader-speed-images";
   std::filesystem::create_directories(folder);
   const auto writeCache = [&](int number, uint8_t value) {
-    const auto path = (folder / ("image" + std::to_string(number) + ".jpg.8x8.pxc")).string();
+    const auto path = (folder / ("image" + std::to_string(number) + ".jpg.8x8.v2.pxc")).string();
     HalFile file;
     check(file.open(path.c_str(), "wb"));
     const uint16_t size = 8;
@@ -126,7 +126,7 @@ int main() {
     check(renderer.frame == untouched && HalMemory::active == 0);
   }
   {
-    const auto largePath = (folder / "large.jpg.128x256.pxc").string();
+    const auto largePath = (folder / "large.jpg.128x256.v2.pxc").string();
     HalFile file;
     check(file.open(largePath.c_str(), "wb"));
     serialization::writePod(file, uint16_t(128));
