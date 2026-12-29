@@ -293,6 +293,10 @@ class BaseTheme {
   virtual Rect drawPopup(const GfxRenderer& renderer, const char* message) const;
   Rect drawPopup(const GfxRenderer& renderer, const char* message, bool (*captureBackdrop)(const void*, Rect),
                  const void* context) const;
+  // Draws the popup without refreshing the screen. The box is as wide as `sizeLike` when that text
+  // is longer.
+  Rect paintPopup(const GfxRenderer& renderer, const char* message, const char* sizeLike = nullptr,
+                  bool (*captureBackdrop)(const void*, Rect) = nullptr, const void* context = nullptr) const;
   Rect drawLoadingScreen(const GfxRenderer& renderer, const char* message) const;
   virtual void fillPopupProgress(const GfxRenderer& renderer, const Rect& layout, const int progress) const;
   static void drawStatusBar(GfxRenderer& renderer, const float bookProgress, const int currentPage, const int pageCount,

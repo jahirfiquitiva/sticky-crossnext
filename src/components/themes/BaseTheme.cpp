@@ -794,6 +794,13 @@ Rect BaseTheme::drawPopup(const GfxRenderer& renderer, const char* message) cons
 
 Rect BaseTheme::drawPopup(const GfxRenderer& renderer, const char* message, bool (*captureBackdrop)(const void*, Rect),
                           const void* context) const {
+  const auto body = paintPopup(renderer, message, nullptr, captureBackdrop, context);
+  if (body.width > 0) renderer.displayBuffer();
+  return body;
+}
+
+Rect BaseTheme::paintPopup(const GfxRenderer& renderer, const char* message, const char* sizeLike,
+                           bool (*captureBackdrop)(const void*, Rect), const void* context) const {
   const auto& metrics = UITheme::getInstance().getMetrics();
   const int marginX = metrics.popupMarginX;
   const int marginY = metrics.popupMarginY;
@@ -807,9 +814,11 @@ Rect BaseTheme::drawPopup(const GfxRenderer& renderer, const char* message, bool
   style.bold = !chrome::lightHeader && metrics.popupTextBold;
   style.color =
       chrome::lightHeader || metrics.popupTextInverted ? freeink::ui::Color::Black : freeink::ui::Color::White;
+  const bool wider =
+      sizeLike && target.measureText(0, sizeLike, style).width > target.measureText(0, message, style).width;
   const auto popup =
-      popupui::layout(target, target.deviceContext().safeRect(), message, style, marginX, marginY, frameThickness,
-                      renderer.getScreenHeight() * metrics.popupTopOffsetRatio, chrome::headerHeight);
+      popupui::layout(target, target.deviceContext().safeRect(), wider ? sizeLike : message, style, marginX, marginY,
+                      frameThickness, renderer.getScreenHeight() * metrics.popupTopOffsetRatio, chrome::headerHeight);
   const auto& box = popup.body;
   const int x = box.x, y = box.y, w = box.width, h = box.height;
   if (captureBackdrop && !captureBackdrop(context, Rect{x - frameThickness, y - frameThickness, w + 2 * frameThickness,
@@ -820,7 +829,6 @@ Rect BaseTheme::drawPopup(const GfxRenderer& renderer, const char* message, bool
     target.fill(box, lightui::paper, 6);
     target.stroke(box, freeink::ui::Paint::solid(freeink::ui::Color::Black), 1, 6);
     target.text(popup.text, message, popup.style);
-    renderer.displayBuffer();
     return Rect{x, y, w, h};
   }
   popupui::paintChrome(target, popup, frameThickness, metrics.popupCornerRadius);
@@ -830,7 +838,6 @@ Rect BaseTheme::drawPopup(const GfxRenderer& renderer, const char* message, bool
     renderer.drawText(UI_12_FONT_ID, run.x, run.y + metrics.popupTextBaselineOffsetY, line, metrics.popupTextInverted,
                       family);
   });
-  renderer.displayBuffer();
   return Rect{x, y, w, h};
 }
 

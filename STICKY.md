@@ -119,6 +119,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/activities/reader/EpubReaderActivity.h/.cpp`, `lib/Epub/Epub/blocks/ImageBlock.h`, `lib/I18n/translations/english.yaml`, `lib/I18n/translations/spanish.yaml` | Holding a JPEG or PNG image in a book opens it on its own, instead of selecting text. The strings are for that screen | About 45 lines |
 | `src/activities/library/LibraryListActivity.h/.cpp`, `src/CrossPointSettings.h/.cpp` | The **All** tab can show a grid of covers like Recent, with its own saved setting (`libraryAllGrid`). It starts as a list | About 15 lines |
 | `freeink-sdk/libs/display/FreeInkDisplay/include/FreeInkDisplay.h`, `freeink-sdk/libs/display/FreeInkDisplay/src/FreeInkDisplay.cpp`, `freeink-sdk/libs/display/FreeInkDisplay/src/driver/PanelDriver.h`, `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd1677Driver.h/.cpp`, `lib/hal/HalDisplay.h/.cpp`, `lib/GfxRenderer/GfxRenderer.h/.cpp` | A notice can be drawn over the sleep image right after waking up, while the first screen loads. Only screens with the SSD1677 controller support it | About 55 lines |
+| `src/main.cpp`, `src/components/themes/BaseTheme.h/.cpp`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | The Sticky shows "Waking up..." when it wakes, in the same box as "Going to sleep". The popup can now be painted without refreshing the screen | About 20 lines |
 
 ## Our own files
 
@@ -161,6 +162,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/activities/reader/BookImageActivity.h/.cpp` | The screen that shows an image of a book on its own, with the flashcard images' controls |
 | `src/sticky_apps/StickyAppDetailsText.h`, `host-tests/sticky-app-details/` | The text format that saves what each downloaded app declares, and its test |
 | `src/sticky_apps/StickyAppDetails.h/.cpp` | Saves the type, version, title and icon of each downloaded app in `/.crosspoint/sticky-apps.txt`, so waking up only reads the apps whose file changed |
+| `src/activities/boot_sleep/WakeNotice.h/.cpp` | Draws the "Waking up..." box |
 
 ## Contributing changes back
 

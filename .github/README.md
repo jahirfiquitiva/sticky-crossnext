@@ -83,6 +83,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
 - **Hide Home text**, from [@loitq07](https://github.com/loitq07): Carousel and Carousel 2 can hide the book title, author and menu labels, to show bigger covers and icons.
 - **Reader menu in groups**: the menu the power button opens while reading lists its options in groups, from moving around the book to tools for the book, with Go Home always last. The **More** tab in the swipe-up menu uses the same order.
 - **Sync on sleep**: uploads your reading position before the Sticky sleeps, only when the server has none or the Sticky is further ahead, so a position from another device is never undone. Off by default.
+- **Faster wake**: the Sticky no longer reads every downloaded app each time it wakes, and it shows "Waking up..." over the sleep image while it loads. The more apps you have, the more time it saves.
 - **Device name for progress sync**: uploads name the device "Sticky CrossNext", or the **Device Name** you set, with an ID unique to each Sticky, so the sync server and Hardcover can tell your devices apart.
 
 ### Games
