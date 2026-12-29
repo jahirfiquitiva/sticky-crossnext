@@ -38,7 +38,19 @@ class HomeAssistantActivity final : public Activity {
   enum class View : uint8_t { Home, Group, Brightness, Picker, Player, Sources, PlayerPicker, Busy, Message };
   enum class Step : uint8_t { None, LoadSelected, LoadAll, LoadPlayer, LoadPlayers, Send };
 
+  struct Tap {
+    int16_t x = 0;
+    int16_t y = 0;
+    bool longPress = false;
+    // Its key sound already played, when the tap was read.
+    bool heard = false;
+  };
+
   void show(View view);
+  void repaint();
+  // Keeps the taps made while the panel refreshes, so quick presses of a button all count.
+  void readTap();
+  void handle(const freeink::ui::ActionEvent& event, int tapX);
   // Paints the busy screen, then runs `next` on the following pass.
   void request(Step next, const char* busyMessage);
   // Same, joining Wi-Fi first when the radio is down.
@@ -117,6 +129,7 @@ class HomeAssistantActivity final : public Activity {
   uint32_t volumeChangedAtMs_ = 0;
   bool volumePending_ = false;
 
+  std::vector<Tap> taps_;
   sectionnav::Input navigation_;
   toybox::Interactions interactions_;
   bool interactionsReady_ = false;

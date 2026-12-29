@@ -12,6 +12,7 @@
 #include <algorithm>
 
 #include "../../DevMode.h"
+#include "../../HapticFeedback.h"
 #include "../../SilentRestart.h"
 #include "../../activities/network/WifiSelectionActivity.h"
 #include "../Shelf.h"
@@ -27,6 +28,7 @@ constexpr char kTag[] = "HOMEASSISTANT";
 constexpr uint32_t kBrightnessSettleMs = 800;
 // Six checks a second apart, enough for a cloud device such as Tuya to report its new state.
 constexpr int kConfirmChecks = 6;
+constexpr size_t kMaxTaps = 8;
 constexpr uint32_t kConfirmIntervalMs = 1000;
 constexpr int kPlayerChecks = 3;
 constexpr uint32_t kPlayerCheckMs = 10000;
@@ -74,8 +76,28 @@ void HomeAssistantActivity::onExit() {
 
 void HomeAssistantActivity::show(const View view) {
   view_ = view;
+  // A tap meant for the previous screen must not reach this one.
+  taps_.clear();
+  repaint();
+}
+
+void HomeAssistantActivity::repaint() {
   interactionsReady_ = false;
   requestUpdate();
+}
+
+void HomeAssistantActivity::readTap() {
+  int x = 0, y = 0;
+  const bool tiles = view_ == View::Home || view_ == View::Group;
+  const bool held = tiles && mappedInput.wasScreenLongPress(x, y);
+  if (held) mappedInput.swallowCurrentTouch();
+  if ((!held && !mappedInput.wasScreenTapped(x, y)) || taps_.size() >= kMaxTaps) return;
+  Tap tap{static_cast<int16_t>(x), static_cast<int16_t>(y), held, false};
+  // The table is complete while the panel refreshes, so the sound does not wait for the refresh.
+  for (size_t n = 0; interactionsReady_ && !tap.heard && n < interactions_.count(); ++n)
+    tap.heard = interactions_.data()[n].rect.contains(tap.x, tap.y);
+  if (tap.heard) haptic_feedback::touchAction(held);
+  taps_.push_back(tap);
 }
 
 void HomeAssistantActivity::request(const Step next, const char* busyMessage) {
@@ -181,8 +203,10 @@ void HomeAssistantActivity::run(const Step step) {
       // would put the old state back on the tile. The flipped tile stays until a check confirms it.
       confirmChecksLeft_ = kConfirmChecks;
       confirmFromMs_ = millis();
-      if (view_ == View::Busy || view_ == View::Message) view_ = afterCall_;
-      show(view_);
+      if (view_ == View::Busy || view_ == View::Message)
+        show(afterCall_);
+      else
+        repaint();
       return;
     }
     case Step::None:
@@ -233,8 +257,7 @@ void HomeAssistantActivity::queueCall(const ha::ServiceCall& call) {
   confirmChecksLeft_ = 0;
   afterCall_ = view_;
   step_ = Step::Send;
-  interactionsReady_ = false;
-  requestUpdate();
+  repaint();
 }
 
 void HomeAssistantActivity::tapEntity(const std::string& id, const bool longPress) {
@@ -268,7 +291,6 @@ void HomeAssistantActivity::setBrightness(const int percent) {
   percent_ = percent;
   brightnessChangedAtMs_ = millis();
   brightnessPending_ = true;
-  interactionsReady_ = false;
   requestUpdate();
 }
 
@@ -329,7 +351,6 @@ void HomeAssistantActivity::setVolume(const int percent) {
   player_.volume = percent;
   volumeChangedAtMs_ = millis();
   volumePending_ = true;
-  interactionsReady_ = false;
   requestUpdate();
 }
 
@@ -357,7 +378,7 @@ void HomeAssistantActivity::checkPlayer() {
   RenderLock lock(*this);
   if (ok) player_ = std::move(latest);
   playerStale_ = !ok;
-  show(View::Player);
+  repaint();
 }
 
 void HomeAssistantActivity::confirmCall() {
@@ -369,10 +390,11 @@ void HomeAssistantActivity::confirmCall() {
   if (!ha::confirms(latest, pendingCall_) && confirmChecksLeft_ > 0) return;
   confirmChecksLeft_ = 0;
   entities_ = std::move(latest);
-  show(view_);
+  repaint();
 }
 
 void HomeAssistantActivity::loop() {
+  readTap();
   // The queued step runs once the screen announcing it is on the panel.
   if (step_ != Step::None) {
     const Step step = step_;
@@ -439,19 +461,32 @@ void HomeAssistantActivity::loop() {
     return;
   }
 
-  int x = 0, y = 0;
-  const bool tiles = view_ == View::Home || view_ == View::Group;
-  const bool held = tiles && mappedInput.wasScreenLongPress(x, y);
-  if (!held && !sidebuttons::poll(interactions_, mappedInput, x, y)) return;
-  if (!interactionsReady_) return;
-  if (held) mappedInput.swallowCurrentTouch();
-  fui::InputSnapshot tap;
-  tap.longPress = held;
-  tap.touchReleased = true;
-  tap.touchX = static_cast<int16_t>(x);
-  tap.touchY = static_cast<int16_t>(y);
-  const auto event = sidebuttons::route(interactions_, tap, mappedInput, *this);
+  if (taps_.empty()) {
+    int x = 0, y = 0;
+    if (!sidebuttons::poll(interactions_, mappedInput, x, y) || !interactionsReady_) return;
+    fui::InputSnapshot press;
+    press.touchReleased = true;
+    press.touchX = static_cast<int16_t>(x);
+    press.touchY = static_cast<int16_t>(y);
+    handle(sidebuttons::route(interactions_, press, mappedInput, *this), x);
+    return;
+  }
+  // Several presses of + are added up before the next refresh.
+  while (!taps_.empty() && interactionsReady_ && step_ == Step::None) {
+    const Tap tap = taps_.front();
+    taps_.erase(taps_.begin());
+    fui::InputSnapshot touch;
+    touch.longPress = tap.longPress;
+    touch.touchReleased = true;
+    touch.touchX = tap.x;
+    touch.touchY = tap.y;
+    const auto event = sidebuttons::route(interactions_, touch, mappedInput, *this);
+    if (event && !tap.heard) haptic_feedback::touchAction(tap.longPress);
+    handle(event, tap.x);
+  }
+}
 
+void HomeAssistantActivity::handle(const fui::ActionEvent& event, const int tapX) {
   switch (event.action) {
     case haui::ActionBack:
       back();
@@ -496,7 +531,7 @@ void HomeAssistantActivity::loop() {
       return;
     case haui::ActionSlider: {
       const auto track = haui::sliderTrack(toybox::makeTarget(renderer).deviceContext());
-      setBrightness(ha::brightnessAt(x - track.x, track.width));
+      setBrightness(ha::brightnessAt(tapX - track.x, track.width));
       return;
     }
     case haui::ActionPick:
