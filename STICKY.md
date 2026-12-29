@@ -159,6 +159,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/activities/reader/GrayImage.h/.cpp` | Loads a JPEG or PNG from a book in gray, as large as the free PSRAM allows |
 | `src/activities/reader/BookImageActivity.h/.cpp` | The screen that shows an image of a book on its own, with the flashcard images' controls |
 | `src/sticky_apps/StickyAppDetailsText.h`, `host-tests/sticky-app-details/` | The text format that saves what each downloaded app declares, and its test |
+| `src/sticky_apps/StickyAppDetails.h/.cpp` | Saves the type, version, title and icon of each downloaded app in `/.crosspoint/sticky-apps.txt`, so waking up only reads the apps whose file changed |
 
 ## Contributing changes back
 

@@ -16,6 +16,7 @@
 #include "../apps_local/ShelfState.h"
 #include "BundledApps.h"
 #include "StickyAppActivity.h"
+#include "StickyAppDetails.h"
 
 namespace stickyapps {
 namespace {
@@ -24,8 +25,8 @@ std::vector<InstalledApp> games;
 std::vector<InstalledApp> apps;
 std::string selectedPath;
 
-std::vector<InstalledApp> listForShelf(const char* folder) {
-  auto list = stickyapps::list(folder);
+std::vector<InstalledApp> listForShelf(const char* folder, AppDetailsCache& cache) {
+  auto list = stickyapps::list(folder, cache);
   for (auto& app : list)
     if (app.title.size() > shelf::MAX_ITEM_TITLE) app.title.resize(shelf::MAX_ITEM_TITLE);
   return list;
@@ -35,9 +36,10 @@ std::vector<InstalledApp> listForShelf(const char* folder) {
 
 void reload() {
   installBundled();
-  sortByType();
-  games = listForShelf(kGamesFolder);
-  apps = listForShelf(kAppsFolder);
+  AppDetailsCache cache;
+  sortByType(cache);
+  games = listForShelf(kGamesFolder, cache);
+  apps = listForShelf(kAppsFolder, cache);
 }
 
 const std::vector<InstalledApp>& installed(const char* folder) {

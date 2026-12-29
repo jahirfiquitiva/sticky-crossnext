@@ -16,6 +16,8 @@
 
 namespace stickyapps {
 
+class AppDetailsCache;
+
 constexpr char kAppsFolder[] = "/apps";
 constexpr char kGamesFolder[] = "/games";
 
@@ -40,12 +42,12 @@ struct InstalledApp {
  * Moves every app whose type names the other folder, replacing a file with the same name there,
  * so an update the catalog downloaded to /apps replaces the game it updates.
  */
-void sortByType();
+void sortByType(AppDetailsCache& cache);
 
 /**
  * Lists the apps in `folder` that have a version, sorted by file name so the order is the same on
  * every visit.
  */
-std::vector<InstalledApp> list(const char* folder);
+std::vector<InstalledApp> list(const char* folder, AppDetailsCache& cache);
 
 }  // namespace stickyapps

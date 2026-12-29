@@ -26,6 +26,7 @@
 #include "../apps_local/ui/ToyboxFonts.h"
 #include "../components/SideButtonNavigation.h"
 #include "BundledApps.h"
+#include "StickyAppDetails.h"
 #include "StickyAppsCatalog.h"
 
 namespace fui = freeink::ui;
@@ -74,12 +75,13 @@ void AppStoreActivity::onExit() {
 }
 
 void AppStoreActivity::scan() {
-  stickyapps::sortByType();
-  apps_ = stickyapps::list(stickyapps::kGamesFolder);
+  stickyapps::AppDetailsCache cache;
+  stickyapps::sortByType(cache);
+  apps_ = stickyapps::list(stickyapps::kGamesFolder, cache);
   gameCount_ = apps_.size();
   // Bundled apps are only hidden from the shelf, like the built-in ones, so we leave them out here.
   const size_t folderLength = std::strlen(stickyapps::kAppsFolder) + 1;
-  for (auto& app : stickyapps::list(stickyapps::kAppsFolder))
+  for (auto& app : stickyapps::list(stickyapps::kAppsFolder, cache))
     if (!stickyapps::isBundled(app.path.c_str() + folderLength)) apps_.push_back(std::move(app));
 }
 

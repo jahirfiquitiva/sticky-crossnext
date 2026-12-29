@@ -14,8 +14,7 @@
 #include <cctype>
 #include <cstring>
 
-#include "../util/FileMarker.h"
-#include "StickyAppApi.h"
+#include "StickyAppDetails.h"
 
 namespace stickyapps {
 namespace {
@@ -29,31 +28,33 @@ bool isApp(const char* name) {
   return name[0] != '.' && length > extension && strcasecmp(name + length - extension, kExtension) == 0;
 }
 
-std::vector<std::string> fileNames(const char* folder) {
-  std::vector<std::string> names;
+std::vector<AppFile> appFiles(const char* folder) {
+  std::vector<AppFile> files;
   HalFile root = Storage.open(folder);
-  if (!root.isOpen() || !root.isDirectory()) return names;
+  if (!root.isOpen() || !root.isDirectory()) return files;
   for (;;) {
     HalFile entry = root.openNextFile();
     if (!entry.isOpen()) break;
     char name[64];
     entry.getName(name, sizeof(name));
-    if (!entry.isDirectory() && isApp(name)) names.emplace_back(name);
+    if (!entry.isDirectory() && isApp(name))
+      files.push_back({name, static_cast<uint32_t>(entry.fileSize()), entry.modificationTime()});
   }
-  std::sort(names.begin(), names.end());
-  return names;
+  std::sort(files.begin(), files.end(), [](const AppFile& a, const AppFile& b) { return a.name < b.name; });
+  return files;
 }
 
 /**
  * @param from Folder to look in.
  * @param to Folder the apps of `type` belong in.
  * @param type Value of the type marker that belongs in `to`.
+ * @param cache Details saved for the apps.
  */
-void moveApps(const char* from, const char* to, const char* type) {
-  for (const auto& name : fileNames(from)) {
-    const std::string source = std::string(from) + "/" + name;
-    if (filemarker::read(source, STICKY_APP_TYPE_MARKER) != type) continue;
-    const std::string target = std::string(to) + "/" + name;
+void moveApps(const char* from, const char* to, const char* type, AppDetailsCache& cache) {
+  for (const auto& file : appFiles(from)) {
+    if (cache.get(from, file).type != type) continue;
+    const std::string source = std::string(from) + "/" + file.name;
+    const std::string target = std::string(to) + "/" + file.name;
     if (!(Storage.exists(to) || Storage.mkdir(to)) ||
         (Storage.exists(target.c_str()) && !Storage.remove(target.c_str())) ||
         !Storage.rename(source.c_str(), target.c_str())) {
@@ -74,9 +75,8 @@ int hexDigit(char c) {
   return c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
 }
 
-std::unique_ptr<AppIcon> iconOf(const std::string& path) {
+std::unique_ptr<AppIcon> iconOf(const std::string& hex) {
   constexpr size_t kDigits = sizeof(AppIcon::bits) * 2;
-  const std::string hex = filemarker::read(path, STICKY_APP_ICON_MARKER, kDigits);
   if (hex.size() != kDigits) return nullptr;
   auto icon = std::make_unique<AppIcon>();
   for (size_t i = 0; i < sizeof(icon->bits); ++i) {
@@ -89,20 +89,19 @@ std::unique_ptr<AppIcon> iconOf(const std::string& path) {
 
 }  // namespace
 
-void sortByType() {
-  moveApps(kAppsFolder, kGamesFolder, "game");
-  moveApps(kGamesFolder, kAppsFolder, "app");
+void sortByType(AppDetailsCache& cache) {
+  moveApps(kAppsFolder, kGamesFolder, "game", cache);
+  moveApps(kGamesFolder, kAppsFolder, "app", cache);
 }
 
-std::vector<InstalledApp> list(const char* folder) {
+std::vector<InstalledApp> list(const char* folder, AppDetailsCache& cache) {
   std::vector<InstalledApp> apps;
-  for (const auto& name : fileNames(folder)) {
-    std::string path = std::string(folder) + "/" + name;
+  for (const auto& file : appFiles(folder)) {
+    AppDetails details = cache.get(folder, file);
     // We hide files without a version, such as loitq07's games, because they can't run here.
-    if (filemarker::read(path, STICKY_APP_VERSION_MARKER).empty()) continue;
-    std::string label = filemarker::read(path, STICKY_APP_TITLE_MARKER);
-    auto icon = iconOf(path);
-    apps.push_back({titleOf(name), std::move(label), std::move(path), std::move(icon)});
+    if (details.version.empty()) continue;
+    apps.push_back(
+        {titleOf(file.name), std::move(details.title), std::string(folder) + "/" + file.name, iconOf(details.icon)});
   }
   return apps;
 }
