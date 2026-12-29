@@ -12,6 +12,23 @@ The Home Assistant app shows up to six of your lights, switches and groups as ti
 
 Scenes, colors and other entity types are not supported.
 
+## Controlling your music
+
+The second page controls one media player, such as Spotify. Turn to it with the arrows at the bottom of the screen or the side buttons.
+
+The first time, it lists every media player in your home. Tap the one you want, and the app saves your choice to `/homeassistant/player.txt`. **The settings icon** at the top right of that page opens the list again.
+
+- **Previous, play or pause, and next** control what is playing.
+- **-** and **+** change the volume 5% at a time. The new volume is sent once you stop pressing for a moment.
+- **The button with the speaker's name** lists the speakers or apps the player can move to. Tap one to continue playing there.
+
+The page only shows the controls your player supports. It checks for changes every 10 seconds while it is open, and the Sticky still goes to sleep on its usual timer.
+
+For Spotify, set up [the Spotify integration](https://www.home-assistant.io/integrations/spotify/) in Home Assistant first. It needs Spotify Premium. A few things work differently with it:
+
+- The speaker list only includes the devices Spotify currently knows about. If one is missing, open Spotify on it.
+- A change made from your phone can take up to 40 seconds to show, because Home Assistant asks Spotify for changes every 30 seconds.
+
 ## Setting it up
 
 ### 1. Find your Home Assistant address
@@ -66,6 +83,8 @@ Then choose the group in the app. Tapping its tile opens the outlets.
 | Set up Home Assistant | `/homeassistant/config.json` is missing, or it needs a `url` that starts with `http://` or `https://` and a `token`. |
 | Home Assistant did not answer | Home Assistant is running, the address in `config.json` is right, and the Sticky is on the same Wi-Fi network. |
 | Home Assistant did not accept the access token | The token was deleted or mistyped. Create a new one and replace it in `config.json`. |
+| Not updated, Home Assistant did not answer | The last check of the player failed, so the song on the screen can be old. The app keeps trying every 30 seconds. |
+| Home Assistant could not complete the request | The player refused the change. With Spotify, this can happen when it is not open on any device. |
 | Unavailable on a tile | Home Assistant can't reach that device right now. Tapping it does nothing until it is back. |
 
 ## For developers
@@ -80,6 +99,8 @@ The app is in `src/apps_local/homeassistant/`:
 | `HomeAssistantActivity` | What happens on each tap, and the order of network steps. |
 
 The app reads states with Home Assistant's `POST /api/template` instead of `GET /api/states`, and the template returns one short line per entity. The full state list of a large home does not fit in the Sticky's memory, and the REST API has no other way to list a group's members. It turns things on and off with `homeassistant.turn_on` and `homeassistant.turn_off`, which work for lights, switches and groups alike, and sets brightness with `light.turn_on` and `brightness_pct`.
+
+The player is read with its own template, which returns one value per line because a song title can include any separator. It is controlled with the `media_player` actions. After a tap, the screen keeps what the tap asked for until Home Assistant reports it, for up to three checks.
 
 To run the host test:
 

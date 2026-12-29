@@ -25,6 +25,7 @@ Much of what makes it work well on the Sticky comes from [CrossNext for Sticky](
   - Tap a tile to turn it on or off.
   - Long-press a light that dims to set its brightness in steps of 5%.
   - Tap a group, such as a power strip, to control each of its members.
+  - Turn to the second page to control a media player, such as Spotify: see the song, skip, pause, change the volume and choose the speaker.
   - See [the Home Assistant guide](../docs/apps/homeassistant.md) to set it up and create its access token.
 
   <p>
@@ -140,6 +141,7 @@ These are new in Sticky CrossNext:
 | Sync on sleep and the device name for progress sync | **Settings > Connectivity > CrossPoint Sync** |
 | Home Assistant server and access token | `/homeassistant/config.json` on the microSD card |
 | Home Assistant tiles | The settings icon at the top right of the app |
+| Home Assistant media player | The settings icon at the top right of the app's second page |
 | Downloading and deleting apps and games | **Settings > Connectivity > App Store** |
 
 Everything else comes from CrossNext as it is, so CrossNext's [documentation](../docs/README.md) applies.
