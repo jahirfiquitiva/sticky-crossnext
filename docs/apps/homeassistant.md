@@ -27,6 +27,8 @@ The page only shows the controls your player supports. It checks for changes eve
 For Spotify, set up [the Spotify integration](https://www.home-assistant.io/integrations/spotify/) in Home Assistant first. It needs Spotify Premium. A few things work differently with it:
 
 - The speaker list only includes the devices Spotify currently knows about. If one is missing, open Spotify on it.
+- Spotify sometimes refuses the first request to change speakers. The app tries up to three times, so the change can take a few seconds.
+- Choosing a speaker while nothing is playing brings back the last song without starting it. Press play to start it.
 - A change made from your phone can take up to 40 seconds to show, because Home Assistant asks Spotify for changes every 30 seconds.
 
 ## Setting it up

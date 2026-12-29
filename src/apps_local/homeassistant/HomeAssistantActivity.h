@@ -94,6 +94,9 @@ class HomeAssistantActivity final : public Activity {
   View returnView_ = View::Home;
   View messageReturn_ = View::Home;
   Step step_ = Step::None;
+  // When the queued step runs, later than now only for a repeated speaker change.
+  uint32_t stepAtMs_ = 0;
+  int sourceRetriesLeft_ = 0;
   Step retry_ = Step::None;
   ha::ServiceCall pendingCall_;
   // The view the pending call returns to once it is sent.

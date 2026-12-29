@@ -35,6 +35,8 @@ constexpr uint32_t kPlayerCheckMs = 10000;
 // Taps wait while a check runs, so we check less often once Home Assistant stops answering.
 constexpr uint32_t kPlayerRetryMs = 30000;
 constexpr uint32_t kPlayerTimeoutMs = 5000;
+constexpr int kSourceRetries = 2;
+constexpr uint32_t kSourceRetryMs = 2000;
 }  // namespace
 
 std::unique_ptr<Activity> HomeAssistantActivity::create(GfxRenderer& renderer, MappedInputManager& input) {
@@ -103,6 +105,7 @@ void HomeAssistantActivity::readTap() {
 void HomeAssistantActivity::request(const Step next, const char* busyMessage) {
   busyMessage_ = busyMessage;
   step_ = next;
+  stepAtMs_ = millis();
   confirmChecksLeft_ = 0;
   show(View::Busy);
 }
@@ -193,6 +196,15 @@ void HomeAssistantActivity::run(const Step step) {
       if (playerCall_) {
         // A failed call leaves the tapped state on the screen, so we read the real one either way.
         playerCheckAtMs_ = millis();
+        // Spotify can answer "not found" the first time we move the music to a speaker, and accept
+        // the same request seconds later. Moving it twice changes nothing, so we repeat it.
+        if (result == ha::Result::Failed && playerAction_ == ha::PlayerAction::Source && sourceRetriesLeft_ > 0) {
+          --sourceRetriesLeft_;
+          step_ = Step::Send;
+          stepAtMs_ = millis() + kSourceRetryMs;
+          return;
+        }
+        sourceRetriesLeft_ = kSourceRetries;
         if (result != ha::Result::Ok) {
           skipping_ = fui::NO_ACTION;
           return fail(result, Step::Send, View::Player);
@@ -260,6 +272,7 @@ void HomeAssistantActivity::queueCall(const ha::ServiceCall& call) {
   confirmChecksLeft_ = 0;
   afterCall_ = view_;
   step_ = Step::Send;
+  stepAtMs_ = millis();
   repaint();
 }
 
@@ -362,6 +375,7 @@ void HomeAssistantActivity::queuePlayerCall(const ha::PlayerAction action) {
   queueCall(ha::playerCall(playerId_, action, player_));
   playerCall_ = true;
   playerAction_ = action;
+  sourceRetriesLeft_ = kSourceRetries;
   skipping_ = action == ha::PlayerAction::Previous ? haui::ActionPrevious
               : action == ha::PlayerAction::Next   ? haui::ActionNext
                                                    : fui::NO_ACTION;
@@ -404,7 +418,7 @@ void HomeAssistantActivity::confirmCall() {
 void HomeAssistantActivity::loop() {
   readTap();
   // The queued step runs once the screen announcing it is on the panel.
-  if (step_ != Step::None) {
+  if (step_ != Step::None && static_cast<int32_t>(millis() - stepAtMs_) >= 0) {
     const Step step = step_;
     step_ = Step::None;
     run(step);
@@ -414,7 +428,7 @@ void HomeAssistantActivity::loop() {
     confirmCall();
     return;
   }
-  if (view_ == View::Player) {
+  if (view_ == View::Player && step_ == Step::None) {
     if (volumePending_) {
       if (millis() - volumeChangedAtMs_ >= kBrightnessSettleMs) {
         volumePending_ = false;
