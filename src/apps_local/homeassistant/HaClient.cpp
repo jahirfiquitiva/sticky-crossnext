@@ -7,6 +7,8 @@
 #include <HalStorage.h>
 #include <Logging.h>
 
+#include <functional>
+
 #include "../../util/PluginHttp.h"
 
 namespace ha {
@@ -37,10 +39,27 @@ constexpr char kSelectedTemplate[] =
     "{%- for m in states if m.entity_id in s.attributes.entity_id -%}{{ row(m) }}{%- endfor -%}"
     "{%- endif -%}{%- endfor -%}";
 
-Result post(const Config& config, const std::string& path, const std::string& body, String& response) {
+constexpr char kPlayersTemplate[] = "{%- for s in states.media_player -%}{{ row(s) }}{%- endfor -%}";
+
+// One value per line in the order parsePlayer() reads, because titles can include any separator.
+constexpr char kPlayerTemplate[] =
+    "{%- macro line(v) -%}{{ v|default('',true)|replace(\"\\n\",' ') }}{{ \"\\n\" }}{%- endmacro -%}"
+    "{%- set s = states[id] -%}{%- if s -%}{%- set a = s.attributes -%}"
+    "{{ line(s.state) }}{{ line(a.supported_features|default(0,true)|int) }}"
+    "{{ line((a.volume_level*100)|round|int|string if a.volume_level is number else '-1') }}"
+    "{{ line(s.name) }}{{ line(a.media_title) }}{{ line(a.media_artist) }}{{ line(a.source) }}"
+    "{%- for o in a.source_list|default([],true) -%}{{ line(o) }}{%- endfor -%}{%- endif -%}";
+
+// `timeoutMs` 0 keeps the transport's own limit.
+Result post(const Config& config, const std::string& path, const std::string& body, String& response,
+            const uint32_t timeoutMs = 0) {
   const pluginhttp::Headers headers = {{"Authorization", "Bearer " + config.token},
                                        {"Content-Type", "application/json"}};
-  const int status = pluginhttp::request(nullptr, config.url + path, "POST", body, headers, response, kMaxResponse);
+  const uint32_t startMs = millis();
+  std::function<bool()> shouldAbort;
+  if (timeoutMs > 0) shouldAbort = [startMs, timeoutMs] { return millis() - startMs >= timeoutMs; };
+  const int status = pluginhttp::request(nullptr, config.url + path, "POST", body, headers, response, kMaxResponse,
+                                         nullptr, shouldAbort);
   if (status >= 200 && status < 300) return Result::Ok;
   LOG_ERR(kTag, "POST %s failed: %d", path.c_str(), status);
   if (status < 0) return Result::Unreachable;
@@ -48,13 +67,18 @@ Result post(const Config& config, const std::string& path, const std::string& bo
   return Result::Failed;
 }
 
-Result render(const Config& config, const std::string& templateText, std::vector<Entity>& out) {
+Result renderText(const Config& config, const std::string& templateText, String& response,
+                  const uint32_t timeoutMs = 0) {
   JsonDocument doc;
   doc["template"] = templateText;
   std::string body;
   serializeJson(doc, body);
+  return post(config, "/api/template", body, response, timeoutMs);
+}
+
+Result render(const Config& config, const std::string& templateText, std::vector<Entity>& out) {
   String response;
-  const Result result = post(config, "/api/template", body, response);
+  const Result result = renderText(config, templateText, response);
   if (result != Result::Ok) return result;
   // An empty answer is a home with nothing to show, which the screens explain.
   parseEntities(response.c_str(), out);
@@ -82,6 +106,16 @@ bool saveSelected(const std::vector<std::string>& selected) {
   return Storage.writeFile(kSelectedPath, String(serializeSelected(selected).c_str()));
 }
 
+std::string loadPlayerId() {
+  std::vector<std::string> ids;
+  parseSelected(Storage.exists(kPlayerPath) ? Storage.readFile(kPlayerPath).c_str() : "", ids);
+  return ids.empty() || ids[0].rfind("media_player.", 0) != 0 ? "" : ids[0];
+}
+
+bool savePlayerId(const std::string& id) {
+  return Storage.writeFile(kPlayerPath, String(serializeSelected({id}).c_str()));
+}
+
 Result fetchAll(const Config& config, std::vector<Entity>& out) {
   return render(config, std::string(kRowMacro) + kAllTemplate, out);
 }
@@ -92,6 +126,19 @@ Result fetchSelected(const Config& config, const std::vector<std::string>& selec
   for (size_t n = 0; n < selected.size(); ++n) ids += (n ? ",'" : "'") + selected[n] + "'";
   ids += "] -%}";
   return render(config, std::string(kRowMacro) + ids + kSelectedTemplate, out);
+}
+
+Result fetchPlayers(const Config& config, std::vector<Entity>& out) {
+  return render(config, std::string(kRowMacro) + kPlayersTemplate, out);
+}
+
+Result fetchPlayer(const Config& config, const std::string& id, Player& out, const uint32_t timeoutMs) {
+  // loadPlayerId() and parseEntities() only keep valid entity ids, so the quotes stay closed.
+  String response;
+  const Result result = renderText(config, "{%- set id = '" + id + "' -%}" + kPlayerTemplate, response, timeoutMs);
+  if (result != Result::Ok) return result;
+  if (!parsePlayer(response.c_str(), out)) out.name = id;
+  return Result::Ok;
 }
 
 Result send(const Config& config, const ServiceCall& call) {
