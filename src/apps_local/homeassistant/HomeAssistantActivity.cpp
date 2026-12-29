@@ -168,6 +168,14 @@ void HomeAssistantActivity::run(const Step step) {
     }
     case Step::Send: {
       const auto result = ha::send(config_, pendingCall_);
+      if (playerCall_) {
+        // A failed call leaves the tapped state on the screen, so we read the real one either way.
+        playerCheckAtMs_ = millis();
+        if (result != ha::Result::Ok) return fail(result, Step::Send, View::Player);
+        playerChecksLeft_ = kPlayerChecks;
+        if (view_ == View::Busy || view_ == View::Message) show(View::Player);
+        return;
+      }
       if (result != ha::Result::Ok) return fail(result, Step::Send);
       // Home Assistant answers before a cloud device reports its new state, so reading it now
       // would put the old state back on the tile. The flipped tile stays until a check confirms it.
@@ -221,6 +229,7 @@ void HomeAssistantActivity::back() {
 
 void HomeAssistantActivity::queueCall(const ha::ServiceCall& call) {
   pendingCall_ = call;
+  playerCall_ = false;
   confirmChecksLeft_ = 0;
   afterCall_ = view_;
   step_ = Step::Send;
@@ -309,6 +318,28 @@ void HomeAssistantActivity::choosePlayer(const int index) {
   needNetwork(Step::LoadPlayer, tr(STR_HA_LOADING_PLAYER));
 }
 
+void HomeAssistantActivity::chooseSource(const int index) {
+  if (index < 0 || index >= static_cast<int>(player_.sources.size())) return;
+  player_.source = player_.sources[index];
+  view_ = View::Player;
+  queuePlayerCall(ha::PlayerAction::Source);
+}
+
+void HomeAssistantActivity::setVolume(const int percent) {
+  player_.volume = percent;
+  volumeChangedAtMs_ = millis();
+  volumePending_ = true;
+  interactionsReady_ = false;
+  requestUpdate();
+}
+
+void HomeAssistantActivity::queuePlayerCall(const ha::PlayerAction action) {
+  queueCall(ha::playerCall(playerId_, action, player_));
+  playerCall_ = true;
+  playerAction_ = action;
+  playerChecksLeft_ = 0;
+}
+
 void HomeAssistantActivity::checkPlayer() {
   ha::Player latest;
   const bool ok =
@@ -354,7 +385,13 @@ void HomeAssistantActivity::loop() {
     return;
   }
   if (view_ == View::Player) {
-    if (static_cast<int32_t>(millis() - playerCheckAtMs_) >= 0) {
+    if (volumePending_) {
+      if (millis() - volumeChangedAtMs_ >= kBrightnessSettleMs) {
+        volumePending_ = false;
+        queuePlayerCall(ha::PlayerAction::Volume);
+        return;
+      }
+    } else if (static_cast<int32_t>(millis() - playerCheckAtMs_) >= 0) {
       checkPlayer();
       return;
     }
@@ -476,7 +513,26 @@ void HomeAssistantActivity::loop() {
     case haui::ActionEditPlayer:
       needNetwork(Step::LoadPlayers, tr(STR_HA_LOADING_PLAYER));
       return;
+    case haui::ActionPlayPause:
+      player_.state = player_.state == ha::PlayState::Playing ? ha::PlayState::Paused : ha::PlayState::Playing;
+      queuePlayerCall(ha::PlayerAction::PlayPause);
+      return;
+    case haui::ActionPrevious:
+      queuePlayerCall(ha::PlayerAction::Previous);
+      return;
+    case haui::ActionNext:
+      queuePlayerCall(ha::PlayerAction::Next);
+      return;
+    case haui::ActionVolume:
+      setVolume(ha::stepVolume(player_.volume, event.value));
+      return;
+    case haui::ActionSources: {
+      const auto it = std::find(player_.sources.begin(), player_.sources.end(), player_.source);
+      openChoices(View::Sources, it == player_.sources.end() ? -1 : static_cast<int>(it - player_.sources.begin()));
+      return;
+    }
     case haui::ActionChoose:
+      if (view_ == View::Sources) return chooseSource(event.value);
       choosePlayer(event.value);
       return;
     case haui::ActionDone:
