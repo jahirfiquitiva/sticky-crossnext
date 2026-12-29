@@ -106,6 +106,74 @@ void keepsSixValidDevices() {
   CHECK(loaded.back() == "switch.ok");
   CHECK(!ha::isSelected(loaded, "light.x']}{{ 7 }}"));
 }
+
+// The features value is the one Home Assistant reports for its Spotify integration.
+constexpr char kSpotify[] =
+    "playing\n444983\n31\nSpotify\nDay | Night\nBlurred Figures\nJahir’s MacBook Pro\n"
+    "Echo Dot Comedor\nJahir’s MacBook Pro\nThe \"Big\" \\ Room";
+
+void readsThePlayer() {
+  ha::Player player;
+  CHECK(ha::parsePlayer(kSpotify, player));
+  CHECK(player.state == ha::PlayState::Playing && player.volume == 31 && player.name == "Spotify");
+  CHECK(player.title == "Day | Night" && player.artist == "Blurred Figures");
+  CHECK(player.sources.size() == 3 && player.source == player.sources[1]);
+  CHECK(player.canPlayPause() && player.canSkipBack() && player.canSkipForward());
+  CHECK(player.canSetVolume() && player.canSelectSource());
+
+  // With nothing playing, the trimmed answer ends at the name.
+  CHECK(ha::parsePlayer("unknown\n1\n-1\nJahir", player));
+  CHECK(player.state == ha::PlayState::Idle && player.title.empty() && player.sources.empty());
+  // It can pause, but it cannot start playing.
+  CHECK(!player.canPlayPause() && !player.canSetVolume() && !player.canSkipForward());
+
+  CHECK(!ha::parsePlayer("", player));
+  CHECK(player.state == ha::PlayState::Unavailable);
+}
+
+void sendsThePlayerCalls() {
+  const std::string id = "media_player.spotify";
+  ha::Player wanted;
+  ha::parsePlayer(kSpotify, wanted);
+  using Action = ha::PlayerAction;
+  CHECK(ha::playerCall(id, Action::PlayPause, wanted).path == "/api/services/media_player/media_play");
+  wanted.state = ha::PlayState::Paused;
+  CHECK(ha::playerCall(id, Action::PlayPause, wanted).path == "/api/services/media_player/media_pause");
+  CHECK(ha::playerCall(id, Action::Next, wanted).body == "{\"entity_id\":\"media_player.spotify\"}");
+  wanted.volume = 5;
+  CHECK(ha::playerCall(id, Action::Volume, wanted).body ==
+        "{\"entity_id\":\"media_player.spotify\",\"volume_level\":0.05}");
+  wanted.volume = 100;
+  CHECK(ha::playerCall(id, Action::Volume, wanted).body ==
+        "{\"entity_id\":\"media_player.spotify\",\"volume_level\":1.00}");
+  wanted.source = wanted.sources[2];
+  CHECK(ha::playerCall(id, Action::Source, wanted).body ==
+        "{\"entity_id\":\"media_player.spotify\",\"source\":\"The \\\"Big\\\" \\\\ Room\"}");
+}
+
+// The screen changes before Home Assistant does, so an old answer must not undo the tap.
+void waitsForThePlayerToCatchUp() {
+  ha::Player shown, latest;
+  ha::parsePlayer(kSpotify, shown);
+  ha::parsePlayer(kSpotify, latest);
+  using Action = ha::PlayerAction;
+  CHECK(!ha::settled(Action::Next, shown, latest));
+  latest.title = "Shortstop";
+  CHECK(ha::settled(Action::Next, shown, latest));
+  shown.state = ha::PlayState::Paused;
+  CHECK(!ha::settled(Action::PlayPause, shown, latest));
+  shown.volume = 40;
+  CHECK(!ha::settled(Action::Volume, shown, latest));
+  latest.volume = 39;
+  CHECK(ha::settled(Action::Volume, shown, latest));
+  shown.source = "Garage";
+  CHECK(!ha::settled(Action::Source, shown, latest));
+  latest.state = ha::PlayState::Unavailable;
+  CHECK(ha::settled(Action::Source, shown, latest));
+
+  CHECK(ha::stepVolume(31, 1) == 35 && ha::stepVolume(31, -1) == 25);
+  CHECK(ha::stepVolume(0, -1) == 0 && ha::stepVolume(100, 1) == 100);
+}
 }  // namespace
 
 int main() {
@@ -114,6 +182,9 @@ int main() {
   waitsForTheStateTheCallAskedFor();
   movesTheSliderInStepsOfFive();
   keepsSixValidDevices();
+  readsThePlayer();
+  sendsThePlayerCalls();
+  waitsForThePlayerToCatchUp();
   std::printf("homeassistant: %d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }
