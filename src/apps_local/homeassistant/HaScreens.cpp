@@ -131,20 +131,34 @@ const char* stateLabel(const ha::PlayState state) {
   return "";
 }
 
-// Song titles keep the case they came with, and wrap up to `lines`.
-void wrapped(toybox::Screen& screen, const fui::Rect& rect, const std::string& value, const fui::FontId font,
-             const int lines) {
-  fui::TextStyle style;
-  style.font = font;
-  style.align = fui::TextAlign::Center;
-  style.maxLines = static_cast<uint8_t>(lines);
-  screen.target().text(rect, value.c_str(), style);
+// The title with the artist right below it, centered together in `area`. Both keep the case they
+// came with.
+void song(toybox::Screen& screen, const fui::Rect& area, const char* title, const std::string& artist) {
+  auto& target = screen.target();
+  fui::TextStyle titleStyle;
+  titleStyle.font = pixelui::kBody;
+  titleStyle.align = fui::TextAlign::Center;
+  titleStyle.maxLines = 3;
+  fui::TextStyle artistStyle = titleStyle;
+  artistStyle.font = 4;
+  artistStyle.maxLines = 2;
+  constexpr int kArtistGap = 8;
+  const int titleHeight = fui::measureWrappedText(target, title, titleStyle, area.width).height;
+  const int artistHeight =
+      artist.empty() ? 0 : fui::measureWrappedText(target, artist.c_str(), artistStyle, area.width).height;
+  const int used = titleHeight + (artistHeight ? kArtistGap + artistHeight : 0);
+  const int top = area.y + std::max(0, (area.height - used) / 2);
+  target.text(fui::makeRect(area.x, top, area.width, titleHeight), title, titleStyle);
+  if (artistHeight)
+    target.text(fui::makeRect(area.x, top + titleHeight + kArtistGap, area.width, artistHeight), artist.c_str(),
+                artistStyle);
 }
 
 // Drawn from shapes, so the four symbols take no space in flash as bitmaps.
-void transport(toybox::Screen& screen, const fui::Rect& box, const fui::ActionId action, const bool playing = false) {
-  const bool filled = screen.frame().buttonSelected(action, 0, action == ActionPlayPause);
-  dashboard::button(screen, box, "", action, 0, action == ActionPlayPause);
+void transport(toybox::Screen& screen, const fui::Rect& box, const fui::ActionId action, const bool primary,
+               const bool playing = false) {
+  const bool filled = screen.frame().buttonSelected(action, 0, primary);
+  dashboard::button(screen, box, "", action, 0, primary);
   const auto paint = filled ? dashboard::paper : dashboard::ink;
   auto& target = screen.target();
   const int x = box.x + box.width / 2;
@@ -284,21 +298,18 @@ void buildPlayer(toybox::Screen& screen, const PlayerModel& model) {
     dashboard::text(screen, top, tr(STR_HA_NOT_UPDATED), pixelui::kSmall);
   else if (!player.title.empty())
     dashboard::text(screen, top, state, pixelui::kSmall);
-  const int space = controls.y - 16 - top.bottom();
-  const auto title = fui::makeRect(body.x + 8, top.bottom(), body.width - 16, space * 3 / 5);
-  wrapped(screen, title, player.title.empty() ? state : player.title, pixelui::kBody, 3);
-  if (!player.artist.empty())
-    wrapped(screen, fui::makeRect(title.x, title.bottom(), title.width, space - title.height), player.artist, 4, 2);
+  song(screen, fui::makeRect(body.x + 8, top.bottom(), body.width - 16, controls.y - 16 - top.bottom()),
+       player.title.empty() ? state : player.title.c_str(), player.artist);
 
   if (player.state != ha::PlayState::Unavailable) {
     const int width = (body.width - kGap * 2) / 3;
     const auto column = [width](const fui::Rect& row, const int n) {
       return fui::makeRect(row.x + n * (width + kGap), row.y, width, row.height);
     };
-    if (player.canSkipBack()) transport(screen, column(controls, 0), ActionPrevious);
+    if (player.canSkipBack()) transport(screen, column(controls, 0), ActionPrevious, model.skipping == ActionPrevious);
     if (player.canPlayPause())
-      transport(screen, column(controls, 1), ActionPlayPause, player.state == ha::PlayState::Playing);
-    if (player.canSkipForward()) transport(screen, column(controls, 2), ActionNext);
+      transport(screen, column(controls, 1), ActionPlayPause, true, player.state == ha::PlayState::Playing);
+    if (player.canSkipForward()) transport(screen, column(controls, 2), ActionNext, model.skipping == ActionNext);
 
     if (player.canSetVolume()) {
       dashboard::button(screen, column(volume, 0), "-", ActionVolume, -1, false, nullptr, pixelui::kTitle);

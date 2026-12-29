@@ -58,6 +58,8 @@ struct PlayerModel {
   const ha::Player* player = nullptr;
   // The last check failed, so the screen says that what it shows may be old.
   bool stale = false;
+  // The skip button that was pressed, filled until the new song arrives.
+  fui::ActionId skipping = fui::NO_ACTION;
 };
 
 // A list where one row is chosen, for the player and for where it plays.

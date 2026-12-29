@@ -193,7 +193,10 @@ void HomeAssistantActivity::run(const Step step) {
       if (playerCall_) {
         // A failed call leaves the tapped state on the screen, so we read the real one either way.
         playerCheckAtMs_ = millis();
-        if (result != ha::Result::Ok) return fail(result, Step::Send, View::Player);
+        if (result != ha::Result::Ok) {
+          skipping_ = fui::NO_ACTION;
+          return fail(result, Step::Send, View::Player);
+        }
         playerChecksLeft_ = kPlayerChecks;
         if (view_ == View::Busy || view_ == View::Message) show(View::Player);
         return;
@@ -336,6 +339,7 @@ void HomeAssistantActivity::choosePlayer(const int index) {
   playerId_ = players_[index].id;
   playerLoaded_ = false;
   playerChecksLeft_ = 0;
+  skipping_ = fui::NO_ACTION;
   volumePending_ = false;
   needNetwork(Step::LoadPlayer, tr(STR_HA_LOADING_PLAYER));
 }
@@ -358,6 +362,9 @@ void HomeAssistantActivity::queuePlayerCall(const ha::PlayerAction action) {
   queueCall(ha::playerCall(playerId_, action, player_));
   playerCall_ = true;
   playerAction_ = action;
+  skipping_ = action == ha::PlayerAction::Previous ? haui::ActionPrevious
+              : action == ha::PlayerAction::Next   ? haui::ActionNext
+                                                   : fui::NO_ACTION;
   playerChecksLeft_ = 0;
 }
 
@@ -374,10 +381,11 @@ void HomeAssistantActivity::checkPlayer() {
     return;
   }
   playerCheckAtMs_ = millis() + (ok ? kPlayerCheckMs : kPlayerRetryMs);
-  if (playerStale_ == !ok && (!ok || latest == player_)) return;
+  if (skipping_ == fui::NO_ACTION && playerStale_ == !ok && (!ok || latest == player_)) return;
   RenderLock lock(*this);
   if (ok) player_ = std::move(latest);
   playerStale_ = !ok;
+  skipping_ = fui::NO_ACTION;
   repaint();
 }
 
@@ -608,7 +616,7 @@ void HomeAssistantActivity::render(RenderLock&&) {
       haui::buildPicker(screen, {&all_, &picking_, page_});
       break;
     case View::Player:
-      haui::buildPlayer(screen, {&player_, playerStale_});
+      haui::buildPlayer(screen, {&player_, playerStale_, skipping_});
       break;
     case View::Sources:
       haui::buildChoices(screen, {tr(STR_HA_SOURCES_TITLE), &player_.sources, choice_, page_, tr(STR_HA_NO_SOURCES)});

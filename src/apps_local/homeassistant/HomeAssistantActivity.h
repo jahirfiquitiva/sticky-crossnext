@@ -125,6 +125,7 @@ class HomeAssistantActivity final : public Activity {
   bool playerCall_ = false;
   ha::PlayerAction playerAction_ = ha::PlayerAction::PlayPause;
   int playerChecksLeft_ = 0;
+  freeink::ui::ActionId skipping_ = freeink::ui::NO_ACTION;
   uint32_t playerCheckAtMs_ = 0;
   uint32_t volumeChangedAtMs_ = 0;
   bool volumePending_ = false;
