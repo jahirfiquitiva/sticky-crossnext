@@ -31,10 +31,25 @@ fui::Rect footer(const fui::DeviceContext& device) {
   return fui::makeRect(body.x, body.bottom() - toybox::kPillHeight, body.width, toybox::kPillHeight);
 }
 
-// The tiles sit between the header and the footer button.
+// The tiles page and the player page share this control at the bottom of both.
+fui::Rect pageBand(const fui::DeviceContext& device) {
+  const auto body = contentBand(device);
+  return fui::makeRect(body.x, body.bottom() - 48, body.width, 48);
+}
+
+void pageControl(toybox::Screen& screen, const int page) {
+  pageui::build(screen, pageBand(screen.device()), page, 2, ActionTurnPage, 1, ActionTurnPage, 2);
+}
+
+fui::Rect refreshButton(const fui::DeviceContext& device) {
+  const auto band = pageBand(device);
+  return fui::makeRect(band.x, band.y - kGap - toybox::kPillHeight, band.width, toybox::kPillHeight);
+}
+
+// The tiles sit between the header and the refresh button.
 fui::Rect tileBand(const fui::DeviceContext& device) {
   const auto body = contentBand(device);
-  return fui::makeRect(body.x, body.y + 8, body.width, body.height - toybox::kPillHeight - 24);
+  return fui::makeRect(body.x, body.y + 8, body.width, refreshButton(device).y - 16 - (body.y + 8));
 }
 
 fui::Rect cell(const fui::Rect& band, const int index, const int rows) {
@@ -102,6 +117,52 @@ void tile(toybox::Screen& screen, const fui::Rect& box, const ha::Entity& entity
 
 int pageCount(const int count, const int capacity) { return std::max(1, (count + capacity - 1) / capacity); }
 
+const char* stateLabel(const ha::PlayState state) {
+  switch (state) {
+    case ha::PlayState::Playing:
+      return tr(STR_HA_PLAYING);
+    case ha::PlayState::Paused:
+      return tr(STR_HA_PAUSED);
+    case ha::PlayState::Idle:
+      return tr(STR_HA_NOTHING_PLAYING);
+    case ha::PlayState::Unavailable:
+      return tr(STR_HA_UNAVAILABLE);
+  }
+  return "";
+}
+
+// Song titles keep the case they came with, and wrap up to `lines`.
+void wrapped(toybox::Screen& screen, const fui::Rect& rect, const std::string& value, const fui::FontId font,
+             const int lines) {
+  fui::TextStyle style;
+  style.font = font;
+  style.align = fui::TextAlign::Center;
+  style.maxLines = static_cast<uint8_t>(lines);
+  screen.target().text(rect, value.c_str(), style);
+}
+
+// Drawn from shapes, so the four symbols take no space in flash as bitmaps.
+void transport(toybox::Screen& screen, const fui::Rect& box, const fui::ActionId action, const bool playing = false) {
+  const bool filled = screen.frame().buttonSelected(action, 0, action == ActionPlayPause);
+  dashboard::button(screen, box, "", action, 0, action == ActionPlayPause);
+  const auto paint = filled ? dashboard::paper : dashboard::ink;
+  auto& target = screen.target();
+  const int x = box.x + box.width / 2;
+  const int y = box.y + box.height / 2;
+  constexpr int kHalf = 20;
+  if (playing) {
+    target.fill(fui::makeRect(x - 17, y - kHalf, 12, kHalf * 2), paint);
+    target.fill(fui::makeRect(x + 5, y - kHalf, 12, kHalf * 2), paint);
+    return;
+  }
+  const int side = action == ActionPrevious ? -1 : 1;
+  const auto point = [](const int px, const int py) {
+    return fui::Point{static_cast<int16_t>(px), static_cast<int16_t>(py)};
+  };
+  target.triangle(point(x - side * 15, y - kHalf), point(x - side * 15, y + kHalf), point(x + side * 17, y), paint);
+  if (action != ActionPlayPause) target.fill(fui::makeRect(x + side * 20 - 3, y - kHalf, 6, kHalf * 2), paint);
+}
+
 }  // namespace
 
 int groupCapacity() { return kColumns * kGroupRows; }
@@ -120,7 +181,8 @@ void buildHome(toybox::Screen& screen, const HomeModel& model) {
     tile(screen, cell(band, static_cast<int>(n), rows), entity ? *entity : missing, *model.entities, ActionTile,
          static_cast<int>(n));
   }
-  dashboard::button(screen, footer(screen.device()), tr(STR_HA_REFRESH), ActionRefresh);
+  dashboard::button(screen, refreshButton(screen.device()), tr(STR_HA_REFRESH), ActionRefresh);
+  pageControl(screen, 1);
 }
 
 void buildGroup(toybox::Screen& screen, const GroupModel& model) {
@@ -205,6 +267,84 @@ void buildPicker(toybox::Screen& screen, const PickerModel& model) {
   if (pages > 1)
     pageui::build(screen, fui::makeRect(body.x, body.bottom() - 48, body.width, 48), model.page + 1, pages, ActionPage,
                   -1, ActionPage, 1);
+}
+
+void buildPlayer(toybox::Screen& screen, const PlayerModel& model) {
+  const ha::Player& player = *model.player;
+  chrome(screen, player.name.c_str(), &icon_go_settings_32, ActionEditPlayer);
+  const auto body = contentBand(screen.device());
+  const auto pager = pageBand(screen.device());
+  const auto source = fui::makeRect(body.x, pager.y - 16 - 64, body.width, 64);
+  const auto volume = fui::makeRect(body.x, source.y - 16 - 72, body.width, 72);
+  const auto controls = fui::makeRect(body.x, volume.y - 16 - 104, body.width, 104);
+
+  const char* state = stateLabel(player.state);
+  const auto top = fui::makeRect(body.x, body.y + 8, body.width, 40);
+  if (model.stale)
+    dashboard::text(screen, top, tr(STR_HA_NOT_UPDATED), pixelui::kSmall);
+  else if (!player.title.empty())
+    dashboard::text(screen, top, state, pixelui::kSmall);
+  const int space = controls.y - 16 - top.bottom();
+  const auto title = fui::makeRect(body.x + 8, top.bottom(), body.width - 16, space * 3 / 5);
+  wrapped(screen, title, player.title.empty() ? state : player.title, pixelui::kBody, 3);
+  if (!player.artist.empty())
+    wrapped(screen, fui::makeRect(title.x, title.bottom(), title.width, space - title.height), player.artist, 4, 2);
+
+  if (player.state != ha::PlayState::Unavailable) {
+    const int width = (body.width - kGap * 2) / 3;
+    const auto column = [width](const fui::Rect& row, const int n) {
+      return fui::makeRect(row.x + n * (width + kGap), row.y, width, row.height);
+    };
+    if (player.canSkipBack()) transport(screen, column(controls, 0), ActionPrevious);
+    if (player.canPlayPause())
+      transport(screen, column(controls, 1), ActionPlayPause, player.state == ha::PlayState::Playing);
+    if (player.canSkipForward()) transport(screen, column(controls, 2), ActionNext);
+
+    if (player.canSetVolume()) {
+      dashboard::button(screen, column(volume, 0), "-", ActionVolume, -1, false, nullptr, pixelui::kTitle);
+      dashboard::button(screen, column(volume, 2), "+", ActionVolume, 1, false, nullptr, pixelui::kTitle);
+      const auto middle = column(volume, 1);
+      char value[8];
+      std::snprintf(value, sizeof(value), "%d%%", player.volume);
+      dashboard::text(screen, fui::makeRect(middle.x, middle.y, middle.width, 32), tr(STR_HA_VOLUME), pixelui::kSmall);
+      dashboard::text(screen, fui::makeRect(middle.x, middle.y + 32, middle.width, 40), value, pixelui::kBody);
+    }
+
+    if (player.canSelectSource()) {
+      const bool on = screen.frame().buttonSelected(ActionSources, 0);
+      lightui::surface(screen.target(), source, on ? dashboard::ink : dashboard::paper);
+      lightui::outline(screen.target(), source, dashboard::ink, 2);
+      label(screen, fui::makeRect(source.x + 16, source.y, source.width - 64, source.height),
+            player.source.empty() ? tr(STR_HA_CHOOSE_SOURCE) : player.source.c_str(), pixelui::kBody, on);
+      dashboard::chevron(screen.target(), fui::makeRect(source.right() - 40, source.y, 28, source.height), on);
+      dashboard::hit(screen, source, ActionSources);
+    }
+  }
+  pageControl(screen, 2);
+}
+
+void buildChoices(toybox::Screen& screen, const ChoiceModel& model) {
+  chrome(screen, model.title);
+  const auto body = contentBand(screen.device());
+  const auto& names = *model.names;
+  const int count = static_cast<int>(names.size());
+  if (count == 0) {
+    dashboard::prose(screen, fui::makeRect(body.x, body.y + 24, body.width, body.height - 120), model.emptyMessage,
+                     fui::TextAlign::Left, 8);
+    return;
+  }
+  const int first = model.page * kPickerRows;
+  for (int n = 0; n < kPickerRows && first + n < count; ++n) {
+    const auto row = fui::makeRect(body.x, body.y + 8 + n * kRowHeight, body.width, kRowHeight - 8);
+    dashboard::check(screen, fui::makeRect(row.x + 4, row.y + (row.height - 32) / 2, 32, 32),
+                     first + n == model.current);
+    label(screen, fui::makeRect(row.x + 52, row.y, row.width - 56, row.height), names[first + n].c_str(),
+          pixelui::kBody, false);
+    lightui::separator(screen.target(), fui::makeRect(row.x, row.bottom() + 3, row.width, 1));
+    dashboard::hit(screen, row, ActionChoose, first + n);
+  }
+  const int pages = pageCount(count, kPickerRows);
+  if (pages > 1) pageui::build(screen, pageBand(screen.device()), model.page + 1, pages, ActionPage, -1, ActionPage, 1);
 }
 
 void buildBusy(toybox::Screen& screen, const char* message) {

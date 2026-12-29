@@ -26,6 +26,14 @@ enum : fui::ActionId {
   ActionPage,
   ActionDone,
   ActionRetry,
+  ActionTurnPage,
+  ActionEditPlayer,
+  ActionPlayPause,
+  ActionPrevious,
+  ActionNext,
+  ActionVolume,
+  ActionSources,
+  ActionChoose,
 };
 
 // The selected tiles, in the order they were picked.
@@ -46,6 +54,22 @@ struct PickerModel {
   int page = 0;
 };
 
+struct PlayerModel {
+  const ha::Player* player = nullptr;
+  // The last check failed, so the screen says that what it shows may be old.
+  bool stale = false;
+};
+
+// A list where one row is chosen, for the player and for where it plays.
+struct ChoiceModel {
+  const char* title = "";
+  const std::vector<std::string>* names = nullptr;
+  // -1 when none is chosen yet.
+  int current = -1;
+  int page = 0;
+  const char* emptyMessage = "";
+};
+
 int groupCapacity();
 int pickerCapacity();
 
@@ -55,6 +79,8 @@ void buildBrightness(toybox::Screen& screen, const ha::Entity& light, int percen
 // The slider's track, so the activity can turn a tap on it into a percentage.
 fui::Rect sliderTrack(const fui::DeviceContext& device);
 void buildPicker(toybox::Screen& screen, const PickerModel& model);
+void buildPlayer(toybox::Screen& screen, const PlayerModel& model);
+void buildChoices(toybox::Screen& screen, const ChoiceModel& model);
 void buildBusy(toybox::Screen& screen, const char* message);
 // `action` 0 shows no button, for problems a retry cannot fix.
 void buildMessage(toybox::Screen& screen, const char* title, const char* message, fui::ActionId action,
