@@ -94,6 +94,10 @@ bool HalDisplay::displayWindow(uint16_t x, uint16_t y, uint16_t width, uint16_t 
   return true;
 }
 
+bool HalDisplay::displayNotice(uint16_t x, uint16_t y, uint16_t width, uint16_t height, bool onBlack) {
+  return einkDisplay.displayNotice(x, y, width, height, onBlack);
+}
+
 void HalDisplay::waitRefreshComplete() { einkDisplay.waitRefreshComplete(); }
 
 bool HalDisplay::supportsAsyncRefresh() const { return einkDisplay.supportsAsyncRefresh(); }

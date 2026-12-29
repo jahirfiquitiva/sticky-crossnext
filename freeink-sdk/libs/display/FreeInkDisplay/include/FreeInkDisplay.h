@@ -265,6 +265,10 @@ class FreeInkDisplay {
 
   // EXPERIMENTAL: Windowed update - display only a rectangular region
   void displayWindow(uint16_t x, uint16_t y, uint16_t w, uint16_t h, bool turnOffScreen = false);
+  // Before the first paint after waking up: draws a notice over the image still on the panel. Call it
+  // with the notice on white, then on black, which returns while it is drawn. False when the panel
+  // can't.
+  bool displayNotice(uint16_t x, uint16_t y, uint16_t w, uint16_t h, bool onBlack);
   void displayGrayBuffer(bool turnOffScreen = false, const unsigned char* lut = nullptr, bool factoryMode = false);
   void displayGrayCalibration(uint16_t customX, uint16_t customY, uint16_t customW, uint16_t customH);
 

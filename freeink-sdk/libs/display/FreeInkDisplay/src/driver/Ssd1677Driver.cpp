@@ -608,6 +608,30 @@ void Ssd1677Driver::displayWindow(EpdBus& bus, const uint8_t* fb, const uint8_t*
   }
 }
 
+bool Ssd1677Driver::drawNotice(EpdBus& bus, const uint8_t* fb, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                               bool onBlack) {
+  // Only before the first paint, while both planes are blank and that paint is still due to clean
+  // the whole panel. We leave _needsInitialFull set, so it does.
+  if (!_needsInitialFull || !fb || w == 0 || x + w > _w || y + h > _h) return false;
+
+  // The panel only drives pixels that differ between the planes. The notice looks the same on both
+  // backgrounds, so inverting the second one drives all of its pixels and none around it.
+  const uint16_t first = x / 8, count = (x + w - 1) / 8 - first + 1;
+  setRamArea(bus, first * 8, y, count * 8, h);
+  bus.cmd(onBlack ? CMD_WRITE_RAM_RED : CMD_WRITE_RAM_BW);
+  bus.beginTxn();
+  for (uint16_t row = 0; row < h; ++row) {
+    const uint8_t* source = fb + uint32_t(y + row) * _wb + first;
+    for (uint16_t n = 0; n < count; ++n) {
+      const uint8_t value = onBlack ? ~source[n] : source[n];
+      bus.rawWriteBytes(&value, 1);
+    }
+  }
+  bus.endTxn();
+  if (onBlack) refresh(bus, RefreshMode::Fast, false, /*async=*/true);
+  return true;
+}
+
 void Ssd1677Driver::seedPreviousFrame(EpdBus& bus, const uint8_t* buf) {
   if (!buf) return;
   // Write the frame into RED (the differential "old frame" plane) with no refresh —

@@ -276,6 +276,7 @@ class GfxRenderer {
   bool supportsAsyncGrayscaleBase() const;
   // EXPERIMENTAL: Windowed update - display only a rectangular region
   void displayWindow(int x, int y, int width, int height) const;
+  void displayNotice(int x, int y, int width, int height, bool onBlack) const;
   void invertScreen() const;
   void invertHeaderBand(int logicalHeight) const;
   void clearScreen(uint8_t color = 0xFF) const;

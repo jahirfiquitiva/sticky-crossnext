@@ -58,6 +58,14 @@ class PanelDriver {
                              uint16_t h, bool turnOff) {
     display(bus, fb, prev, RefreshMode::Fast, turnOff);
   }
+  // Draws a notice over an image the controller no longer has in memory, such as the sleep image
+  // after waking up. Call it with the notice on a white frame, then with the same notice on a black
+  // one, which starts the refresh. Returns false when the panel can't. End it with displayFinish().
+  virtual bool drawNotice(EpdBus& bus, const uint8_t* fb, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                          bool onBlack) {
+    (void)bus, (void)fb, (void)x, (void)y, (void)w, (void)h, (void)onBlack;
+    return false;
+  }
 
   // True when displayStart() defers (returns true) rather than completing
   // inline. Lets the facade skip async scaffolding (shadow setup) on blocking

@@ -2013,6 +2013,13 @@ void GfxRenderer::displayWindow(int x, int y, int width, int height) const {
   if (painted) paintclock::notePainted();
 }
 
+void GfxRenderer::displayNotice(const int x, const int y, const int width, const int height, const bool onBlack) const {
+  int ax, ay, bx, by;
+  rotateCoordinates(orientation, x, y, &ax, &ay, panelWidth, panelHeight);
+  rotateCoordinates(orientation, x + width - 1, y + height - 1, &bx, &by, panelWidth, panelHeight);
+  display.displayNotice(std::min(ax, bx), std::min(ay, by), std::abs(bx - ax) + 1, std::abs(by - ay) + 1, onBlack);
+}
+
 void GfxRenderer::waitRefreshComplete() const {
   {
     PanelSpan span;

@@ -55,6 +55,8 @@ class HalDisplay {
   void displaySelectionPreview(bool turnOffScreen);
   // Physical, byte-aligned window; invalid regions are rejected without painting.
   bool displayWindow(uint16_t x, uint16_t y, uint16_t width, uint16_t height, bool turnOffScreen = false);
+  // Draws a notice over the sleep image, before the first paint. See FreeInkDisplay::displayNotice().
+  bool displayNotice(uint16_t x, uint16_t y, uint16_t width, uint16_t height, bool onBlack);
   // Non-blocking refresh (shadow-free): starts the panel waveform and returns
   // while the panel refreshes on its own. The framebuffer must stay untouched
   // until waitRefreshComplete(), and the caller must rebuild the differential
