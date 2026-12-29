@@ -14,6 +14,7 @@ namespace ha {
 
 constexpr int kMaxSelected = 6;
 constexpr int kBrightnessStep = 5;
+constexpr int kVolumeStep = 5;
 
 enum class Power : uint8_t { Off, On, Unavailable };
 
@@ -78,5 +79,46 @@ bool isSelected(const std::vector<std::string>& selected, const std::string& id)
 // The selection as stored on the SD card, one id per line, and back.
 std::string serializeSelected(const std::vector<std::string>& selected);
 void parseSelected(const std::string& text, std::vector<std::string>& out);
+
+enum class PlayState : uint8_t { Idle, Playing, Paused, Unavailable };
+
+// The media player shown on the second page.
+struct Player {
+  std::string name;
+  PlayState state = PlayState::Unavailable;
+  std::string title;
+  std::string artist;
+  // 0-100, or -1 while the player does not report it.
+  int volume = -1;
+  // Home Assistant's MediaPlayerEntityFeature bits.
+  uint32_t features = 0;
+  // The speaker or app it plays on, and the ones it can move to.
+  std::string source;
+  std::vector<std::string> sources;
+
+  bool canPlayPause() const;
+  bool canSkipBack() const;
+  bool canSkipForward() const;
+  bool canSetVolume() const;
+  bool canSelectSource() const;
+};
+bool operator==(const Player& a, const Player& b);
+
+// Reads the player template's answer, one value per line: state, features, volume, name,
+// title, artist, source, then one line per source it can move to. An empty answer means Home
+// Assistant does not have the player, which leaves `out` unavailable and returns false.
+bool parsePlayer(const std::string& text, Player& out);
+
+enum class PlayerAction : uint8_t { PlayPause, Previous, Next, Volume, Source };
+
+// The request for `action`. `wanted` is the player as it should end up, so it holds the new
+// state, volume or source.
+ServiceCall playerCall(const std::string& id, PlayerAction action, const Player& wanted);
+
+// True once `latest` shows what `action` asked for. `shown` is the player on the screen, which
+// already has the new state, volume or source, but still the title from before a skip.
+bool settled(PlayerAction action, const Player& shown, const Player& latest);
+
+int stepVolume(int percent, int steps);
 
 }  // namespace ha
