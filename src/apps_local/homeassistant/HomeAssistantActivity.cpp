@@ -3,6 +3,7 @@
 
 #include "HomeAssistantActivity.h"
 
+#include <BoardConfig.h>
 #include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
@@ -27,6 +28,11 @@ constexpr uint32_t kBrightnessSettleMs = 800;
 // Six checks a second apart, enough for a cloud device such as Tuya to report its new state.
 constexpr int kConfirmChecks = 6;
 constexpr uint32_t kConfirmIntervalMs = 1000;
+constexpr int kPlayerChecks = 3;
+constexpr uint32_t kPlayerCheckMs = 10000;
+// Taps wait while a check runs, so we check less often once Home Assistant stops answering.
+constexpr uint32_t kPlayerRetryMs = 30000;
+constexpr uint32_t kPlayerTimeoutMs = 5000;
 }  // namespace
 
 std::unique_ptr<Activity> HomeAssistantActivity::create(GfxRenderer& renderer, MappedInputManager& input) {
@@ -51,6 +57,7 @@ void HomeAssistantActivity::onEnter() {
       break;
   }
   ha::loadSelected(selected_);
+  playerId_ = ha::loadPlayerId();
   needNetwork(selected_.empty() ? Step::LoadAll : Step::LoadSelected, tr(STR_HA_LOADING));
 }
 
@@ -103,16 +110,16 @@ void HomeAssistantActivity::message(const char* title, const char* text, const S
   show(View::Message);
 }
 
-void HomeAssistantActivity::fail(const ha::Result result, const Step retry) {
+void HomeAssistantActivity::fail(const ha::Result result, const Step retry, const View returnTo) {
   switch (result) {
     case ha::Result::Unreachable:
-      message(tr(STR_HA_TITLE), tr(STR_HA_UNREACHABLE), retry);
+      message(tr(STR_HA_TITLE), tr(STR_HA_UNREACHABLE), retry, returnTo);
       return;
     case ha::Result::Unauthorized:
-      message(tr(STR_HA_SETUP_TITLE), tr(STR_HA_UNAUTHORIZED), Step::None);
+      message(tr(STR_HA_SETUP_TITLE), tr(STR_HA_UNAUTHORIZED), Step::None, returnTo);
       return;
     case ha::Result::Failed:
-      message(tr(STR_HA_TITLE), tr(STR_HA_FAILED), retry);
+      message(tr(STR_HA_TITLE), tr(STR_HA_FAILED), retry, returnTo);
       return;
     case ha::Result::Ok:
       return;
@@ -136,6 +143,29 @@ void HomeAssistantActivity::run(const Step step) {
       show(View::Home);
       return;
     }
+    case Step::LoadPlayers: {
+      const auto result = ha::fetchPlayers(config_, players_);
+      if (result != ha::Result::Ok) return fail(result, Step::LoadPlayers, behindPlayerPicker());
+      if (players_.empty())
+        return message(tr(STR_HA_PLAYERS_TITLE), tr(STR_HA_NO_PLAYERS), Step::LoadPlayers, behindPlayerPicker());
+      playerNames_.clear();
+      int current = -1;
+      for (const auto& player : players_) {
+        if (player.id == playerId_) current = static_cast<int>(playerNames_.size());
+        playerNames_.push_back(player.name);
+      }
+      openChoices(View::PlayerPicker, current);
+      return;
+    }
+    case Step::LoadPlayer: {
+      const auto result = ha::fetchPlayer(config_, playerId_, player_, kPlayerTimeoutMs);
+      if (result != ha::Result::Ok) return fail(result, Step::LoadPlayer);
+      playerLoaded_ = true;
+      playerStale_ = false;
+      playerCheckAtMs_ = millis() + kPlayerCheckMs;
+      show(View::Player);
+      return;
+    }
     case Step::Send: {
       const auto result = ha::send(config_, pendingCall_);
       if (result != ha::Result::Ok) return fail(result, Step::Send);
@@ -155,6 +185,7 @@ void HomeAssistantActivity::run(const Step step) {
 void HomeAssistantActivity::back() {
   switch (view_) {
     case View::Home:
+    case View::Player:
     case View::Busy:
       shelf::leave(renderer, mappedInput);
       return;
@@ -171,6 +202,12 @@ void HomeAssistantActivity::back() {
       return;
     case View::Brightness:
       show(returnView_);
+      return;
+    case View::Sources:
+      show(View::Player);
+      return;
+    case View::PlayerPicker:
+      show(behindPlayerPicker());
       return;
     case View::Picker:
       if (selected_.empty()) {
@@ -246,6 +283,52 @@ void HomeAssistantActivity::finishPicking() {
   request(Step::LoadSelected, tr(STR_HA_LOADING));
 }
 
+void HomeAssistantActivity::openPlayerPage() {
+  if (playerId_.empty()) return needNetwork(Step::LoadPlayers, tr(STR_HA_LOADING_PLAYER));
+  if (!playerLoaded_) return needNetwork(Step::LoadPlayer, tr(STR_HA_LOADING_PLAYER));
+  playerCheckAtMs_ = millis();
+  show(View::Player);
+}
+
+void HomeAssistantActivity::openChoices(const View view, const int current) {
+  choice_ = current;
+  page_ = std::max(0, current) / haui::pickerCapacity();
+  show(view);
+}
+
+void HomeAssistantActivity::choosePlayer(const int index) {
+  if (index < 0 || index >= static_cast<int>(players_.size())) return;
+  if (!ha::savePlayerId(players_[index].id)) {
+    message(tr(STR_HA_TITLE), tr(STR_HA_SAVE_FAILED), Step::None, behindPlayerPicker());
+    return;
+  }
+  playerId_ = players_[index].id;
+  playerLoaded_ = false;
+  playerChecksLeft_ = 0;
+  volumePending_ = false;
+  needNetwork(Step::LoadPlayer, tr(STR_HA_LOADING_PLAYER));
+}
+
+void HomeAssistantActivity::checkPlayer() {
+  ha::Player latest;
+  const bool ok =
+      WiFi.status() == WL_CONNECTED && ha::fetchPlayer(config_, playerId_, latest, kPlayerTimeoutMs) == ha::Result::Ok;
+  if (playerChecksLeft_ > 0) {
+    --playerChecksLeft_;
+    if (ok && ha::settled(playerAction_, player_, latest)) playerChecksLeft_ = 0;
+  }
+  if (playerChecksLeft_ > 0) {
+    playerCheckAtMs_ = millis() + kConfirmIntervalMs;
+    return;
+  }
+  playerCheckAtMs_ = millis() + (ok ? kPlayerCheckMs : kPlayerRetryMs);
+  if (playerStale_ == !ok && (!ok || latest == player_)) return;
+  RenderLock lock(*this);
+  if (ok) player_ = std::move(latest);
+  playerStale_ = !ok;
+  show(View::Player);
+}
+
 void HomeAssistantActivity::confirmCall() {
   --confirmChecksLeft_;
   confirmFromMs_ = millis();
@@ -270,6 +353,12 @@ void HomeAssistantActivity::loop() {
     confirmCall();
     return;
   }
+  if (view_ == View::Player) {
+    if (static_cast<int32_t>(millis() - playerCheckAtMs_) >= 0) {
+      checkPlayer();
+      return;
+    }
+  }
   if (view_ == View::Brightness && brightnessPending_ && millis() - brightnessChangedAtMs_ >= kBrightnessSettleMs) {
     brightnessPending_ = false;
     auto it = std::find_if(entities_.begin(), entities_.end(), [&](const ha::Entity& e) { return e.id == lightId_; });
@@ -290,12 +379,24 @@ void HomeAssistantActivity::loop() {
     back();
     return;
   }
-  const bool paged = view_ == View::Group || view_ == View::Picker;
+  // Without a touch screen, the side buttons have to reach the tiles, so they keep moving the focus.
+  if ((view_ == View::Home || view_ == View::Player) && BoardConfig::hasTouch() && hasNav &&
+      nav.kind != sectionnav::Input::Kind::Confirm) {
+    if (nav.amount > 0 && view_ == View::Home) openPlayerPage();
+    if (nav.amount < 0 && view_ == View::Player) show(View::Home);
+    return;
+  }
+  const bool choices = view_ == View::Sources || view_ == View::PlayerPicker;
+  const bool paged = view_ == View::Group || view_ == View::Picker || choices;
   if (paged && hasNav && nav.amount != 0) {
-    const int count = view_ == View::Picker ? static_cast<int>(all_.size()) : 0;
-    const int capacity = view_ == View::Picker ? haui::pickerCapacity() : haui::groupCapacity();
+    const int capacity = view_ == View::Group ? haui::groupCapacity() : haui::pickerCapacity();
     const ha::Entity* group = ha::find(entities_, groupId_);
-    const int total = view_ == View::Picker ? count : group ? static_cast<int>(group->members.size()) : 0;
+    const size_t count = view_ == View::Picker         ? all_.size()
+                         : view_ == View::Sources      ? player_.sources.size()
+                         : view_ == View::PlayerPicker ? playerNames_.size()
+                         : group                       ? group->members.size()
+                                                       : 0;
+    const int total = static_cast<int>(count);
     page_ = std::clamp(page_ + (nav.amount > 0 ? 1 : -1), 0, std::max(0, (total - 1) / capacity));
     show(view_);
     return;
@@ -368,6 +469,16 @@ void HomeAssistantActivity::loop() {
       page_ = std::max(0, page_ + event.value);
       show(view_);
       return;
+    case haui::ActionTurnPage:
+      if (event.value == 2) return openPlayerPage();
+      show(View::Home);
+      return;
+    case haui::ActionEditPlayer:
+      needNetwork(Step::LoadPlayers, tr(STR_HA_LOADING_PLAYER));
+      return;
+    case haui::ActionChoose:
+      choosePlayer(event.value);
+      return;
     case haui::ActionDone:
       finishPicking();
       return;
@@ -404,6 +515,15 @@ void HomeAssistantActivity::render(RenderLock&&) {
       break;
     case View::Picker:
       haui::buildPicker(screen, {&all_, &picking_, page_});
+      break;
+    case View::Player:
+      haui::buildPlayer(screen, {&player_, playerStale_});
+      break;
+    case View::Sources:
+      haui::buildChoices(screen, {tr(STR_HA_SOURCES_TITLE), &player_.sources, choice_, page_, tr(STR_HA_NO_SOURCES)});
+      break;
+    case View::PlayerPicker:
+      haui::buildChoices(screen, {tr(STR_HA_PLAYERS_TITLE), &playerNames_, choice_, page_, tr(STR_HA_NO_PLAYERS)});
       break;
     case View::Busy:
       haui::buildBusy(screen, busyMessage_);

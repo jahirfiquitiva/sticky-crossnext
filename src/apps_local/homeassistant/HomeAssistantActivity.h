@@ -4,7 +4,8 @@
 #pragma once
 
 // Home Assistant: up to six lights, switches or groups from a Home Assistant
-// server on the same network, turned on and off from the shelf.
+// server on the same network, turned on and off from the shelf, and a second
+// page that controls one media player.
 //
 // Network work never runs on the render path. A step is queued, the screen
 // that announces it is painted, and the loop runs the step on its next pass,
@@ -34,8 +35,8 @@ class HomeAssistantActivity final : public Activity {
   void render(RenderLock&&) override;
 
  private:
-  enum class View : uint8_t { Home, Group, Brightness, Picker, Busy, Message };
-  enum class Step : uint8_t { None, LoadSelected, LoadAll, Send };
+  enum class View : uint8_t { Home, Group, Brightness, Picker, Player, Sources, PlayerPicker, Busy, Message };
+  enum class Step : uint8_t { None, LoadSelected, LoadAll, LoadPlayer, LoadPlayers, Send };
 
   void show(View view);
   // Paints the busy screen, then runs `next` on the following pass.
@@ -43,7 +44,7 @@ class HomeAssistantActivity final : public Activity {
   // Same, joining Wi-Fi first when the radio is down.
   void needNetwork(Step next, const char* busyMessage);
   void run(Step step);
-  void fail(ha::Result result, Step retry);
+  void fail(ha::Result result, Step retry, View returnTo = View::Home);
   // `retry` Step::None shows no retry button.
   void message(const char* title, const char* text, Step retry, View returnTo = View::Home);
   void back();
@@ -57,6 +58,18 @@ class HomeAssistantActivity final : public Activity {
   void setBrightness(int percent);
   void togglePick(int index);
   void finishPicking();
+
+  void openPlayerPage();
+  void choosePlayer(int index);
+  void chooseSource(int index);
+  void setVolume(int percent);
+  // Shows `player_` as the tap left it, then sends the request on the next pass.
+  void queuePlayerCall(ha::PlayerAction action);
+  // Reads the player again and redraws only when something changed.
+  void checkPlayer();
+  void openChoices(View view, int current);
+  // Where Back leads from the player list, which has no player page behind it the first time.
+  View behindPlayerPicker() const { return playerId_.empty() ? View::Home : View::Player; }
 
   ha::Config config_;
   std::vector<std::string> selected_;
@@ -87,6 +100,22 @@ class HomeAssistantActivity final : public Activity {
   // five presses of + are one request instead of five.
   uint32_t brightnessChangedAtMs_ = 0;
   bool brightnessPending_ = false;
+
+  std::string playerId_;
+  ha::Player player_;
+  std::vector<ha::Entity> players_;
+  std::vector<std::string> playerNames_;
+  // The row checked in the list of players or sources, -1 for none.
+  int choice_ = -1;
+  bool playerLoaded_ = false;
+  bool playerStale_ = false;
+  // Whether `pendingCall_` is for the player, and what it asked for.
+  bool playerCall_ = false;
+  ha::PlayerAction playerAction_ = ha::PlayerAction::PlayPause;
+  int playerChecksLeft_ = 0;
+  uint32_t playerCheckAtMs_ = 0;
+  uint32_t volumeChangedAtMs_ = 0;
+  bool volumePending_ = false;
 
   sectionnav::Input navigation_;
   toybox::Interactions interactions_;
