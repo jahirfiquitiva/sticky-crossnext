@@ -37,23 +37,21 @@ fui::Rect pageBand(const fui::DeviceContext& device) {
   return fui::makeRect(body.x, body.bottom() - 48, body.width, 48);
 }
 
-// Fingers land lower than the arrows, so their touch areas reach the edges of the screen.
+// Fingers land lower than the arrows, so their touch areas reach the bottom of the screen.
 void pager(toybox::Screen& screen, const int page, const int pages, const fui::ActionId action, const int previous,
            const int next) {
-  constexpr int kAbove = 6;
-  constexpr int kBeside = 10;
   const auto band = pageBand(screen.device());
   pageui::build(screen, band, page, pages, action, previous, action, next);
   if (!screen.device().hasTouch) return;
+  const auto touch = [&screen](const fui::Rect& arrow) {
+    constexpr int kAbove = 6;
+    constexpr int kBeside = 10;
+    const int top = arrow.y - kAbove;
+    return fui::makeRect(arrow.x - kBeside, top, arrow.width + kBeside * 2, screen.device().screen().bottom() - top);
+  };
   const auto arrows = pageui::layout(band);
-  const auto edge = screen.device().screen();
-  const int top = band.y - kAbove;
-  const int right = arrows.after.x - kBeside;
-  if (page > 1)
-    dashboard::hit(screen, fui::makeRect(edge.x, top, arrows.before.right() + kBeside - edge.x, edge.bottom() - top),
-                   action, previous);
-  if (page < pages)
-    dashboard::hit(screen, fui::makeRect(right, top, edge.right() - right, edge.bottom() - top), action, next);
+  if (page > 1) dashboard::hit(screen, touch(arrows.before), action, previous);
+  if (page < pages) dashboard::hit(screen, touch(arrows.after), action, next);
 }
 
 void pageControl(toybox::Screen& screen, const int page) { pager(screen, page, 2, ActionTurnPage, 1, 2); }
