@@ -24,7 +24,12 @@ inline void paintReturn(freeink::ui::DrawTarget& target, freeink::ui::Rect box, 
 }
 template <typename Screen>
 void returnControl(Screen& screen, freeink::ui::Rect box) {
-  screen.frame().hit(box, 1, 0, freeink::ui::InputTouch);
+  // Fingers land lower than the button, on the status bar, so its touch area reaches the corner.
+  constexpr int margin = 16;
+  const auto area = screen.device().screen();
+  const auto touch = freeink::ui::makeRect(box.x - margin, box.y - margin, area.right() - box.x + margin,
+                                           area.bottom() - box.y + margin);
+  screen.frame().hit(touch, 1, 0, freeink::ui::InputTouch);
   paintReturn(screen.target(), box, false);
 }
 }  // namespace readertext
