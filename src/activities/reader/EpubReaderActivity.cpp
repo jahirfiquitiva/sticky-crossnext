@@ -641,7 +641,9 @@ void EpubReaderActivity::startClipSelection(const int initialX, const int initia
 
 void EpubReaderActivity::jumpToHrefWithReturn(const std::string& href) {
   if (epub) {
-    RenderLock lock;
+    // openLinkPopup already holds the lock, and taking it twice would freeze the Sticky.
+    std::optional<RenderLock> lock;
+    if (!RenderLock::heldByCurrentTask()) lock.emplace();
     rememberContentsPosition({currentSpineIndex, static_cast<uint32_t>(chapterPosition().pageIndex),
                               currentPageVisibleOffset.value_or(UINT32_MAX)});
   }
