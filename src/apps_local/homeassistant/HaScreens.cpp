@@ -37,9 +37,26 @@ fui::Rect pageBand(const fui::DeviceContext& device) {
   return fui::makeRect(body.x, body.bottom() - 48, body.width, 48);
 }
 
-void pageControl(toybox::Screen& screen, const int page) {
-  pageui::build(screen, pageBand(screen.device()), page, 2, ActionTurnPage, 1, ActionTurnPage, 2);
+// Fingers land lower than the arrows, so their touch areas reach the edges of the screen.
+void pager(toybox::Screen& screen, const int page, const int pages, const fui::ActionId action, const int previous,
+           const int next) {
+  constexpr int kAbove = 6;
+  constexpr int kBeside = 10;
+  const auto band = pageBand(screen.device());
+  pageui::build(screen, band, page, pages, action, previous, action, next);
+  if (!screen.device().hasTouch) return;
+  const auto arrows = pageui::layout(band);
+  const auto edge = screen.device().screen();
+  const int top = band.y - kAbove;
+  const int right = arrows.after.x - kBeside;
+  if (page > 1)
+    dashboard::hit(screen, fui::makeRect(edge.x, top, arrows.before.right() + kBeside - edge.x, edge.bottom() - top),
+                   action, previous);
+  if (page < pages)
+    dashboard::hit(screen, fui::makeRect(right, top, edge.right() - right, edge.bottom() - top), action, next);
 }
+
+void pageControl(toybox::Screen& screen, const int page) { pager(screen, page, 2, ActionTurnPage, 1, 2); }
 
 fui::Rect refreshButton(const fui::DeviceContext& device) {
   const auto band = pageBand(device);
@@ -211,9 +228,8 @@ void buildGroup(toybox::Screen& screen, const GroupModel& model) {
   const auto& members = model.group->members;
   const int capacity = groupCapacity();
   const int pages = pageCount(static_cast<int>(members.size()), capacity);
-  const auto pager = fui::makeRect(body.x, body.bottom() - 48, body.width, 48);
   const auto band = fui::makeRect(body.x, allBand.bottom() + 16, body.width,
-                                  pager.y - allBand.bottom() - 16 - (pages > 1 ? kGap : 0));
+                                  pageBand(screen.device()).y - allBand.bottom() - 16 - (pages > 1 ? kGap : 0));
   const int first = model.page * capacity;
   for (int n = 0; n < capacity && first + n < static_cast<int>(members.size()); ++n) {
     ha::Entity missing;
@@ -222,7 +238,7 @@ void buildGroup(toybox::Screen& screen, const GroupModel& model) {
     const ha::Entity* member = ha::find(*model.entities, missing.id);
     tile(screen, cell(band, n, kGroupRows), member ? *member : missing, *model.entities, ActionMember, first + n);
   }
-  if (pages > 1) pageui::build(screen, pager, model.page + 1, pages, ActionPage, -1, ActionPage, 1);
+  if (pages > 1) pager(screen, model.page + 1, pages, ActionPage, -1, 1);
 }
 
 fui::Rect sliderTrack(const fui::DeviceContext& device) {
@@ -278,17 +294,15 @@ void buildPicker(toybox::Screen& screen, const PickerModel& model) {
     lightui::separator(screen.target(), fui::makeRect(row.x, row.bottom() + 3, row.width, 1));
     dashboard::hit(screen, row, ActionPick, first + n);
   }
-  if (pages > 1)
-    pageui::build(screen, fui::makeRect(body.x, body.bottom() - 48, body.width, 48), model.page + 1, pages, ActionPage,
-                  -1, ActionPage, 1);
+  if (pages > 1) pager(screen, model.page + 1, pages, ActionPage, -1, 1);
 }
 
 void buildPlayer(toybox::Screen& screen, const PlayerModel& model) {
   const ha::Player& player = *model.player;
   chrome(screen, player.name.c_str(), &icon_go_settings_32, ActionEditPlayer);
   const auto body = contentBand(screen.device());
-  const auto pager = pageBand(screen.device());
-  const auto source = fui::makeRect(body.x, pager.y - 16 - 64, body.width, 64);
+  const auto pages = pageBand(screen.device());
+  const auto source = fui::makeRect(body.x, pages.y - 16 - 64, body.width, 64);
   const auto volume = fui::makeRect(body.x, source.y - 16 - 72, body.width, 72);
   const auto controls = fui::makeRect(body.x, volume.y - 16 - 104, body.width, 104);
 
@@ -355,7 +369,7 @@ void buildChoices(toybox::Screen& screen, const ChoiceModel& model) {
     dashboard::hit(screen, row, ActionChoose, first + n);
   }
   const int pages = pageCount(count, kPickerRows);
-  if (pages > 1) pageui::build(screen, pageBand(screen.device()), model.page + 1, pages, ActionPage, -1, ActionPage, 1);
+  if (pages > 1) pager(screen, model.page + 1, pages, ActionPage, -1, 1);
 }
 
 void buildBusy(toybox::Screen& screen, const char* message) {
