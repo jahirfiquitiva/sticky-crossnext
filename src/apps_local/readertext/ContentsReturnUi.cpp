@@ -5,6 +5,7 @@
 
 #include "../ui/PixelMenuTheme.h"
 #include "ContentsReturnScreen.h"
+#include "HapticFeedback.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 
@@ -45,6 +46,14 @@ void ContentsReturnUi::render(bool mask) {
   }
 }
 bool ContentsReturnUi::activated(const MappedInputManager& input) {
+  // A hold on the button goes back too, because the reader would start a highlight behind it.
+  int x = 0, y = 0;
+  freeink::ui::Interaction button;
+  if (routingReady() && input.wasScreenLongPressKeepContact(x, y) && app.hitPublished(x, y, 1, button)) {
+    input.swallowCurrentTouch();
+    haptic_feedback::touchAction();
+    return true;
+  }
   routeTouch(input);
   return pending;
 }
