@@ -55,7 +55,8 @@ template <class Screen>
 void build(Screen& screen, fui::Rect band, int page, int pages, fui::ActionId previous, int previousValue,
            fui::ActionId next, int nextValue, fui::FontId font = pixelui::kSmall, int maxHeight = 48) {
   const auto g = draw(screen.target(), band, page, pages, font, maxHeight);
-  if (page > 1) screen.frame().hit(g.before, previous, previousValue, fui::InputDefault | fui::InputPrev);
-  if (page < pages) screen.frame().hit(g.after, next, nextValue, fui::InputDefault | fui::InputNext);
+  const auto input = fui::InputDefault | fui::InputTouchMargin;
+  if (page > 1) screen.frame().hit(g.before, previous, previousValue, input | fui::InputPrev);
+  if (page < pages) screen.frame().hit(g.after, next, nextValue, input | fui::InputNext);
 }
 }  // namespace pageui

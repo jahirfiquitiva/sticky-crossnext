@@ -289,6 +289,8 @@ enum InputMask : uint16_t {
   InputDrag = 1 << 9,
   InputCoordinates = 1 << 10,
   InputPointerOnly = 1 << 11,
+  // Also takes taps up to 8 px outside its rect, when no other element is under them.
+  InputTouchMargin = 1 << 12,
   InputDefault = InputTouch | InputFocus | InputConfirm,
 };
 
@@ -953,6 +955,18 @@ struct Interaction {
   uint8_t navigationRows = 0;
 };
 
+// Not inlined, because a copy in every screen would take 22 KB of flash.
+__attribute__((noinline)) inline int16_t findTouchMargin(const Interaction* interactions, size_t count, int16_t x,
+                                                         int16_t y) {
+  for (int16_t i = static_cast<int16_t>(count) - 1; i >= 0; --i) {
+    const Interaction& interaction = interactions[i];
+    if (acceptsInput(interaction.inputMask, InputTouchMargin) && !hasState(interaction.state, StateDisabled) &&
+        interaction.rect.inset(Insets{-8, -8, -8, -8}).contains(x, y))
+      return i;
+  }
+  return -1;
+}
+
 class InteractionSink {
  public:
   virtual ~InteractionSink() = default;
@@ -1346,7 +1360,9 @@ class InteractionBuffer final : public InteractionSink {
         }
       }
       lastDragX_ = -1;
-      const int16_t idx = findTouch(slot, input.touchX, input.touchY, input.longPress ? InputLongPress : InputTouch);
+      int16_t idx = findTouch(slot, input.touchX, input.touchY, input.longPress ? InputLongPress : InputTouch);
+      if (idx < 0 && !input.longPress)
+        idx = findTouchMargin(interactions_[slot], slotCount, input.touchX, input.touchY);
       active_ = -1;
       if (idx >= 0) {
         ActionEvent released = eventFor(slot, idx);

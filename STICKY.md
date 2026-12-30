@@ -121,6 +121,7 @@ The firmware version is CrossNext's version followed by our release number, such
 | `src/activities/library/LibraryListActivity.h/.cpp`, `src/CrossPointSettings.h/.cpp` | The **All** tab can show a grid of covers like Recent, with its own saved setting (`libraryAllGrid`). It starts as a list | About 15 lines |
 | `freeink-sdk/libs/display/FreeInkDisplay/include/FreeInkDisplay.h`, `freeink-sdk/libs/display/FreeInkDisplay/src/FreeInkDisplay.cpp`, `freeink-sdk/libs/display/FreeInkDisplay/src/driver/PanelDriver.h`, `freeink-sdk/libs/display/FreeInkDisplay/src/driver/Ssd1677Driver.h/.cpp`, `lib/hal/HalDisplay.h/.cpp`, `lib/GfxRenderer/GfxRenderer.h/.cpp` | A notice can be drawn over the sleep image right after waking up, while the first screen loads. Only screens with the SSD1677 controller support it | About 55 lines |
 | `src/main.cpp`, `src/components/themes/BaseTheme.h/.cpp`, `lib/I18n/translations/english.yaml`, `spanish.yaml` | The Sticky shows "Waking up..." when it wakes, in the same box as "Going to sleep". The popup can now be painted without refreshing the screen | About 20 lines |
+| `src/apps_local/ui/PageIndicator.h`, `freeink-sdk/libs/ui/FreeInkUI/include/FreeInkUICore.h`, `freeink-sdk/libs/ui/FreeInkUI/test/host/test_freeinkui.cpp` | The `<` and `>` page buttons also take taps up to 8 px around them, because fingers often land just outside. A new `InputTouchMargin` flag does it, and a tap inside any other button still goes to that button | About 15 lines + 1 test |
 
 ## Our own files
 

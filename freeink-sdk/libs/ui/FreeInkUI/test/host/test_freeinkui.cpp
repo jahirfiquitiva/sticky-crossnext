@@ -387,6 +387,30 @@ void testTouchRouting() {
   CHECK(!event);
 }
 
+void testTouchMarginYieldsToOtherElements() {
+  InteractionBuffer<8> buffer;
+  const uint16_t arrow = InputDefault | InputTouchMargin;
+  // One neighbor is registered before the arrow and one after it, both 4 px away.
+  buffer.addInteraction(Interaction{Rect{100, 40, 48, 56}, 1, 0, InputTouch, StateNormal, 0});
+  buffer.addInteraction(Interaction{Rect{100, 100, 48, 48}, 2, 0, arrow, StateNormal, 0});
+  buffer.addInteraction(Interaction{Rect{152, 100, 48, 48}, 3, 0, InputTouch, StateNormal, 0});
+  const auto tapAt = [&buffer](int16_t x, int16_t y) {
+    InputSnapshot tap;
+    tap.touchReleased = true;
+    tap.touchX = x;
+    tap.touchY = y;
+    return buffer.route(tap).action;
+  };
+  CHECK_EQ(tapAt(120, 155), 2);
+  CHECK_EQ(tapAt(120, 156), NO_ACTION);
+  CHECK_EQ(tapAt(92, 120), 2);
+  CHECK_EQ(tapAt(91, 120), NO_ACTION);
+  CHECK_EQ(tapAt(120, 97), 2);
+  CHECK_EQ(tapAt(120, 95), 1);
+  CHECK_EQ(tapAt(151, 120), 2);
+  CHECK_EQ(tapAt(152, 120), 3);
+}
+
 void testDisabledSkipsTouch() {
   InteractionBuffer<8> buffer;
   buffer.addInteraction(Interaction{Rect{0, 0, 100, 100}, 1, 0, InputTouch, StateDisabled, 0});
@@ -5757,6 +5781,7 @@ int main() {
   testStackGaps();
   testEnsureMinTouchRect();
   testTouchRouting();
+  testTouchMarginYieldsToOtherElements();
   testDisabledSkipsTouch();
   testLongPressRouting();
   testDragRouting();
